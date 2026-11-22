@@ -104,9 +104,9 @@ def test_live_and_phone_reviews_counted_once(addon):
     assert c.state["lifetime_reviews"] == 18
 
     # repeating the recount never pays twice
-    before = dict(c.state["resources"])
+    before = (c.state["step"], c.state["progress"], c.state["reserve"])
     c.recount_window()
-    assert c.state["resources"] == before
+    assert (c.state["step"], c.state["progress"], c.state["reserve"]) == before
 
 
 def test_manual_reschedules_not_counted(addon):
@@ -130,8 +130,8 @@ def test_actions_and_strip(addon):
     addon.hooks.profile_did_open[0]()
     ok, _ = c.act({"type": "found", "name": "Test Works", "creed": "iron"})
     assert ok
-    ok, msg = c.act({"type": "build", "id": "hangar"})
-    assert not ok and "resources" in msg
+    ok, msg = c.act({"type": "choose", "option": 0})
+    assert not ok and "Nothing to choose" in msg
     content = types.SimpleNamespace(stats="")
     addon.hooks.deck_browser_will_render_content[0](None, content)
     assert "PER ASPERA AD ASTRA" in content.stats

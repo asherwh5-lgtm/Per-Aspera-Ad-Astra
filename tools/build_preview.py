@@ -24,13 +24,34 @@ CFG = {"daily_goal": 100, "streak_min_reviews": 10}
 START = 20_000
 
 
-def scenario(days: int, per_day: int, approach: str, today_count: int, name: str):
-    """Play `days` full days, then a partly-finished current day."""
-    _, _, s = simulate(per_day, approach, max_days=days, start=START, name=name, stop_on_complete=False)
+def scenario(days: int, per_day: int, style: str, today_count: int, name: str):
+    """Play `days` full days, then part of the current day (a fork may be left open)."""
+    _, _, s = simulate(per_day, style, max_days=days, start=START, name=name, stop_at="never")
     today = START + days
-    s["event"] = None
+    s["dilemma"], s["last_dilemma_day"] = None, today - engine.DILEMMA_EVERY  # show one
     engine.credit_reviews(s, C, {today: today_count}, today, CFG)
     return engine.view_model(s, C, today, CFG)
+
+
+def at_fork(step_id: str, per_day: int, style: str, name: str):
+    """Play until the given fork is waiting for an answer."""
+    cfg = CFG
+    s = engine.new_state(START)
+    engine.apply_action(s, C, {"type": "found", "name": name, "creed": style}, START)
+    for d in range(START, START + 400):
+        engine.credit_reviews(s, C, {d: per_day}, d, cfg)
+        for _ in range(20):
+            st = engine.current_step(s, C)
+            if st and st["id"] == step_id and engine.needs_choice(s, st):
+                s["dilemma"] = None
+                return engine.view_model(s, C, d, cfg)
+            if s["dilemma"]:
+                engine.apply_action(s, C, {"type": "dilemma", "option": 0}, d)
+            elif st and engine.needs_choice(s, st):
+                engine.apply_action(s, C, {"type": "choose", "option": 0}, d)
+            else:
+                break
+    raise RuntimeError(step_id)
 
 
 def fresh():
@@ -41,11 +62,12 @@ def fresh():
 
 SCENARIOS = [
     ("New player", fresh),
-    ("Day 7", lambda: scenario(6, 140, "reason", 62, "The Ascendant Works")),
-    ("Day 15", lambda: scenario(14, 150, "iron", 40, "Iron Meridian")),
-    ("Day 40", lambda: scenario(39, 150, "concord", 84, "House of the Long Dawn")),
-    ("Day 60", lambda: scenario(59, 150, "reason", 150, "The Ascendant Works")),
-    ("Day 120", lambda: scenario(119, 180, "concord", 30, "House of the Long Dawn")),
+    ("Day 4: building the rocket", lambda: scenario(3, 140, "reason", 62, "The Ascendant Works")),
+    ("A choice on the launch pad", lambda: at_fork("nose", 140, "concord", "House of the Long Dawn")),
+    ("Day 22: in orbit", lambda: scenario(21, 150, "iron", 40, "Iron Meridian")),
+    ("A choice at Mars", lambda: at_fork("mars", 150, "reason", "The Ascendant Works")),
+    ("Day 85: the Outer Dark", lambda: scenario(84, 150, "concord", 110, "House of the Long Dawn")),
+    ("Day 150: the Near Stars", lambda: scenario(149, 160, "reason", 30, "The Ascendant Works")),
 ]
 
 SWITCHER = """
@@ -67,7 +89,7 @@ SWITCHER = """
   document.getElementById('pvStrip').onchange = function(e){ document.getElementById('pvStripBox').style.display = e.target.checked ? 'block' : 'none'; };
   window.pycmd = function(cmd){
     var a = {}; try { a = JSON.parse(cmd.slice(5)); } catch (e) {}
-    var verb = {found:'Found your team', build:'Build', claim:'Take this world', absorb:'Bring in this team', event:'Make this decision'}[a.type] || 'That';
+    var verb = {found:'Founding your team', choose:'Choosing', dilemma:'Answering'}[a.type] || 'That';
     PAAA.toast(verb + ' works inside Anki. This prototype only shows sample saves.');
   };
   var start = +(location.hash.slice(1) || 0);
@@ -81,10 +103,7 @@ def main() -> None:
     data = []
     for name, fn in SCENARIOS:
         vm = fn()
-        label = name + (": found your team" if not vm["founded"] else f", Era {vm['era']['roman']}: {vm['era']['name']}")
-        if vm["founded"] and vm["era"]["id"] == 1 and vm["orbit_reached"]:
-            label += " (in orbit, rivals to bring in)"
-        data.append({"name": label, "vm": vm, "strip": strip_html(vm)})
+        data.append({"name": name, "vm": vm, "strip": strip_html(vm)})
     body = game_body(data[0]["vm"])
     page = ("<!DOCTYPE html><html lang=\"en-GB\"><head><meta charset=\"utf-8\">"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
@@ -94,10 +113,11 @@ def main() -> None:
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
-    for name, d in zip(SCENARIOS, data):
+    for d in data:
         vm = d["vm"]
-        print(f"{d['name']:<55} era {vm['era']['roman']:<3} worlds {vm['worlds_held']:>2} "
-              f"res {vm['resources']} event={'yes' if vm['event'] else 'no'}")
+        cur = vm["current"]
+        print(f"{d['name']:<32} era {vm['era']['roman']:<4} board {vm['board']['kind']:<9} "
+              f"now {cur['name'] if cur else '-'}{' (choice)' if cur and cur['choosing'] else ''} dilemma={'yes' if vm['dilemma'] else 'no'}")
 
 
 if __name__ == "__main__":

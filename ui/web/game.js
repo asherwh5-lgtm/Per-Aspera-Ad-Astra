@@ -1,23 +1,19 @@
 /* Per Aspera ad Astra — game window.
-   Python sends a view model with PAAA.render(vm); the page sends actions
+   Python sends a view model with PAAA.render(vm); the page sends choices
    back with pycmd("paaa:" + JSON). No game rules live here. */
 (function () {
   "use strict";
 
-  const RES = ["fuel", "alloys", "research"];
-  const RES_NAME = { fuel: "Fuel", alloys: "Alloys", research: "Research" };
-  const DOC = { iron: "Iron", reason: "Reason", concord: "Concord" };
-  const ui = { tab: "command", selected: null, showBuilt: false, creed: null, name: "" };
+  const ui = { creed: null, name: "" };
   let vm = null;
 
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const num = (n) => Math.floor(n).toLocaleString("en-GB");
+  const pct = (f) => Math.round(f * 100);
 
-  function send(action) {
-    if (typeof pycmd === "function") pycmd("paaa:" + JSON.stringify(action));
-  }
+  function send(action) { if (typeof pycmd === "function") pycmd("paaa:" + JSON.stringify(action)); }
 
   function toast(msg, isErr) {
     const t = $("#toast");
@@ -27,290 +23,300 @@
     toast._t = setTimeout(() => { t.className = "toast"; }, 2600);
   }
 
-  function costHtml(cost) {
-    return '<div class="cost">' + RES.filter((r) => cost[r]).map((r) => {
-      const short = vm.resources[r] < cost[r] ? " short" : "";
-      return `<span class="${r}${short}" title="${RES_NAME[r]}">${num(cost[r])}</span>`;
-    }).join("") + "</div>";
+  // ------------------------------------------------------------------ svg helpers
+  function starfield(seed, n, x0, y0, w, h) {
+    let s = "", r = seed;
+    const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
+    for (let i = 0; i < n; i++) {
+      s += `<circle cx="${(x0 + rnd() * w).toFixed(1)}" cy="${(y0 + rnd() * h).toFixed(1)}" r="${(rnd() * 0.9 + 0.2).toFixed(2)}" fill="#cfd6ff" opacity="${(rnd() * 0.5 + 0.15).toFixed(2)}"/>`;
+    }
+    return s;
   }
 
-  function chip(text) {
-    const m = /\+\d+ (Iron|Reason|Concord)$/.exec(text);
-    return `<span class="chip ${m ? m[1].toLowerCase() : ""}">${esc(text)}</span>`;
+  function ring(cx, cy, r, frac) {
+    const c = 2 * Math.PI * r;
+    return `<circle class="ring-bg" cx="${cx}" cy="${cy}" r="${r}"/>` +
+      `<circle class="ring" cx="${cx}" cy="${cy}" r="${r}" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>` +
+      `<circle class="pulse" cx="${cx}" cy="${cy}" r="${r}"/>`;
   }
 
-  // ------------------------------------------------------------------ header
-  function header() {
-    const t = vm.today;
-    const pct = Math.min(100, Math.round((t.reviews / Math.max(1, t.goal)) * 100));
-    const res = RES.map((r) => `
-      <div class="res ${r}"><span class="glyph"></span>
-        <span class="amt">${num(vm.resources[r])}</span>
-        <span class="name">${RES_NAME[r]}</span>
-        <span class="rate">${vm.mult[r].toFixed(2)} per card</span></div>`).join("");
-    return `
-      <h1 class="inscription">Per aspera ad astra<small>Through hardships, to the stars</small></h1>
-      <div class="who">${vm.founded ? `<div class="team">${esc(vm.team_name)}</div><div class="title">${esc(vm.title)}</div>` : ""}</div>
-      <div class="economy">${res}
-        <div class="today">
-          <span>${t.goal_met ? `Today <b>${num(t.reviews)}</b> cards, daily goal reached` : `Today <b>${num(t.reviews)}</b> of ${num(t.goal)} cards`}</span>
-          <span class="goalbar" title="${t.goal_met ? "Daily goal reached" : "Daily goal"}"><i style="width:${pct}%"></i></span>
-          <span>${vm.streak ? `<b>${vm.streak}</b>-day streak, +${vm.streak_bonus}%` : "No streak yet"}</span>
-        </div>
-      </div>`;
+  let clipN = 0;
+  // Draw a part: done = solid, current = ghost + fill rising from the bottom, future = ghost.
+  function part(shape, top, bottom, status, frac, gold) {
+    if (status === "skipped") return "";
+    if (status === "done") return shape("solid" + (gold ? " gold" : ""));
+    if (status === "current") {
+      const id = "clip" + (++clipN), h = bottom - top, fh = h * frac;
+      return shape("ghost") + `<clipPath id="${id}"><rect x="-2000" y="${bottom - fh}" width="4000" height="${fh + 1}"/></clipPath>` +
+        `<g clip-path="url(#${id})">${shape("solid gold")}</g>`;
+    }
+    return shape("ghost");
   }
 
-  // ------------------------------------------------------------------ orrery
+  function stepBy(key, val) { return vm.board.steps.find((s) => s[key] === val) || { status: "future", frac: 0 }; }
+
+  // ------------------------------------------------------------------ board: launchpad
+  function boardLaunchpad() {
+    const b = vm.board;
+    const st = (p) => stepBy("part", p);
+    const noseStep = vm.board.steps.find((s) => s.id === "nose") || { status: "future", frac: 0 };
+    let s = `<svg viewBox="0 0 600 560" role="img" aria-label="Your rocket on the launch pad">`;
+    s += `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1030"/><stop offset="1" stop-color="#1d2558"/></linearGradient></defs>`;
+    s += `<rect width="600" height="560" fill="url(#sky)"/>` + starfield(11, 90, 0, 0, 600, 420);
+    s += `<rect y="500" width="600" height="60" fill="#0f1433"/><line x1="0" y1="500" x2="600" y2="500" stroke="#2e3a74"/>`;
+
+    // rival rockets in the distance
+    const rx = { helios: 80, kestrel: 160, meridian: 520 };
+    b.rivals.forEach((r) => {
+      const x = rx[r.id] || 80, H = 120, top = 500 - H;
+      const shape = (cls) => `<path class="${cls}" d="M${x - 8},500 L${x - 8},${top + 26} Q${x - 8},${top + 8} ${x},${top} Q${x + 8},${top + 8} ${x + 8},${top + 26} L${x + 8},500 Z M${x - 8},488 L${x - 15},500 L${x - 8},500 Z M${x + 8},488 L${x + 15},500 L${x + 8},500 Z"/>`;
+      const inOrbit = r.progress >= 1;
+      s += inOrbit ? `<path d="M${x},490 L${x},40" stroke="#4a5590" stroke-dasharray="2 6"/>` : part(shape, top, 500, "current", r.progress, false).replace(/solid gold/g, "solid");
+      s += `<text class="lbl" x="${x}" y="520" text-anchor="middle">${esc(r.name.split(" ")[0])}</text>`;
+      s += `<text class="lbl" x="${x}" y="536" text-anchor="middle">${inOrbit ? "in orbit" : r.days_left + (r.days_left === 1 ? " day" : " days")}</text>`;
+    });
+
+    // your pad and rocket (centre x = 300)
+    s += part((c) => `<g class="${c}"><rect class="${c}" x="230" y="488" width="140" height="12"/><rect class="${c}" x="352" y="200" width="10" height="288"/>` +
+      `<path class="${c}" d="M352,240 L330,240 M352,320 L330,320 M352,400 L330,400"/></g>`, 200, 500, st("pad").status, st("pad").frac, true);
+    s += part((c) => `<path class="${c}" d="M280,462 L276,488 L292,488 L288,462 Z M296,462 L292,488 L308,488 L304,462 Z M312,462 L308,488 L324,488 L320,462 Z"/>`, 462, 488, st("engines").status, st("engines").frac);
+    s += part((c) => `<rect class="${c}" x="278" y="392" width="44" height="70" rx="3"/>`, 392, 462, st("tanks").status, st("tanks").frac);
+    s += part((c) => `<path class="${c}" d="M278,330 L322,330 L322,392 L278,392 Z M278,430 L262,476 L278,466 Z M322,430 L338,476 L322,466 Z"/>`, 330, 476, st("stage1").status, st("stage1").frac);
+    s += part((c) => `<rect class="${c}" x="282" y="262" width="36" height="66" rx="2"/>`, 262, 328, st("stage2").status, st("stage2").frac);
+    const capsule = (c) => `<path class="${c}" d="M282,262 L294,214 L306,214 L318,262 Z"/><circle class="${c}" cx="300" cy="240" r="5"/>`;
+    const fairing = (c) => `<path class="${c}" d="M282,262 C282,228 294,206 300,198 C306,206 318,228 318,262 Z"/>`;
+    s += part(noseStep.part === "capsule" ? capsule : fairing, 198, 262, noseStep.status, noseStep.frac);
+    const L = st("launch");
+    if (L.status === "current") {
+      const h = 20 + 70 * L.frac;
+      s += `<path class="flame" d="M284,490 Q300,${490 + h} 316,490 Z" fill="#f2b45c" opacity="${0.4 + 0.6 * L.frac}"/>`;
+      s += `<ellipse cx="300" cy="505" rx="${40 + 60 * L.frac}" ry="12" fill="#3b416b" opacity="${0.3 + 0.5 * L.frac}"/>`;
+    }
+    s += `<text class="lbl gold" x="300" y="520" text-anchor="middle">${esc(vm.team_name || "Your team")}</text>`;
+    s += `<text class="lbl" x="300" y="536" text-anchor="middle">${pct(b.my_progress)}% built</text>`;
+    return s + "</svg>";
+  }
+
+  // ------------------------------------------------------------------ board: orbit
+  function boardOrbit() {
+    const st = (p) => stepBy("part", p);
+    const P = (deg, r) => [150 + r * Math.sin(deg * Math.PI / 180), 640 - r * Math.cos(deg * Math.PI / 180)];
+    let s = `<svg viewBox="0 0 600 560" role="img" aria-label="Earth orbit and the Moon">`;
+    s += `<defs><radialGradient id="earth" cx=".45" cy=".3"><stop offset="0" stop-color="#5aa0d8"/><stop offset=".7" stop-color="#2a5d93"/><stop offset="1" stop-color="#173a63"/></radialGradient></defs>`;
+    s += starfield(5, 120, 0, 0, 600, 560);
+    s += `<circle cx="150" cy="640" r="318" fill="#2a5d93" opacity=".18"/><circle cx="150" cy="640" r="300" fill="url(#earth)"/>`;
+    s += `<circle class="orbit" cx="150" cy="640" r="380" stroke-dasharray="3 6"/>`;
+    s += `<text class="lbl gold" x="70" y="470">Earth</text>`;
+
+    // rival teams joining (beaten rivals were skipped = already joined)
+    ["rival_helios", "rival_kestrel", "rival_meridian"].forEach((id, i) => {
+      const step = vm.board.steps.find((x) => x.id === id) || { status: "future", frac: 0 };
+      const [x, y] = P(-8 + i * 6, 380);
+      const status = step.status === "skipped" ? "done" : step.status;
+      s += part((c) => `<path class="${c}" d="M${x},${y - 8} L${x + 6},${y + 6} L${x - 6},${y + 6} Z"/>`, y - 8, y + 6, status, step.frac, true);
+    });
+    s += `<text class="lbl" x="${P(-2, 380)[0]}" y="${P(-2, 380)[1] + 26}" text-anchor="middle">Rival teams</text>`;
+
+    const [sx, sy] = P(32, 380);
+    s += part((c) => `<g><ellipse class="${c}" cx="${sx}" cy="${sy}" rx="26" ry="9" fill-opacity=".9"/><rect class="${c}" x="${sx - 4}" y="${sy - 14}" width="8" height="28"/></g>`, sy - 14, sy + 14, st("station").status, st("station").frac, true);
+    s += `<text class="lbl" x="${sx}" y="${sy + 30}" text-anchor="middle">Station</text>`;
+    const [yx, yy] = P(16, 380);
+    s += part((c) => `<g><rect class="${c}" x="${yx - 22}" y="${yy - 8}" width="44" height="16"/><path class="${c}" d="M${yx - 11},${yy - 8} L${yx - 11},${yy + 8} M${yx},${yy - 8} L${yx},${yy + 8} M${yx + 11},${yy - 8} L${yx + 11},${yy + 8}"/></g>`, yy - 8, yy + 8, st("yard").status, st("yard").frac, true);
+    s += `<text class="lbl" x="${yx}" y="${yy - 14}" text-anchor="middle">Shipyard</text>`;
+
+    // lander route and the Moon
+    const lander = st("lander");
+    const route = `M${sx + 20},${sy - 8} Q430,250 448,170`;
+    if (lander.status === "done") s += `<path d="${route}" fill="none" stroke="#d9b45a" stroke-width="1.5"/>`;
+    else if (lander.status === "current") s += `<path d="${route}" class="ghost"/><path d="${route}" fill="none" stroke="#d9b45a" stroke-width="2" pathLength="1" stroke-dasharray="${lander.frac} 1"/>`;
+    else s += `<path d="${route}" class="ghost"/>`;
+    const luna = st("luna");
+    s += `<circle cx="470" cy="130" r="46" fill="#8f8fa3"/><circle cx="455" cy="118" r="8" fill="#7b7b90"/><circle cx="484" cy="146" r="6" fill="#7b7b90"/>`;
+    if (luna.status === "done") s += `<circle cx="470" cy="130" r="49" fill="none" stroke="#d9b45a" stroke-width="2"/><path d="M462,96 a8,8 0 0 1 16,0 Z" fill="#d9b45a"/>`;
+    else if (luna.status === "current") s += ring(470, 130, 56, luna.frac);
+    s += `<text class="lbl ${luna.status === "done" ? "gold" : ""}" x="470" y="200" text-anchor="middle">Luna</text>`;
+
+    // ion drive ship heading out
+    const ion = st("ion");
+    s += part((c) => `<g><path class="${c}" d="M520,330 L556,318 L520,306 Z"/><rect class="${c}" x="500" y="312" width="20" height="12"/></g>`, 306, 330, ion.status, ion.frac, true);
+    if (ion.status !== "future") s += `<path d="M498,318 L380,330" stroke="#7fbbd6" stroke-width="2" opacity="${ion.status === "done" ? .8 : .3 + .5 * ion.frac}"/>`;
+    s += `<text class="lbl" x="528" y="348" text-anchor="middle">Ion drive</text>`;
+    return s + "</svg>";
+  }
+
+  // ------------------------------------------------------------------ board: solar system
   const R = (n) => 30 + n * 36;
   function polar(r, deg) { const a = (deg - 90) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; }
 
-  function orrery() {
+  function boardSol() {
+    const status = vm.board.worlds;
+    const cur = vm.current;
     const pos = {};
     vm.bodies.forEach((b) => { pos[b.id] = polar(R(b.orbit), b.angle); });
-    const heldOrbits = new Set([3]);
-    vm.worlds.forEach((w) => {
+    vm.world_pos.forEach((w) => {
       if (w.parent) {
-        const [px, py] = pos[w.parent];
         const parent = vm.bodies.find((b) => b.id === w.parent);
+        const [px, py] = pos[w.parent];
         const [mx, my] = polar((parent ? parent.size : 9) + 13, w.moon_angle);
         pos[w.id] = [px + mx, py + my];
-        if (w.status === "held" && parent) heldOrbits.add(parent.orbit);
-      } else {
-        pos[w.id] = polar(R(w.orbit), w.angle);
-        if (w.status === "held") heldOrbits.add(w.orbit);
-      }
+      } else pos[w.id] = polar(R(w.orbit), w.angle);
     });
-
     let s = `<svg viewBox="-410 -410 820 820" role="img" aria-label="Map of the solar system">`;
     s += `<defs><radialGradient id="sun"><stop offset="0" stop-color="#fff6d6"/><stop offset=".5" stop-color="#f2c45c"/><stop offset="1" stop-color="#f2c45c" stop-opacity="0"/></radialGradient></defs>`;
-    let seed = 7;
-    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    for (let i = 0; i < 140; i++) {
-      s += `<circle cx="${(rnd() * 820 - 410).toFixed(1)}" cy="${(rnd() * 820 - 410).toFixed(1)}" r="${(rnd() * 0.9 + 0.2).toFixed(2)}" fill="#cfd6ff" opacity="${(rnd() * 0.5 + 0.15).toFixed(2)}"/>`;
-    }
-    for (let n = 1; n <= 10; n++) {
-      s += `<circle class="orbit${heldOrbits.has(n) ? " reached" : ""}" r="${R(n)}"${n === 5 ? ' stroke-dasharray="2 5"' : ""}/>`;
-    }
+    s += starfield(7, 140, -410, -410, 820, 820);
+    for (let n = 1; n <= 10; n++) s += `<circle class="orbit" r="${R(n)}"${n === 5 ? ' stroke-dasharray="2 5"' : ""}/>`;
     s += `<circle r="34" fill="url(#sun)"/><circle r="11" fill="#fff1c2"/>`;
     vm.bodies.forEach((b) => {
-      const [x, y] = pos[b.id];
-      const home = b.kind === "home";
+      const [x, y] = pos[b.id], home = b.kind === "home";
       if (b.rings) s += `<ellipse cx="${x}" cy="${y}" rx="${b.size + 8}" ry="${(b.size + 8) * 0.35}" fill="none" stroke="#7d7a95" stroke-width="1.5"/>`;
       s += `<circle cx="${x}" cy="${y}" r="${b.size}" fill="${home ? "#3d7fb8" : "#3a3f63"}" stroke="${home ? "#d9b45a" : "#565b84"}" stroke-width="${home ? 2 : 1}"/>`;
-      s += `<text class="body-label" x="${x}" y="${y + b.size + 13}" text-anchor="middle"${home ? ' style="fill:#d9b45a"' : ""}>${esc(b.name)}</text>`;
+      s += `<text class="lbl${home ? " gold" : ""}" x="${x}" y="${y + b.size + 14}" text-anchor="middle">${esc(b.name)}</text>`;
     });
-    vm.worlds.forEach((w) => {
-      const [x, y] = pos[w.id];
-      const r = w.parent ? 4 : w.size;
-      const sel = ui.selected === w.id ? " selected" : "";
-      let lx = x, ly = y + r + 13, anchor = "middle";
+    vm.world_pos.forEach((w) => {
+      const [x, y] = pos[w.id], st = status[w.id] || "future", r = w.parent ? 4 : (w.size || 5);
+      let lx = x, ly = y + r + 14, anchor = "middle";
       if (w.parent) {
         const dx = x - pos[w.parent][0], dy = y - pos[w.parent][1], len = Math.hypot(dx, dy) || 1;
         lx = x + (dx / len) * 9; ly = y + (dy / len) * 9 + 4;
         anchor = dx / len > 0.3 ? "start" : dx / len < -0.3 ? "end" : "middle";
         if (anchor === "middle") ly += dy > 0 ? 6 : -2;
       }
-      s += `<g class="world ${w.status}${sel}" data-world="${w.id}" tabindex="0" role="button" aria-label="${esc(w.name)}, ${w.status}">`;
-      if (w.status === "available") s += `<circle class="pulse" cx="${x}" cy="${y}" r="${r + 2}"/>`;
-      s += `<circle class="halo" cx="${x}" cy="${y}" r="${r + 6}"/>`;
-      s += `<circle class="dot" cx="${x}" cy="${y}" r="${r}"/>`;
-      s += `<circle cx="${x}" cy="${y}" r="${r + 9}" fill="transparent"/>`;
-      s += `<text class="body-label" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(w.name)}</text></g>`;
+      if (st === "current" && cur) s += ring(x, y, r + 8, cur.frac);
+      const fill = st === "done" ? "#d9b45a" : st === "current" ? "#141b40" : "#1c234c";
+      const stroke = st === "done" ? "#fff1c2" : st === "current" ? "#ebe3cc" : "#3b4580";
+      s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+      s += `<text class="lbl${st === "done" ? " gold" : st === "current" ? " big" : ""}" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(w.name)}</text>`;
     });
-    s += "</svg>";
-    const e = vm.era;
-    s += `<div class="era-caption"><div class="era-name">Era ${e.roman}: ${esc(e.name)}</div>
-      <div class="era-sub">${esc(e.subtitle)}</div>
-      ${e.total ? `<div class="era-progress">${e.done} of ${e.total} objectives complete. ${vm.worlds_held} of ${vm.worlds_total} worlds held.</div>` : ""}</div>`;
-    return s;
+    if (cur && cur.kind === "build") {
+      const [ex, ey] = pos.earth;
+      s += ring(ex, ey, 18, cur.frac);
+      s += `<text class="lbl big" x="${ex + 24}" y="${ey - 14}">${esc(cur.name)}</text>`;
+    }
+    return s + "</svg>";
   }
 
-  // ------------------------------------------------------------------ panes
-  function paneCommand() {
+  // ------------------------------------------------------------------ board: galaxy
+  function boardGalaxy() {
+    const status = vm.board.stars, cur = vm.current, K = 22;
+    let s = `<svg viewBox="-310 -310 620 620" role="img" aria-label="Map of the nearest stars">`;
+    s += starfield(3, 220, -310, -310, 620, 620);
+    [5, 10].forEach((ly) => {
+      s += `<circle class="orbit" r="${ly * K}" stroke-dasharray="2 6"/>`;
+      s += `<text class="lbl" x="4" y="${-ly * K - 5}">${ly} light years</text>`;
+    });
+    vm.star_pos.forEach((st) => {
+      const [x, y] = polar(st.ly * K, st.angle), stt = status[st.id];
+      if (stt === "done") s += `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="#d9b45a" stroke-width="1.2" opacity=".7"/>`;
+      if (stt === "current") s += `<line x1="0" y1="0" x2="${x}" y2="${y}" class="ghost"/>`;
+    });
+    s += `<circle r="16" fill="#f2c45c" opacity=".25"/><circle r="6" fill="#fff1c2"/><text class="lbl gold" x="0" y="24" text-anchor="middle">Sol</text>`;
+    vm.star_pos.forEach((st) => {
+      const [x, y] = polar(st.ly * K, st.angle), stt = status[st.id];
+      if (!stt) {
+        const end = x > 180;
+        s += `<circle cx="${x}" cy="${y}" r="2.5" fill="#5a6090"/><text class="lbl" x="${end ? x - 6 : x + 6}" y="${y + 4}" text-anchor="${end ? "end" : "start"}" opacity=".5">${esc(st.name)}</text>`;
+        return;
+      }
+      if (stt === "current" && cur) s += ring(x, y, 13, cur.frac);
+      s += `<circle cx="${x}" cy="${y}" r="${stt === "done" ? 6 : 5}" fill="${stt === "done" ? "#d9b45a" : st.color}" stroke="${stt === "done" ? "#fff1c2" : "none"}"/>`;
+      s += `<text class="lbl${stt === "done" ? " gold" : stt === "current" ? " big" : ""}" x="${x + 10}" y="${y + 4}">${esc(st.name)}</text>`;
+    });
+    if (cur && cur.kind === "build") {
+      s += ring(0, 0, 26, cur.frac);
+      s += `<text class="lbl big" x="0" y="-34" text-anchor="middle">${esc(cur.name)}</text>`;
+    }
+    return s + "</svg>";
+  }
+
+  const BOARDS = { launchpad: boardLaunchpad, orbit: boardOrbit, sol: boardSol, galaxy: boardGalaxy };
+
+  // ------------------------------------------------------------------ header & side
+  function header() {
+    const t = vm.today;
+    const g = Math.min(100, pct(t.reviews / Math.max(1, t.goal)));
+    return `<h1 class="inscription">Per aspera ad astra</h1>
+      <div class="stats">
+        <span>${t.goal_met ? `Today <b>${num(t.reviews)}</b> cards, goal reached` : `Today <b>${num(t.reviews)}</b> of ${num(t.goal)} cards`}<span class="goalbar"><i style="width:${g}%"></i></span></span>
+        <span>${vm.streak ? `<b>${vm.streak}</b>-day streak, +${vm.streak_bonus}%` : "No streak yet"}</span>
+        <span><b>${vm.per_card.toFixed(2)}</b> Thrust per card</span>
+      </div>
+      <div class="who">${vm.founded ? `<div>${esc(vm.team_name)}</div><div class="title">${esc(vm.title)}</div>` : ""}</div>`;
+  }
+
+  function choiceButtons(options, kind) {
+    return `<div class="choices two">` + options.map((o, i) => `
+      <button class="choice ${o.doctrine || ""}" data-${kind}="${i}">
+        <span class="label">${esc(o.label)}</span>
+        ${o.line ? `<span class="line">${esc(o.line)}</span>` : ""}
+        ${o.effect ? `<span class="eff">${esc(o.effect)}</span>` : ""}
+      </button>`).join("") + `</div>`;
+  }
+
+  function side() {
     let h = "";
-    if (vm.complete) {
-      h += `<div class="victory"><h2 class="inscription">Dominion of Sol<small>Every world from Mercury to Pluto flies your banner</small></h2>
-        <p class="narrative">${esc(vm.era.blurb)}</p></div>`;
+    const c = vm.current;
+    if (!c) {
+      h += `<section><h2>The Near Stars are yours</h2><p class="sub">Act III, the Spiral Arm, is still to be written. Your cards keep adding Thrust until then.</p></section>`;
+    } else if (c.choosing) {
+      h += `<section><div class="kicker">${esc(c.name)}</div><h2>${esc(c.prompt)}</h2>
+        ${vm.reserve ? `<p class="sub">${num(vm.reserve)} Thrust is waiting for your answer.</p>` : ""}
+        ${choiceButtons(c.options, "choose")}</section>`;
+    } else {
+      h += `<section><div class="kicker">Now building</div><h2>${esc(c.chosen ? c.chosen : c.name)}</h2>
+        <p class="sub">${esc(c.line)}</p>
+        <div class="bar" role="progressbar" aria-valuenow="${pct(c.frac)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct(c.frac)}%"></i></div>
+        <div class="barnote"><span>${pct(c.frac)}%</span><span>about ${num(c.cards_left)} cards to go</span></div></section>`;
     }
-    if (vm.event) {
-      const ev = vm.event;
-      h += `<section class="dispatch" aria-label="Today's decision"><h2>${esc(ev.title)}</h2><p class="narrative">${esc(ev.text)}</p>`;
-      ev.options.forEach((o, i) => {
-        h += `<button class="choice" data-event="${i}" ${o.affordable ? "" : "disabled"}>
-          <span class="label">${esc(o.label)}</span>
-          <div class="chips">${o.effects.map(chip).join("")}</div></button>`;
-      });
-      h += `</section>`;
-    } else if (vm.founded) {
-      h += `<p class="muted">Today's decision appears once you've reviewed some cards.</p>`;
+    if (vm.dilemma) {
+      h += `<section class="dilemma"><div class="text">${esc(vm.dilemma.text)}</div>${choiceButtons(vm.dilemma.options, "dilemma")}</section>`;
     }
-    if (!vm.complete) {
-      h += `<h2>Era ${vm.era.roman}: ${esc(vm.era.name)}</h2><p class="narrative">${esc(vm.era.blurb)}</p>`;
-      h += `<h3>To advance</h3><ul class="objectives">`;
-      vm.objectives.forEach((o) => {
-        const tab = o.kind === "project" ? "works" : o.kind === "world" ? "worlds" : "rivals";
-        h += `<li><span>${esc(o.name)}</span><button data-goto="${tab}" data-id="${o.id}">View</button></li>`;
-      });
-      h += `</ul>`;
+    if (vm.upcoming.length) {
+      h += `<section class="next"><h3>Up next</h3><ol>${vm.upcoming.map((u) => `<li>${esc(u)}</li>`).join("")}</ol></section>`;
     }
-    h += `<h3>Doctrine</h3><div class="doctrine">`;
-    const max = Math.max(10, ...Object.values(vm.doctrine));
-    Object.keys(DOC).forEach((d) => {
-      h += `<span>${DOC[d]}</span><span class="bar"><i style="width:${(vm.doctrine[d] / max) * 100}%;background:var(--${d})"></i></span><span>${vm.doctrine[d]}</span>`;
-    });
-    h += `</div><p class="muted" style="margin-top:8px">Each point of doctrine adds 2% to ${"alloys (Iron), research (Reason) or fuel (Concord)"}, and your strongest doctrine sets your title.</p>`;
-    h += `<h3>Record</h3><p>${num(vm.lifetime_reviews)} cards reviewed for the cause. Best streak ${vm.best_streak} days.</p>`;
+    if (vm.log.length) {
+      h += `<section><h3>Chronicle</h3><ul class="log">${vm.log.map((l) => `<li class="${l.kind}">${esc(l.text)}</li>`).join("")}</ul></section>`;
+    }
     return h;
   }
 
-  function paneWorks() {
-    const era = vm.era.id;
-    const list = vm.projects.filter((p) => p.era <= era + 1 && (ui.showBuilt || p.status !== "built"));
-    const builtCount = vm.projects.filter((p) => p.status === "built").length;
-    let h = `<div class="filter"><label><input type="checkbox" id="showBuilt" ${ui.showBuilt ? "checked" : ""}> Show completed (${builtCount})</label></div>`;
-    if (!list.length) h += `<p class="muted">Everything here is complete.</p>`;
-    list.forEach((p) => {
-      let right;
-      if (p.status === "built") right = `<div class="state-note">Complete</div>`;
-      else if (p.status === "available") right = `<button class="btn" data-build="${p.id}" ${p.affordable ? "" : "disabled"}>Build</button>`;
-      else right = `<div class="state-note">${esc(p.reason)}</div>`;
-      h += `<div class="row ${p.status}" id="p-${p.id}">
-        <div><div class="name">${esc(p.name)}${p.optional ? ' <span class="muted" style="font-size:12px">optional</span>' : ""}</div>
-        ${p.effects ? `<div class="effect">${esc(p.effects)}</div>` : ""}</div>
-        ${right}
-        <div class="desc">${esc(p.desc)}${p.status !== "built" ? costHtml(p.cost) : ""}</div></div>`;
-    });
-    return h;
-  }
-
-  function approachesHtml(list, kind, id) {
-    return `<div class="approaches">` + list.map((a) => `
-      <div class="approach ${a.key}"><div class="a-name">${esc(a.label)}</div>
-        <div class="a-desc">${esc(a.desc)}</div>${costHtml(a.cost)}
-        <button class="btn" data-${kind}="${id}" data-approach="${a.key}" ${a.affordable ? "" : "disabled"}>${esc(a.label)}</button></div>`).join("") + `</div>`;
-  }
-
-  function paneWorlds() {
-    let h = "";
-    const order = { available: 0, held: 1, locked: 2, future: 3 };
-    const worlds = vm.worlds.slice().sort((a, b) => order[a.status] - order[b.status] || a.era - b.era);
-    worlds.forEach((w) => {
-      if (w.status === "future" && w.era > vm.era.id + 1 && ui.selected !== w.id) return;
-      const sel = ui.selected === w.id;
-      let right = "";
-      if (w.status === "held") right = `<div class="state-note">Yours, by ${esc(w.approach_label)}</div>`;
-      else if (w.status !== "available") right = `<div class="state-note">${esc(w.reason)}</div>`;
-      h += `<div class="row ${w.status === "held" ? "built" : w.status}" id="w-${w.id}" ${sel ? 'style="background:#18214c"' : ""}>
-        <div><div class="name">${esc(w.name)}</div>
-          <div class="effect">${esc(w.yields)}</div></div>${right}
-        <div class="desc">${w.holder ? `Held by the ${esc(w.holder)}. ` : "Unclaimed. "}${esc(w.desc)}</div>
-        ${w.status === "available" ? approachesHtml(w.approaches, "claim", w.id) : ""}</div>`;
-    });
-    const hidden = vm.worlds.filter((w) => w.status === "future" && w.era > vm.era.id + 1).length;
-    if (hidden) h += `<p class="muted" style="margin-top:14px">${hidden} more worlds lie further out. Select one on the map to read about it.</p>`;
-    return h;
-  }
-
-  function paneRivals() {
-    let h = `<p class="narrative">Four teams, one sky. Rivals you beat to orbit will join you cheaply. Rivals who get there first will expect a much better deal.</p>`;
-    if (!vm.orbit_reached) {
-      h += `<div class="race"><div class="lane you"><span>${esc(vm.team_name || "Your team")}</span><span class="track"><i style="width:${Math.round(vm.my_race_progress * 100)}%"></i></span><span class="eta">${Math.round(vm.my_race_progress * 100)}%</span></div>`;
-      vm.rivals.forEach((r) => {
-        h += `<div class="lane"><span>${esc(r.name)}</span><span class="track"><i style="width:${Math.round(r.progress * 100)}%"></i></span>
-          <span class="eta">${r.days_left ? r.days_left + (r.days_left === 1 ? " day" : " days") : "In orbit"}</span></div>`;
-      });
-      h += `</div><p class="muted">Rivals move on a fixed schedule. Your bar moves with your rocket programme in Works.</p>`;
-    }
-    vm.rivals.forEach((r) => {
-      let right = "";
-      if (r.status === "absorbed") right = `<div class="state-note">Joined you by ${esc(r.absorbed_label)}</div>`;
-      else if (r.status === "racing") right = `<div class="state-note">Racing you to orbit</div>`;
-      else right = `<div class="state-note">${r.beaten ? "You beat them to orbit" : "They reached orbit first"}</div>`;
-      h += `<div class="row ${r.status === "absorbed" ? "built" : ""}" id="r-${r.id}">
-        <div><div class="name">${esc(r.name)}</div><div class="effect">${esc(r.perk)} when they join</div></div>${right}
-        <div class="desc">${esc(r.desc)}</div>
-        ${r.status === "available" ? approachesHtml(r.approaches, "absorb", r.id) : ""}</div>`;
-    });
-    return h;
-  }
-
-  function paneChronicle() {
-    if (!vm.log.length) return `<p class="muted">Nothing has happened yet. Review some cards to begin.</p>`;
-    return `<ul class="log">` + vm.log.map((l, i) => {
-      const prev = vm.log[i + 1];
-      return `<li class="${l.kind}"><span class="d">${prev && prev.day === l.day ? "" : "Day " + (l.day - (vm.log[vm.log.length - 1].day) + 1)}</span><span>${esc(l.text)}</span></li>`;
-    }).join("") + `</ul>`;
-  }
-
-  const PANES = { command: ["Command", paneCommand], works: ["Works", paneWorks], worlds: ["Worlds", paneWorlds],
-    rivals: ["Rivals", paneRivals], chronicle: ["Chronicle", paneChronicle] };
-
-  function tabs() {
-    const avail = vm.projects.filter((p) => p.status === "available" && p.affordable).length;
-    const worlds = vm.worlds.filter((w) => w.status === "available").length;
-    const counts = { command: vm.event ? 1 : 0, works: avail, worlds: worlds,
-      rivals: vm.rivals.filter((r) => r.status === "available").length };
-    return Object.keys(PANES).map((k) => `<button class="tab${ui.tab === k ? " on" : ""}" data-tab="${k}">${PANES[k][0]}${counts[k] ? `<span class="count">${counts[k]}</span>` : ""}</button>`).join("");
-  }
-
-  // ------------------------------------------------------------------ founding
   function founding() {
     const c = vm.creeds;
     return `<div class="founding"><div class="inner">
-      <h1 class="inscription">Per aspera ad astra<small>Through hardships, to the stars</small></h1>
-      <p class="narrative">Earth is running out of time. Four teams are racing to build a rocket that can reach orbit. Whoever gets there first will lead humanity off-world. Every card you review fuels your team.</p>
-      <label class="field">Name your team<input type="text" id="teamName" maxlength="40" placeholder="e.g. The Ascendant Works" value="${esc(ui.name)}"></label>
-      <div>Choose your creed. It shapes your bonuses and how your society is remembered.</div>
+      <h1 class="inscription">Per aspera ad astra</h1>
+      <div class="motto">Through hardships, to the stars</div>
+      <input type="text" id="teamName" maxlength="40" placeholder="Name your team" aria-label="Team name" value="${esc(ui.name)}">
+      <div class="ask">Choose your creed</div>
       <div class="creeds">${Object.keys(c).map((k) => `<button class="creed ${k}${ui.creed === k ? " on" : ""}" data-creed="${k}">
-        <div class="c-name">${esc(c[k].name)}</div><div class="c-motto">${esc(c[k].motto)}</div><div class="c-desc">${esc(c[k].desc)}</div></button>`).join("")}</div>
-      <button class="btn go" id="found" ${ui.creed ? "" : "disabled"}>Found your team</button>
-      ${vm.lifetime_reviews ? `<p class="muted" style="text-align:center;margin-top:12px">${num(vm.lifetime_reviews)} cards already reviewed are waiting as resources.</p>` : ""}
+        <div class="c-name">${esc(c[k].name)}</div><div class="c-motto">${esc(c[k].motto)}</div><div class="c-perk">${esc(c[k].perk)}</div></button>`).join("")}</div>
+      <button class="btn" id="found" ${ui.creed ? "" : "disabled"}>Begin</button>
+      ${vm.lifetime_reviews ? `<p style="color:var(--muted);margin-top:14px">The ${num(vm.lifetime_reviews)} cards you've already reviewed today go straight into your rocket.</p>` : ""}
     </div></div>`;
   }
 
   // ------------------------------------------------------------------ render
   function render(next) {
     vm = next;
-    const scroll = $("#pane") ? $("#pane").scrollTop : 0;
+    clipN = 0;
     $("#top").innerHTML = header();
-    $("#orrery").innerHTML = orrery();
-    $("#tabs").innerHTML = tabs();
-    $("#pane").innerHTML = PANES[ui.tab][1]();
-    $("#pane").scrollTop = scroll;
+    const e = vm.era;
+    $("#board").innerHTML = BOARDS[vm.board.kind]() +
+      `<div class="caption ${vm.board.kind}"><div class="era">Era ${e.roman}: ${esc(e.name)}</div><div class="line">${esc(e.line)}</div></div>`;
+    $("#side").innerHTML = side();
     $("#overlay").innerHTML = vm.founded ? "" : founding();
   }
 
-  function goTo(tab, anchor) {
-    ui.tab = tab;
-    render(vm);
-    $("#pane").scrollTop = 0;
-    if (anchor) { const el = document.getElementById(anchor); if (el) el.scrollIntoView({ block: "start" }); }
-  }
-
-  document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-tab],[data-goto],[data-build],[data-claim],[data-absorb],[data-event],[data-world],[data-creed],#found");
+  document.addEventListener("click", (ev) => {
+    const t = ev.target.closest("[data-choose],[data-dilemma],[data-creed],#found");
     if (!t) return;
     const d = t.dataset;
-    if (d.tab) goTo(d.tab);
-    else if (d.goto) { if (d.goto === "worlds") ui.selected = d.id; goTo(d.goto, { works: "p-", worlds: "w-", rivals: "r-" }[d.goto] + d.id); }
-    else if (d.build) send({ type: "build", id: d.build });
-    else if (d.claim) send({ type: "claim", id: d.claim, approach: d.approach });
-    else if (d.absorb) send({ type: "absorb", id: d.absorb, approach: d.approach });
-    else if (d.event !== undefined) send({ type: "event", option: Number(d.event) });
-    else if (d.world) { ui.selected = d.world; goTo("worlds", "w-" + d.world); }
+    if (d.choose !== undefined) send({ type: "choose", option: Number(d.choose) });
+    else if (d.dilemma !== undefined) send({ type: "dilemma", option: Number(d.dilemma) });
     else if (d.creed) { ui.name = ($("#teamName") || {}).value || ui.name; ui.creed = d.creed; render(vm); }
     else if (t.id === "found") {
       const name = ($("#teamName").value || "").trim();
       if (!name) { toast("Give your team a name.", true); return; }
       send({ type: "found", name: name, creed: ui.creed });
     }
-  });
-  document.addEventListener("keydown", (e) => {
-    const w = e.target.closest && e.target.closest("[data-world]");
-    if (w && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); w.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
-  });
-  document.addEventListener("change", (e) => {
-    if (e.target.id === "showBuilt") { ui.showBuilt = e.target.checked; render(vm); }
   });
 
   window.PAAA = { render, toast };

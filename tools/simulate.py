@@ -1,8 +1,8 @@
-"""Pacing check: how many days to reach each era at a given daily review count.
+"""Pacing check: days to each era at a given number of reviews per day.
 
-Usage:  python tools/simulate.py 150
-The simulated player buys whatever is affordable each day (cheapest first,
-optional upgrades included) and picks the 'reason' approach for conquests.
+Usage:  python tools/simulate.py 100 150 200
+The simulated player picks options matching one doctrine where it can
+(default: whichever is listed first).
 """
 
 import os
@@ -16,55 +16,42 @@ from game.content import load_content  # noqa: E402
 C = load_content()
 
 
-def _total(cost):
-    return sum(cost.values())
+def _pick(options, style):
+    for i, o in enumerate(options):
+        if o.get("doctrine") == style:
+            return i
+    return 0
 
 
-def simulate(reviews_per_day: int, approach: str = "reason", max_days: int = 1000, goal: int = 100,
-             start: int = 10_000, name: str = "Sim", stop_on_complete: bool = True):
+def simulate(reviews_per_day: int, style: str = "iron", max_days: int = 1000, goal: int = 100,
+             start: int = 10_000, name: str = "Sim", stop_at: str = "dominion"):
+    """Returns (era_start_days, days_to_stop_milestone or None, state)."""
     cfg = {"daily_goal": goal, "streak_min_reviews": 10}
     s = engine.new_state(start)
-    engine.apply_action(s, C, {"type": "found", "name": name, "creed": approach}, start)
-    era_days = {1: 0}
+    engine.apply_action(s, C, {"type": "found", "name": name, "creed": style}, start)
+    era_days = {1: 1}
     for d in range(start, start + max_days):
         engine.credit_reviews(s, C, {d: reviews_per_day}, d, cfg)
-        while True:
-            vm = engine.view_model(s, C, d, cfg)
-            if vm["event"]:
-                ev = C.event_by_id[s["event"]["id"]]
-                opts = [i for i, o in enumerate(vm["event"]["options"]) if o["affordable"]]
-                mine = [i for i in opts if approach in ev["options"][i].get("doctrine", {})]
-                if opts:
-                    engine.apply_action(s, C, {"type": "event", "option": (mine or opts)[0]}, d)
-                else:
-                    s["event"] = None
-                continue
-            choices = []
-            for p in vm["projects"]:
-                if p["status"] == "available" and p["affordable"]:
-                    choices.append((_total(p["cost"]), {"type": "build", "id": p["id"]}))
-            for w in vm["worlds"]:
-                for a in w["approaches"]:
-                    if a["key"] == approach and a["affordable"]:
-                        choices.append((_total(a["cost"]), {"type": "claim", "id": w["id"], "approach": approach}))
-            for r in vm["rivals"]:
-                for a in r["approaches"]:
-                    if a["key"] == approach and a["affordable"]:
-                        choices.append((_total(a["cost"]), {"type": "absorb", "id": r["id"], "approach": approach}))
-            if not choices:
+        for _ in range(20):
+            st = engine.current_step(s, C)
+            if s["dilemma"]:
+                dl = C.dilemma_by_id[s["dilemma"]["id"]]
+                engine.apply_action(s, C, {"type": "dilemma", "option": _pick(dl["options"], style)}, d)
+            elif st and engine.needs_choice(s, st):
+                engine.apply_action(s, C, {"type": "choose", "option": _pick(st["options"], style)}, d)
+            else:
                 break
-            choices.sort(key=lambda c: c[0])
-            engine.apply_action(s, C, choices[0][1], d)
-        era = engine.current_era(s, C)
-        for e in range(2, era + 1):
-            era_days.setdefault(e, d - start + 1)
-        if s["complete_day"] is not None and stop_on_complete:
-            return era_days, s["complete_day"] - start + 1, s
-    return era_days, (s["complete_day"] - start + 1) if s["complete_day"] is not None else None, s
+        era_days.setdefault(engine.current_era(s, C), d - start + 1)
+        hit = s["dominion_day"] if stop_at == "dominion" else s["stars_day"]
+        if hit is not None:
+            return era_days, hit - start + 1, s
+    return era_days, None, s
 
 
 if __name__ == "__main__":
     for n in [int(a) for a in sys.argv[1:]] or [50, 100, 150, 200]:
-        eras, done, s = simulate(n)
-        print(f"{n:>4} reviews/day -> era start days {eras}; Dominion of Sol on day {done}; "
-              f"final multipliers {engine.multipliers(s, C)}")
+        for style in engine.DOCTRINES:
+            eras, dom, _ = simulate(n, style)
+            _, stars, s = simulate(n, style, stop_at="stars")
+            print(f"{n:>4}/day {style:<8} eras {eras} -> Dominion of Sol day {dom}, Near Stars day {stars}, "
+                  f"x{engine.multiplier(s):.2f}")

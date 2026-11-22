@@ -1,70 +1,42 @@
-"""Core rules: state, economy, actions and the view model sent to the UI.
+"""Core rules: state, the build track, choices and the view model for the UI.
 
-The state is a plain JSON-serialisable dict so it can be stored in Anki's
-collection config (which syncs between devices) and inspected easily.
+How it plays
+------------
+* Every card earns Thrust. Thrust pours into the current step of the build
+  track; when a step fills, the next begins automatically.
+* Some steps are forks: the track pauses (Thrust is banked) until the player
+  picks one of two options.
+* Every few days a one-line dilemma offers Thrust now or a permanent boost.
+
+The state is a plain JSON-serialisable dict, stored in Anki's collection
+config so it syncs.
 """
 
 import math
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from .content import Content
 
-STATE_VERSION = 1
-RES = ("fuel", "alloys", "research")
+STATE_VERSION = 2
 DOCTRINES = ("iron", "reason", "concord")
 
-# Base yield per review card, for each resource.
-BASE_YIELD = 1.0
-# Daily goal bonus = goal x this, for each resource (multipliers apply).
-GOAL_BONUS_FACTOR = 0.25
-# Streak: +1% per consecutive day, capped.
-STREAK_STEP = 0.01
-STREAK_CAP_DAYS = 30
-# Doctrine: each point gives +2% to its resource (max 10 points count).
-DOCTRINE_STEP = 0.02
-DOCTRINE_CAP = 10
-DOCTRINE_RESOURCE = {"iron": "alloys", "reason": "research", "concord": "fuel"}
-# Event cost/gain units are multiplied by 100 x this, so events stay relevant.
-ERA_SCALE = {1: 1, 2: 1.5, 3: 2, 4: 2.5, 5: 3, 6: 3}
-# Rivals: cheaper to absorb if you beat them to orbit.
-RIVAL_BEATEN_MULT = 0.7
-RIVAL_LOST_MULT = 1.4
-LOG_CAP = 60
-
-APPROACHES = {
-    "iron": {"cost_mult": 0.90, "split": {"fuel": 0.30, "alloys": 0.50, "research": 0.20}, "yield": 0.80},
-    "reason": {"cost_mult": 0.95, "split": {"fuel": 0.30, "alloys": 0.30, "research": 0.40}, "yield": 1.00},
-    "concord": {"cost_mult": 1.15, "split": {"fuel": 0.34, "alloys": 0.33, "research": 0.33}, "yield": 1.25},
-}
-
-APPROACH_TEXT = {
-    "held": {
-        "iron": ("Siege", "Blockade and storm it. Cheapest, but a conquered people produce less (80% yield)."),
-        "reason": ("Outthink", "Win with better technology and intelligence. Research-heavy, full yield."),
-        "concord": ("Treaty", "Negotiate their entry as equals. Costs more, but willing worlds produce 125%."),
-    },
-    "open": {
-        "iron": ("Rapid landing", "Land fast and take what you can. Cheapest, 80% yield."),
-        "reason": ("Survey first", "Map everything before you build. Research-heavy, full yield."),
-        "concord": ("Settler charter", "Found it with free settlers. Costs more, 125% yield."),
-    },
-    "rival": {
-        "iron": ("Hostile takeover", "Take them over. Cheapest, but half their talent walks out (80% perk)."),
-        "reason": ("Joint venture", "Combine your research programmes. Research-heavy, full perk."),
-        "concord": ("Merger of equals", "Give their leaders real power. Costs more, 125% perk."),
-    },
-}
+BASE_YIELD = 1.0            # Thrust per card before multipliers
+GOAL_BONUS_FACTOR = 0.25    # daily goal bonus = goal x this x (1 + goal_mult)
+STREAK_STEP = 0.01          # +1% per streak day...
+STREAK_CAP_DAYS = 30        # ...counting up to this many days (+ bonuses)
+DILEMMA_EVERY = 3           # days between dilemmas
+ERA_SCALE = {1: 1, 2: 1.5, 3: 2, 4: 2.5, 5: 3, 6: 4, 7: 4}
+LOG_CAP = 40
 
 CREEDS = {
-    "iron": {"name": "Iron", "motto": "Strength carries us up.",
-             "desc": "Discipline, force and will. Cheaper conquests, stronger alloys."},
-    "reason": {"name": "Reason", "motto": "Knowledge carries us up.",
-               "desc": "Science and precision. Faster research, smarter solutions."},
-    "concord": {"name": "Concord", "motto": "Together we rise.",
-                "desc": "Unity and consent. Better treaties, more fuel, loyal worlds."},
+    "iron": {"name": "Iron", "motto": "Strength carries us up.", "perk": "Conquests cost 10% less."},
+    "reason": {"name": "Reason", "motto": "Knowledge carries us up.", "perk": "Builds cost 10% less."},
+    "concord": {"name": "Concord", "motto": "Together we rise.", "perk": "+8% Thrust from every card."},
 }
-
+CREED_DISCOUNT = 0.10
+CONCORD_BOOST = 0.08
 TITLES = {"iron": "Iron Marshal", "reason": "First Rationalist", "concord": "High Chancellor", None: "Founder"}
+ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"]
 
 
 # --------------------------------------------------------------------------- state
@@ -75,40 +47,48 @@ def new_state(today: int) -> Dict[str, Any]:
         "created_day": today,
         "team_name": None,
         "creed": None,
-        "resources": {r: 0.0 for r in RES},
         "credited": {},          # str(anki_day) -> reviews already paid out
-        "goal_paid": [],         # anki days whose daily-goal bonus was paid
+        "goal_paid": [],
         "best_streak": 0,
-        "built": [],
-        "worlds": {},            # world_id -> {"approach": ..., "day": ...}
-        "rivals": {},            # rival_id -> {"beaten": bool, "absorbed": approach|None}
-        "orbit_day": None,
-        "complete_day": None,
-        "doctrine": {d: 0 for d in DOCTRINES},
-        "perm": {r: 0.0 for r in RES + ("all",)},
-        "event": None,           # {"id": ..., "day": ...}
-        "last_event_day": None,
-        "events_seen": [],
-        "log": [],
         "lifetime_reviews": 0,
+        "step": 0,               # index into the track
+        "progress": 0.0,         # Thrust in the current step
+        "reserve": 0.0,          # Thrust banked while a fork waits (or after the end)
+        "choices": {},           # step_id -> option index
+        "done": [],
+        "skipped": [],
+        "boost": 0.0,            # permanent +% Thrust
+        "streak_cap": 0,         # extra streak days that count
+        "goal_mult": 0.0,        # extra daily goal bonus
+        "rivals": {},            # rival_id -> {"beaten": bool}
+        "orbit_day": None,
+        "dominion_day": None,
+        "stars_day": None,
+        "doctrine": {d: 0 for d in DOCTRINES},
+        "dilemma": None,         # {"id", "day"}
+        "last_dilemma_day": None,
+        "dilemmas_seen": [],
+        "log": [],
     }
 
 
 def migrate(state: Optional[Dict[str, Any]], today: int) -> Dict[str, Any]:
-    """Fill in any missing keys so older saves keep working."""
+    """Fill in missing keys. Saves from version 1 keep their team and review
+    history but restart the (redesigned) build track."""
     fresh = new_state(today)
     if not isinstance(state, dict):
         return fresh
+    if state.get("version", 1) < 2:
+        for k in ("created_day", "team_name", "creed", "credited", "goal_paid", "best_streak", "lifetime_reviews"):
+            if k in state:
+                fresh[k] = state[k]
+        if fresh["creed"] in fresh["doctrine"]:
+            fresh["doctrine"][fresh["creed"]] = 2
+        return fresh
     for k, v in fresh.items():
-        if k not in state:
-            state[k] = v
-    for r in RES:
-        state["resources"].setdefault(r, 0.0)
+        state.setdefault(k, v)
     for d in DOCTRINES:
         state["doctrine"].setdefault(d, 0)
-    for r in RES + ("all",):
-        state["perm"].setdefault(r, 0.0)
-    state["version"] = STATE_VERSION
     return state
 
 
@@ -117,44 +97,47 @@ def log(state: Dict[str, Any], day: int, text: str, kind: str = "info") -> None:
     del state["log"][LOG_CAP:]
 
 
-# --------------------------------------------------------------------------- helpers
+# --------------------------------------------------------------------------- track helpers
 
-def _requirement_met(state: Dict[str, Any], req: str) -> bool:
-    if req.startswith("w:"):
-        return req[2:] in state["worlds"]
-    return req in state["built"]
-
-
-def _req_name(C: Content, req: str) -> str:
-    if req.startswith("w:"):
-        return C.world_by_id[req[2:]]["name"]
-    return C.project_by_id[req]["name"]
+def current_step(state: Dict[str, Any], C: Content) -> Optional[Dict[str, Any]]:
+    i = state["step"]
+    return C.steps[i] if i < len(C.steps) else None
 
 
-def _add_effects(target: Dict[str, float], effects: Dict[str, float], factor: float = 1.0) -> None:
-    for k, v in effects.items():
-        target[k] = target.get(k, 0.0) + v * factor
+def current_era(state: Dict[str, Any], C: Content) -> int:
+    st = current_step(state, C)
+    return st["era"] if st else C.eras[-1]["era"]
 
 
-def multipliers(state: Dict[str, Any], C: Content) -> Dict[str, float]:
-    """Production multiplier per resource (before the streak bonus)."""
-    bonus: Dict[str, float] = {r: 0.0 for r in RES + ("all",)}
-    for pid in state["built"]:
-        p = C.project_by_id.get(pid)
-        if p:
-            _add_effects(bonus, p.get("effects", {}))
-    for wid, info in state["worlds"].items():
-        w = C.world_by_id.get(wid)
-        if w:
-            _add_effects(bonus, w.get("yields", {}), APPROACHES[info["approach"]]["yield"])
-    for rid, info in state["rivals"].items():
-        r = C.rival_by_id.get(rid)
-        if r and info.get("absorbed"):
-            _add_effects(bonus, r.get("perk", {}), APPROACHES[info["absorbed"]]["yield"])
-    _add_effects(bonus, state["perm"])
-    for d, res in DOCTRINE_RESOURCE.items():
-        bonus[res] += DOCTRINE_STEP * min(state["doctrine"].get(d, 0), DOCTRINE_CAP)
-    return {r: 1.0 + bonus[r] + bonus["all"] for r in RES}
+def chosen_option(state: Dict[str, Any], step: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    idx = state["choices"].get(step["id"])
+    if idx is None or "options" not in step:
+        return None
+    return step["options"][idx]
+
+
+def needs_choice(state: Dict[str, Any], step: Dict[str, Any]) -> bool:
+    return "options" in step and step["id"] not in state["choices"]
+
+
+def step_cost(state: Dict[str, Any], step: Dict[str, Any]) -> float:
+    cost = float(step["cost"])
+    opt = chosen_option(state, step)
+    if opt:
+        cost *= opt.get("effect", {}).get("cost_mult", 1.0)
+    creed = state.get("creed")
+    if creed == "iron" and step["kind"] in ("world", "star", "rival"):
+        cost *= 1 - CREED_DISCOUNT
+    elif creed == "reason" and step["kind"] == "build":
+        cost *= 1 - CREED_DISCOUNT
+    return cost
+
+
+def multiplier(state: Dict[str, Any]) -> float:
+    m = 1.0 + state["boost"]
+    if state.get("creed") == "concord":
+        m += CONCORD_BOOST
+    return m
 
 
 def streak(state: Dict[str, Any], today: int, min_reviews: int) -> int:
@@ -170,65 +153,97 @@ def streak(state: Dict[str, Any], today: int, min_reviews: int) -> int:
     return n
 
 
-def streak_mult(n: int) -> float:
-    return 1.0 + STREAK_STEP * min(n, STREAK_CAP_DAYS)
+def streak_mult(state: Dict[str, Any], n: int) -> float:
+    return 1.0 + STREAK_STEP * min(n, STREAK_CAP_DAYS + state["streak_cap"])
 
 
-def era_items(C: Content, era: int) -> List[Tuple[str, str]]:
-    items = [("project", p["id"]) for p in C.projects if p["era"] == era and not p.get("optional")]
-    items += [("world", w["id"]) for w in C.worlds if w["era"] == era]
-    if era == 1:
-        items += [("rival", r["id"]) for r in C.rivals]
-    return items
+def _rival_beaten(state: Dict[str, Any], rival_id: str) -> bool:
+    return bool(state["rivals"].get(rival_id, {}).get("beaten"))
 
 
-def _item_done(state: Dict[str, Any], kind: str, iid: str) -> bool:
-    if kind == "project":
-        return iid in state["built"]
-    if kind == "world":
-        return iid in state["worlds"]
-    return bool(state["rivals"].get(iid, {}).get("absorbed"))
+def _advance(state: Dict[str, Any], C: Content) -> None:
+    state["step"] += 1
+    state["progress"] = 0.0
+    while True:
+        st = current_step(state, C)
+        if st and st["kind"] == "rival" and _rival_beaten(state, st["rival"]):
+            state["skipped"].append(st["id"])
+            state["step"] += 1
+            continue
+        break
 
 
-def current_era(state: Dict[str, Any], C: Content) -> int:
-    for era in range(1, 6):
-        if not all(_item_done(state, k, i) for k, i in era_items(C, era)):
-            return era
-    return 6
+def _complete(state: Dict[str, Any], C: Content, st: Dict[str, Any], today: int) -> None:
+    state["done"].append(st["id"])
+    era_before = st["era"]
+    opt = chosen_option(state, st)
+    eff = opt.get("effect", {}) if opt else {}
+    state["boost"] += st.get("boost", 0.0) + eff.get("boost", 0.0)
+    state["streak_cap"] += int(eff.get("streak_cap", 0))
+    state["goal_mult"] += eff.get("goal_mult", 0.0)
+    name = st["name"] if not opt else f"{st['name']}: {opt['label']}"
+    if st["kind"] == "rival":
+        state["boost"] += C.rival_boost
+    log(state, today, f"Completed: {name}.", "build" if st["kind"] == "build" else "world")
+
+    ms = st.get("milestone")
+    if ms == "orbit":
+        state["orbit_day"] = today
+        elapsed = today - state["created_day"]
+        beaten = []
+        for r in C.rivals:
+            b = elapsed < r["orbit_days"]
+            state["rivals"][r["id"]] = {"beaten": b}
+            if b:
+                beaten.append(r["name"])
+                state["boost"] += C.rival_boost
+        if len(beaten) == len(C.rivals):
+            log(state, today, "Orbit! You got there first. Every rival team joins you.", "milestone")
+        elif beaten:
+            log(state, today, f"Orbit! {', '.join(beaten)} join you. The others must be brought in.", "milestone")
+        else:
+            log(state, today, "Orbit, but every rival got there first. They must be brought in.", "milestone")
+    elif ms == "dominion":
+        state["dominion_day"] = today
+        log(state, today, "Dominion of Sol. Every world from Mercury to Pluto is yours.", "milestone")
+    elif ms == "stars":
+        state["stars_day"] = today
+        log(state, today, "The Near Stars are yours. Humanity has many suns now.", "milestone")
+
+    _advance(state, C)
+    nxt = current_step(state, C)
+    if nxt and nxt["era"] > era_before:
+        e = C.era_by_id[nxt["era"]]
+        log(state, today, f"Era {ROMAN[nxt['era']]}: {e['name']}.", "era")
 
 
-def _scaled(units: Dict[str, float], era: int) -> Dict[str, float]:
-    s = 100 * ERA_SCALE.get(era, 1)
-    return {k: v * s for k, v in units.items()}
-
-
-def can_afford(state: Dict[str, Any], cost: Dict[str, float]) -> bool:
-    return all(state["resources"].get(r, 0.0) + 1e-9 >= c for r, c in cost.items())
-
-
-def _pay(state: Dict[str, Any], cost: Dict[str, float]) -> None:
-    for r, c in cost.items():
-        state["resources"][r] -= c
-
-
-def approach_cost(state: Dict[str, Any], total: float, approach: str) -> Dict[str, int]:
-    a = APPROACHES[approach]
-    mult = a["cost_mult"]
-    # Each point of the matching doctrine makes that approach 2% cheaper.
-    mult *= 1 - DOCTRINE_STEP * min(state["doctrine"][approach], DOCTRINE_CAP)
-    return {r: int(round(total * mult * a["split"][r] / 10.0) * 10) for r in RES}
-
-
-def rival_total(state: Dict[str, Any], rival: Dict[str, Any]) -> float:
-    beaten = state["rivals"].get(rival["id"], {}).get("beaten")
-    return rival["cost_total"] * (RIVAL_BEATEN_MULT if beaten else RIVAL_LOST_MULT)
+def pour(state: Dict[str, Any], C: Content, amount: float, today: int) -> List[str]:
+    """Add Thrust to the track. Returns ids of steps completed."""
+    completed: List[str] = []
+    if not state["team_name"]:
+        state["reserve"] += amount
+        return completed
+    while amount > 1e-9:
+        st = current_step(state, C)
+        if st is None or needs_choice(state, st):
+            state["reserve"] += amount
+            break
+        need = step_cost(state, st) - state["progress"]
+        if amount + 1e-9 >= need:
+            amount -= max(need, 0.0)
+            _complete(state, C, st, today)
+            completed.append(st["id"])
+        else:
+            state["progress"] += amount
+            amount = 0.0
+    return completed
 
 
 # --------------------------------------------------------------------------- reviews
 
 def credit_reviews(state: Dict[str, Any], C: Content, counts: Dict[int, int], today: int,
                    config: Dict[str, Any]) -> Dict[str, Any]:
-    """Pay out resources for reviews not yet credited. Safe to call repeatedly."""
+    """Pay out Thrust for reviews not yet credited. Safe to call repeatedly."""
     goal = int(config.get("daily_goal", 100))
     smin = int(config.get("streak_min_reviews", 10))
     start = state["created_day"]
@@ -241,69 +256,62 @@ def credit_reviews(state: Dict[str, Any], C: Content, counts: Dict[int, int], to
             new_by_day[day] = count - prev
             state["credited"][str(day)] = count
 
-    summary = {"reviews": 0, "gains": {r: 0.0 for r in RES}, "goal_bonus": False, "streak": 0}
+    summary = {"reviews": 0, "thrust": 0.0, "goal_bonus": False, "completed": [], "streak": 0}
+    n_streak = streak(state, today, smin)
+    summary["streak"] = n_streak
     if not new_by_day:
-        summary["streak"] = streak(state, today, smin)
         return summary
 
-    n_streak = streak(state, today, smin)
-    smult = streak_mult(n_streak)
-    mults = multipliers(state, C)
+    per_card = BASE_YIELD * multiplier(state) * streak_mult(state, n_streak)
     total_new = sum(new_by_day.values())
-    for r in RES:
-        g = total_new * BASE_YIELD * mults[r] * smult
-        state["resources"][r] += g
-        summary["gains"][r] += g
-
+    gain = total_new * per_card
     for day in sorted(new_by_day):
         if state["credited"][str(day)] >= goal and day not in state["goal_paid"]:
             state["goal_paid"].append(day)
-            for r in RES:
-                g = goal * GOAL_BONUS_FACTOR * mults[r] * smult
-                state["resources"][r] += g
-                summary["gains"][r] += g
+            gain += goal * GOAL_BONUS_FACTOR * (1 + state["goal_mult"]) * per_card
             summary["goal_bonus"] = True
-            log(state, day, f"Daily goal of {goal} cards reached. Bonus shipment delivered.", "goal")
     state["goal_paid"] = state["goal_paid"][-60:]
 
     state["lifetime_reviews"] += total_new
     state["best_streak"] = max(state["best_streak"], n_streak)
     summary["reviews"] = total_new
-    summary["streak"] = n_streak
-    maybe_new_event(state, C, today)
+    summary["thrust"] = gain
+    summary["completed"] = pour(state, C, gain, today)
+    maybe_new_dilemma(state, C, today)
     return summary
 
 
-# --------------------------------------------------------------------------- events
+# --------------------------------------------------------------------------- dilemmas
 
-def _event_eligible(state: Dict[str, Any], ev: Dict[str, Any], era: int) -> bool:
-    return ev["era"] <= era and all(_requirement_met(state, r) for r in ev.get("requires", []))
-
-
-def maybe_new_event(state: Dict[str, Any], C: Content, today: int) -> None:
-    """One decision per Anki day, offered once you've studied that day."""
-    if state["event"] or state["last_event_day"] == today or not state["team_name"]:
+def maybe_new_dilemma(state: Dict[str, Any], C: Content, today: int) -> None:
+    if state["dilemma"] or not state["team_name"] or current_step(state, C) is None:
         return
     if state["credited"].get(str(today), 0) <= 0:
         return
-    if state["complete_day"] is not None:
-        return  # Act II will bring new decisions
-    era = min(current_era(state, C), 5)
-    eligible = [e for e in C.events if _event_eligible(state, e, era)]
-    # Keep the story in step with you: only this era's and the previous era's events.
-    recent = [e for e in eligible if e["era"] >= era - 1] or eligible
-    pool = [e for e in recent if e["id"] not in state["events_seen"]]
+    last = state["last_dilemma_day"]
+    if last is not None and today - last < DILEMMA_EVERY:
+        return
+    era = current_era(state, C)
+    seen = set(state["dilemmas_seen"])
+    pool = [d for d in C.dilemmas if d["era"] == era and d["id"] not in seen]
     if not pool:
-        last = state["events_seen"][-1] if state["events_seen"] else None
-        state["events_seen"] = [i for i in state["events_seen"] if i not in {e["id"] for e in recent}]
-        pool = [e for e in recent if e["id"] != last] or recent
+        pool = [d for d in C.dilemmas if d["era"] == era - 1 and d["id"] not in seen]
+    if not pool:  # all used up: start this era's set again, avoiding an immediate repeat
+        here = [d for d in C.dilemmas if d["era"] <= era]
+        top = max((d["era"] for d in here), default=0)
+        here = [d for d in here if d["era"] == top]
+        prev = state["dilemmas_seen"][-1] if state["dilemmas_seen"] else None
+        state["dilemmas_seen"] = [i for i in state["dilemmas_seen"] if i not in {d["id"] for d in here}]
+        pool = [d for d in here if d["id"] != prev] or here
     if not pool:
         return
-    top = max(e["era"] for e in pool)
-    pool = [e for e in pool if e["era"] == top]
-    ev = pool[today % len(pool)]
-    state["event"] = {"id": ev["id"], "day": today}
-    state["last_event_day"] = today
+    d = pool[today % len(pool)]
+    state["dilemma"] = {"id": d["id"], "day": today}
+    state["last_dilemma_day"] = today
+
+
+def _dilemma_thrust(units: float, era: int) -> float:
+    return units * 100 * ERA_SCALE.get(era, 1)
 
 
 # --------------------------------------------------------------------------- actions
@@ -318,14 +326,10 @@ def apply_action(state: Dict[str, Any], C: Content, action: Dict[str, Any], toda
         return _found(state, C, action, today)
     if not state["team_name"]:
         raise ActionError("Found your team first.")
-    if kind == "build":
-        return _build(state, C, action["id"], today)
-    if kind == "claim":
-        return _claim(state, C, action["id"], action["approach"], today)
-    if kind == "absorb":
-        return _absorb(state, C, action["id"], action["approach"], today)
-    if kind == "event":
-        return _resolve_event(state, C, int(action["option"]), today)
+    if kind == "choose":
+        return _choose(state, C, int(action["option"]), today)
+    if kind == "dilemma":
+        return _resolve_dilemma(state, C, int(action["option"]), today)
     raise ActionError(f"Unknown action: {kind}")
 
 
@@ -341,295 +345,192 @@ def _found(state, C, action, today) -> str:
     state["team_name"] = name
     state["creed"] = creed
     state["doctrine"][creed] += 2
-    log(state, today, f"{name} is founded under the creed of {CREEDS[creed]['name']}: “{CREEDS[creed]['motto']}”", "milestone")
-    maybe_new_event(state, C, today)
+    if state["last_dilemma_day"] is None:
+        state["last_dilemma_day"] = today - (DILEMMA_EVERY - 1)  # first dilemma tomorrow
+    log(state, today, f"{name} is founded. {CREEDS[creed]['motto']}", "milestone")
+    banked, state["reserve"] = state["reserve"], 0.0
+    pour(state, C, banked, today)
     return f"{name} is founded."
 
 
-def _project_status(state, C, p) -> Tuple[str, str]:
-    if p["id"] in state["built"]:
-        return "built", ""
-    era = current_era(state, C)
-    if p["era"] > era:
-        return "future", f"Unlocks in Era {_roman(p['era'])}"
-    missing = [_req_name(C, r) for r in p.get("requires", []) if not _requirement_met(state, r)]
-    if missing:
-        return "locked", "Requires " + ", ".join(missing)
-    return "available", ""
-
-
-def _build(state, C, pid, today) -> str:
-    p = C.project_by_id.get(pid)
-    if not p:
-        raise ActionError("Unknown project.")
-    status, why = _project_status(state, C, p)
-    if status != "available":
-        raise ActionError(why or "Already built.")
-    if not can_afford(state, p["cost"]):
-        raise ActionError("Not enough resources yet. Keep reviewing.")
-    era_before = current_era(state, C)
-    _pay(state, p["cost"])
-    state["built"].append(pid)
-    log(state, today, f"Completed: {p['name']}.", "build")
-    if p.get("milestone") == "orbit":
-        state["orbit_day"] = today
-        elapsed = today - state["created_day"]
-        beaten = []
-        for r in C.rivals:
-            b = elapsed < r["orbit_days"]
-            state["rivals"].setdefault(r["id"], {})["beaten"] = b
-            if b:
-                beaten.append(r["name"])
-        if len(beaten) == len(C.rivals):
-            log(state, today, "Orbit! You were first. The other teams now come to you on your terms.", "milestone")
-        else:
-            log(state, today, f"Orbit reached. You beat {len(beaten)} of {len(C.rivals)} rival teams. "
-                              "Those who got there first will cost more to bring in.", "milestone")
-    if p.get("milestone") == "dominion":
-        state["complete_day"] = today
-        log(state, today, "DOMINION OF SOL. Every world from Mercury to Pluto flies your banner.", "milestone")
-    _era_check(state, C, era_before, today)
-    return f"{p['name']} completed."
-
-
-def _claim(state, C, wid, approach, today) -> str:
-    w = C.world_by_id.get(wid)
-    if not w or approach not in APPROACHES:
-        raise ActionError("Unknown world or approach.")
-    if wid in state["worlds"]:
-        raise ActionError("Already yours.")
-    era = current_era(state, C)
-    if w["era"] > era:
-        raise ActionError(f"Out of reach until Era {_roman(w['era'])}.")
-    missing = [_req_name(C, r) for r in w.get("requires", []) if not _requirement_met(state, r)]
-    if missing:
-        raise ActionError("Requires " + ", ".join(missing))
-    cost = approach_cost(state, w["cost_total"], approach)
-    if not can_afford(state, cost):
-        raise ActionError("Not enough resources yet. Keep reviewing.")
-    _pay(state, cost)
-    state["worlds"][wid] = {"approach": approach, "day": today}
-    state["doctrine"][approach] += 1
-    kind = "held" if w.get("holder") else "open"
-    label = APPROACH_TEXT[kind][approach][0]
-    who = f" from the {w['holder']}" if w.get("holder") else ""
-    log(state, today, f"{w['name']} taken{who} ({label}).", "world")
-    _era_check(state, C, era, today)
-    return f"{w['name']} is yours."
-
-
-def _absorb(state, C, rid, approach, today) -> str:
-    r = C.rival_by_id.get(rid)
-    if not r or approach not in APPROACHES:
-        raise ActionError("Unknown rival or approach.")
-    if not state["orbit_day"] and state["orbit_day"] != 0:
-        raise ActionError("Reach orbit first. Then the other teams will listen.")
-    info = state["rivals"].setdefault(rid, {})
-    if info.get("absorbed"):
-        raise ActionError("Already part of your team.")
-    cost = approach_cost(state, rival_total(state, r), approach)
-    if not can_afford(state, cost):
-        raise ActionError("Not enough resources yet. Keep reviewing.")
-    era = current_era(state, C)
-    _pay(state, cost)
-    info["absorbed"] = approach
-    state["doctrine"][approach] += 1
-    log(state, today, f"{r['name']} joins you ({APPROACH_TEXT['rival'][approach][0]}).", "rival")
-    _era_check(state, C, era, today)
-    return f"{r['name']} absorbed."
-
-
-def _resolve_event(state, C, idx, today) -> str:
-    if not state["event"]:
-        raise ActionError("No decision waiting.")
-    ev = C.event_by_id.get(state["event"]["id"])
-    if not ev:
-        state["event"] = None
-        raise ActionError("That decision has expired.")
-    if idx < 0 or idx >= len(ev["options"]):
+def _choose(state, C, idx, today) -> str:
+    st = current_step(state, C)
+    if not st or not needs_choice(state, st):
+        raise ActionError("Nothing to choose right now.")
+    if idx < 0 or idx >= len(st["options"]):
         raise ActionError("Unknown option.")
-    opt = ev["options"][idx]
-    era = min(current_era(state, C), 5)
-    cost = _scaled(opt.get("cost", {}), era)
-    if not can_afford(state, cost):
-        raise ActionError("You can't afford that option yet.")
-    _pay(state, cost)
-    for r, v in _scaled(opt.get("gain", {}), era).items():
-        state["resources"][r] += v
-    for d, v in opt.get("doctrine", {}).items():
-        state["doctrine"][d] += v
-    for r, v in opt.get("perm", {}).items():
-        state["perm"][r] = state["perm"].get(r, 0.0) + v
-    state["events_seen"].append(ev["id"])
-    state["event"] = None
-    log(state, today, f"{ev['title']}: {opt['label']}.", "event")
-    return "Decision made."
+    opt = st["options"][idx]
+    state["choices"][st["id"]] = idx
+    if opt.get("doctrine") in state["doctrine"]:
+        state["doctrine"][opt["doctrine"]] += 1
+    banked, state["reserve"] = state["reserve"], 0.0
+    pour(state, C, banked, today)
+    return f"{opt['label']}."
 
 
-def _era_check(state, C, before: int, today: int) -> None:
-    after = current_era(state, C)
-    if after > before:
-        e = C.era_by_id[after]
-        log(state, today, f"A new era begins. Era {_roman(after)}: {e['name']}.", "era")
-
-
-def _roman(n: int) -> str:
-    return ["", "I", "II", "III", "IV", "V", "VI"][n] if 0 <= n <= 6 else str(n)
+def _resolve_dilemma(state, C, idx, today) -> str:
+    if not state["dilemma"]:
+        raise ActionError("No dilemma waiting.")
+    d = C.dilemma_by_id.get(state["dilemma"]["id"])
+    state["dilemma"] = None
+    if not d:
+        raise ActionError("That moment has passed.")
+    if idx < 0 or idx >= len(d["options"]):
+        raise ActionError("Unknown option.")
+    opt = d["options"][idx]
+    eff = opt.get("effect", {})
+    if opt.get("doctrine") in state["doctrine"]:
+        state["doctrine"][opt["doctrine"]] += 1
+    state["boost"] += eff.get("boost", 0.0)
+    state["dilemmas_seen"].append(d["id"])
+    log(state, today, f"{d['text']} {opt['label']}.", "event")
+    if eff.get("thrust"):
+        pour(state, C, _dilemma_thrust(eff["thrust"], current_era(state, C)), today)
+    return f"{opt['label']}."
 
 
 # --------------------------------------------------------------------------- view model
 
-def _fmt_effects(effects: Dict[str, float], factor: float = 1.0) -> str:
-    names = {"fuel": "fuel", "alloys": "alloys", "research": "research", "all": "all output"}
-    parts = [f"+{round(v * factor * 100)}% {names.get(k, k)}" for k, v in effects.items() if v]
-    return ", ".join(parts)
+def effect_text(effect: Dict[str, float], era: int = 1) -> str:
+    bits = []
+    if effect.get("cost_mult"):
+        bits.append(f"{round((1 - effect['cost_mult']) * 100)}% cheaper")
+    if effect.get("boost"):
+        bits.append(f"+{round(effect['boost'] * 100)}% Thrust for good")
+    if effect.get("streak_cap"):
+        bits.append(f"streak bonus cap +{int(effect['streak_cap'])}%")
+    if effect.get("goal_mult"):
+        bits.append(f"daily goal bonus +{round(effect['goal_mult'] * 100)}%")
+    if effect.get("thrust"):
+        bits.append(f"+{int(_dilemma_thrust(effect['thrust'], era))} Thrust now")
+    return ", ".join(bits)
 
 
-def _event_option_text(opt: Dict[str, Any], era: int) -> List[str]:
-    bits: List[str] = []
-    for r, v in _scaled(opt.get("cost", {}), era).items():
-        bits.append(f"−{int(v)} {r}")
-    for r, v in _scaled(opt.get("gain", {}), era).items():
-        bits.append(f"+{int(v)} {r}")
-    for r, v in opt.get("perm", {}).items():
-        bits.append(f"+{round(v * 100)}% {r if r != 'all' else 'all output'} permanently")
-    for d, v in opt.get("doctrine", {}).items():
-        bits.append(f"+{v} {CREEDS[d]['name']}")
-    return bits
+def _status(state: Dict[str, Any], C: Content, step: Dict[str, Any]) -> str:
+    sid = step["id"]
+    if sid in state["done"]:
+        return "done"
+    if sid in state["skipped"]:
+        return "skipped"
+    cur = current_step(state, C)
+    if cur and cur["id"] == sid:
+        return "current"
+    return "future"
 
 
 def view_model(state: Dict[str, Any], C: Content, today: int, config: Dict[str, Any]) -> Dict[str, Any]:
     era = current_era(state, C)
-    mults = multipliers(state, C)
+    era_info = C.era_by_id[era]
+    finished = current_step(state, C) is None
+    if finished:
+        era_info = C.era_by_id[C.eras[-1]["era"]]
     smin = int(config.get("streak_min_reviews", 10))
-    n_streak = streak(state, today, smin)
     goal = int(config.get("daily_goal", 100))
-    dominant = None
-    top = max(state["doctrine"].values()) if state["doctrine"] else 0
+    n_streak = streak(state, today, smin)
+    per_card = BASE_YIELD * multiplier(state) * streak_mult(state, n_streak)
+
+    top = max(state["doctrine"].values())
     leaders = [d for d, v in state["doctrine"].items() if v == top and v > 0]
-    if len(leaders) == 1:
-        dominant = leaders[0]
+    title = TITLES[leaders[0] if len(leaders) == 1 else None]
 
-    def approaches(kind: str, total: float) -> List[Dict[str, Any]]:
-        out = []
-        for key in ("iron", "reason", "concord"):
-            label, desc = APPROACH_TEXT[kind][key]
-            cost = approach_cost(state, total, key)
-            out.append({"key": key, "label": label, "desc": desc, "cost": cost,
-                        "affordable": can_afford(state, cost)})
-        return out
+    cur = current_step(state, C)
+    current = None
+    if cur:
+        opt = chosen_option(state, cur)
+        cost = step_cost(state, cur)
+        left = max(0.0, cost - state["progress"])
+        current = {
+            "id": cur["id"], "name": cur["name"], "kind": cur["kind"],
+            "line": opt["line"] if opt else cur.get("line", ""),
+            "chosen": opt["label"] if opt else None,
+            "cost": int(round(cost)), "progress": int(state["progress"]),
+            "frac": min(1.0, state["progress"] / cost) if cost else 1.0,
+            "cards_left": int(math.ceil(left / per_card)) if per_card else 0,
+            "choosing": needs_choice(state, cur),
+            "prompt": cur.get("prompt"),
+            "options": [{"label": o["label"], "line": o["line"], "effect": effect_text(o.get("effect", {})),
+                         "doctrine": o.get("doctrine")} for o in cur.get("options", [])],
+        }
 
-    projects = []
-    for p in C.projects:
-        status, why = _project_status(state, C, p)
-        projects.append({
-            "id": p["id"], "name": p["name"], "desc": p["desc"], "era": p["era"],
-            "cost": p["cost"], "status": status, "reason": why,
-            "optional": bool(p.get("optional")), "milestone": p.get("milestone"),
-            "effects": _fmt_effects(p.get("effects", {})),
-            "affordable": can_afford(state, p["cost"]),
+    upcoming = []
+    for st in C.steps[state["step"] + 1:]:
+        if st["kind"] == "rival" and state["orbit_day"] is not None and _rival_beaten(state, st["rival"]):
+            continue
+        if st["kind"] == "rival" and state["orbit_day"] is None:
+            continue  # only known once the race is decided
+        upcoming.append(st["name"] + (" (choice)" if "options" in st else ""))
+        if len(upcoming) == 3:
+            break
+
+    board = era_info["board"]
+    group = [s for s in C.steps if C.era_by_id[s["era"]]["board"] == board]
+    board_steps = []
+    for s in group:
+        opt = chosen_option(state, s)
+        status = _status(state, C, s)
+        board_steps.append({
+            "id": s["id"], "name": s["name"], "status": status, "era": s["era"],
+            "part": (opt or {}).get("part") or s.get("part"),
+            "world": s.get("world"), "star": s.get("star"), "kind": s["kind"],
+            "frac": current["frac"] if (current and status == "current") else (1.0 if status == "done" else 0.0),
         })
 
-    worlds = []
-    for w in C.worlds:
-        held = state["worlds"].get(w["id"])
-        missing = [_req_name(C, r) for r in w.get("requires", []) if not _requirement_met(state, r)]
-        if held:
-            status, why = "held", ""
-        elif w["era"] > era:
-            status, why = "future", f"Out of reach until Era {_roman(w['era'])}"
-        elif missing:
-            status, why = "locked", "Requires " + ", ".join(missing)
-        else:
-            status, why = "available", ""
-        worlds.append({
-            "id": w["id"], "name": w["name"], "era": w["era"], "desc": w["desc"],
-            "holder": w.get("holder"), "status": status, "reason": why,
-            "approach": held["approach"] if held else None,
-            "approach_label": APPROACH_TEXT["held" if w.get("holder") else "open"][held["approach"]][0] if held else None,
-            "yields": _fmt_effects(w.get("yields", {}), APPROACHES[held["approach"]]["yield"] if held else 1.0),
-            "orbit": w.get("orbit"), "angle": w.get("angle"), "size": w.get("size", 4),
-            "parent": w.get("parent"), "moon_angle": w.get("moon_angle"),
-            "approaches": approaches("held" if w.get("holder") else "open", w["cost_total"]) if status == "available" else [],
-        })
+    world_status, star_status = {}, {}
+    for s in C.steps:
+        if s.get("world"):
+            world_status[s["world"]] = _status(state, C, s)
+        if s.get("star"):
+            star_status[s["star"]] = _status(state, C, s)
 
     elapsed = today - state["created_day"]
-    rivals = []
-    for r in C.rivals:
-        info = state["rivals"].get(r["id"], {})
-        if info.get("absorbed"):
-            status = "absorbed"
-        elif state["orbit_day"] is not None:
-            status = "available"
-        else:
-            status = "racing"
-        rivals.append({
-            "id": r["id"], "name": r["name"], "desc": r["desc"], "status": status,
-            "progress": min(1.0, max(0.0, elapsed / r["orbit_days"])),
-            "days_left": max(0, r["orbit_days"] - elapsed),
-            "beaten": info.get("beaten"),
-            "absorbed": info.get("absorbed"),
-            "absorbed_label": APPROACH_TEXT["rival"][info["absorbed"]][0] if info.get("absorbed") else None,
-            "perk": _fmt_effects(r["perk"], APPROACHES[info["absorbed"]]["yield"] if info.get("absorbed") else 1.0),
-            "approaches": approaches("rival", rival_total(state, r)) if status == "available" else [],
-        })
+    era1 = [s for s in C.steps if s["era"] == 1]
+    era1_total = sum(step_cost(state, s) for s in era1)
+    era1_done = sum(step_cost(state, s) for s in era1 if s["id"] in state["done"])
+    if cur and cur["era"] == 1:
+        era1_done += state["progress"]
+    rivals = [{
+        "id": r["id"], "name": r["name"],
+        "progress": min(1.0, max(0.0, elapsed / r["orbit_days"])),
+        "days_left": max(0, r["orbit_days"] - elapsed),
+        "beaten": state["rivals"].get(r["id"], {}).get("beaten"),
+    } for r in C.rivals]
 
-    # Your own race progress = share of non-optional Era I projects done.
-    era1 = [p for p in C.projects if p["era"] == 1 and not p.get("optional")]
-    my_progress = sum(1 for p in era1 if p["id"] in state["built"]) / max(1, len(era1))
+    dilemma = None
+    if state["dilemma"]:
+        d = C.dilemma_by_id.get(state["dilemma"]["id"])
+        if d:
+            dilemma = {"text": d["text"], "options": [
+                {"label": o["label"], "effect": effect_text(o.get("effect", {}), era)} for o in d["options"]]}
 
-    event = None
-    if state["event"]:
-        ev = C.event_by_id.get(state["event"]["id"])
-        if ev:
-            e_era = min(era, 5)
-            event = {"id": ev["id"], "title": ev["title"], "text": ev["text"], "options": [
-                {"label": o["label"], "effects": _event_option_text(o, e_era),
-                 "affordable": can_afford(state, _scaled(o.get("cost", {}), e_era))}
-                for o in ev["options"]]}
-
-    items = era_items(C, min(era, 5))
-    objectives = []
-    for kind, iid in items:
-        if _item_done(state, kind, iid):
-            continue
-        if kind == "project":
-            name = C.project_by_id[iid]["name"]
-        elif kind == "world":
-            name = "Take " + C.world_by_id[iid]["name"]
-        else:
-            name = "Bring in " + C.rival_by_id[iid]["name"]
-        objectives.append({"kind": kind, "id": iid, "name": name})
-
-    era_info = C.era_by_id[era]
+    era_steps = [s for s in C.steps if s["era"] == era and s["id"] not in state["skipped"]]
     return {
         "founded": bool(state["team_name"]),
         "team_name": state["team_name"],
         "creed": state["creed"],
         "creeds": CREEDS,
-        "title": TITLES[dominant],
-        "era": {"id": era, "roman": _roman(era), "name": era_info["name"], "subtitle": era_info["subtitle"],
-                "location": era_info["location"], "blurb": era_info["blurb"],
-                "done": len(items) - len(objectives) if era <= 5 else 0, "total": len(items) if era <= 5 else 0},
-        "resources": {r: int(math.floor(state["resources"][r])) for r in RES},
-        "mult": {r: round(mults[r] * streak_mult(n_streak), 2) for r in RES},
+        "title": title,
+        "era": {"id": era, "roman": ROMAN[era] if era < len(ROMAN) else str(era), "name": era_info["name"],
+                "line": era_info["line"], "board": board,
+                "done": sum(1 for s in era_steps if s["id"] in state["done"]), "total": len(era_steps)},
+        "per_card": round(per_card, 2),
         "streak": n_streak,
+        "streak_bonus": round((streak_mult(state, n_streak) - 1) * 100),
         "best_streak": max(state["best_streak"], n_streak),
-        "streak_bonus": round((streak_mult(n_streak) - 1) * 100),
         "today": {"reviews": state["credited"].get(str(today), 0), "goal": goal,
                   "goal_met": today in state["goal_paid"]},
         "lifetime_reviews": state["lifetime_reviews"],
-        "doctrine": state["doctrine"],
-        "objectives": objectives,
-        "projects": projects,
-        "worlds": worlds,
+        "reserve": int(state["reserve"]),
+        "current": current,
+        "upcoming": upcoming,
+        "board": {"kind": board, "steps": board_steps, "worlds": world_status, "stars": star_status,
+                  "rivals": rivals, "my_progress": min(1.0, era1_done / era1_total) if era1_total else 1.0,
+                  "orbit_reached": state["orbit_day"] is not None},
         "bodies": C.bodies,
-        "rivals": rivals,
-        "my_race_progress": my_progress,
-        "orbit_reached": state["orbit_day"] is not None,
-        "event": event,
-        "log": state["log"][:25],
-        "complete": state["complete_day"] is not None,
-        "worlds_held": len(state["worlds"]),
-        "worlds_total": len(C.worlds),
+        "world_pos": C.worlds,
+        "star_pos": C.stars,
+        "dilemma": dilemma,
+        "doctrine": state["doctrine"],
+        "log": state["log"][:6],
+        "dominion": state["dominion_day"] is not None,
+        "finished": finished,
     }

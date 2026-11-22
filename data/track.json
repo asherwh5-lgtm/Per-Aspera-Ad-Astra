@@ -1,0 +1,132 @@
+{
+  "_note": "The build track. Cards fill each step in order. A step with options pauses for a 2-way choice (a fork). cost is in Thrust. Effects: boost = permanent +% Thrust when the step completes; cost_mult = multiplies this step's cost; streak_cap = extra streak days that count (+1% each); goal_mult = extra daily-goal bonus (0.5 = +50%).",
+  "eras": [
+    {"era": 1, "board": "launchpad", "name": "Launchpad", "line": "Four teams race to build the first rocket that reaches orbit."},
+    {"era": 2, "board": "orbit", "name": "Orbit", "line": "Earth answers to you now. Take the sky above it, then the Moon."},
+    {"era": 3, "board": "sol", "name": "The Inner Worlds", "line": "Mars, Venus and Mercury: bring the inner system under one banner."},
+    {"era": 4, "board": "sol", "name": "The Belt & Jupiter", "line": "Iron in the asteroids, oceans under Jupiter's ice."},
+    {"era": 5, "board": "sol", "name": "The Outer Dark", "line": "Saturn to Pluto. Then all of Sol is yours."},
+    {"era": 6, "board": "galaxy", "name": "The Near Stars", "line": "Act II. Humanity leaves the Sun behind."},
+    {"era": 7, "board": "galaxy", "name": "The Spiral Arm", "line": "Act III is still to be written."}
+  ],
+  "rivals": [
+    {"id": "helios", "name": "Helios Consortium", "orbit_days": 14},
+    {"id": "kestrel", "name": "Kestrel Works", "orbit_days": 18},
+    {"id": "meridian", "name": "Meridian Collective", "orbit_days": 24}
+  ],
+  "rival_boost": 0.04,
+  "steps": [
+    {"id": "pad", "era": 1, "kind": "build", "part": "pad", "name": "Launch pad", "cost": 250, "line": "Concrete, steel and a flame trench."},
+    {"id": "engines", "era": 1, "kind": "build", "part": "engines", "name": "Engines", "cost": 350, "boost": 0.03, "line": "Your first engine roars on the test stand."},
+    {"id": "tanks", "era": 1, "kind": "build", "part": "tanks", "name": "Fuel tanks", "cost": 350, "line": "Cryogenic tanks, frosted white."},
+    {"id": "stage1", "era": 1, "kind": "build", "part": "stage1", "name": "First stage", "cost": 450, "boost": 0.03, "line": "The booster stands on the pad."},
+    {"id": "nose", "era": 1, "kind": "build", "part": "nose", "name": "Nose section", "cost": 500,
+     "prompt": "What sits on top of your rocket?",
+     "options": [
+       {"label": "Crew capsule", "line": "People in orbit inspire the world.", "effect": {"boost": 0.05}, "doctrine": "concord", "part": "capsule"},
+       {"label": "Cargo fairing", "line": "Cargo first. Get there faster.", "effect": {"cost_mult": 0.7}, "doctrine": "iron", "part": "fairing"}
+     ]},
+    {"id": "stage2", "era": 1, "kind": "build", "part": "stage2", "name": "Second stage", "cost": 500, "line": "The upper stage is stacked and fuelled."},
+    {"id": "launch", "era": 1, "kind": "build", "part": "launch", "name": "Launch", "cost": 400, "milestone": "orbit", "line": "Three, two, one."},
+
+    {"id": "rival_helios", "era": 2, "kind": "rival", "rival": "helios", "name": "Bring in Helios Consortium", "cost": 800, "line": "They reached orbit first, and they'll cost you."},
+    {"id": "rival_kestrel", "era": 2, "kind": "rival", "rival": "kestrel", "name": "Bring in Kestrel Works", "cost": 800, "line": "They reached orbit first, and they'll cost you."},
+    {"id": "rival_meridian", "era": 2, "kind": "rival", "rival": "meridian", "name": "Bring in Meridian Collective", "cost": 800, "line": "They reached orbit first, and they'll cost you."},
+    {"id": "station", "era": 2, "kind": "build", "part": "station", "name": "Station Aurora", "cost": 1200, "boost": 0.05, "line": "A ring in low orbit. Earth's first home in the sky."},
+    {"id": "yard", "era": 2, "kind": "build", "part": "yard", "name": "Shipyard", "cost": 1350,
+     "prompt": "How do you build ships in orbit?",
+     "options": [
+       {"label": "Proper shipyard", "line": "Built to last.", "effect": {"boost": 0.05}, "doctrine": "reason"},
+       {"label": "Salvage yard", "line": "Strip old satellites for parts. Cheaper.", "effect": {"cost_mult": 0.7}, "doctrine": "iron"}
+     ]},
+    {"id": "lander", "era": 2, "kind": "build", "part": "lander", "name": "Lunar lander", "cost": 1100, "line": "Rated for the Moon and back."},
+    {"id": "luna", "era": 2, "kind": "world", "world": "luna", "part": "luna", "name": "Claim Luna", "cost": 1350, "boost": 0.03,
+     "prompt": "How do you claim the Moon?",
+     "options": [
+       {"label": "Settler charter", "line": "Free settlers. Loyal for generations.", "effect": {"boost": 0.05}, "doctrine": "concord"},
+       {"label": "Mining outpost", "line": "Dig first, build towns later. Cheaper.", "effect": {"cost_mult": 0.75}, "doctrine": "iron"}
+     ]},
+    {"id": "ion", "era": 2, "kind": "build", "part": "ion", "name": "Ion drive", "cost": 1600, "boost": 0.04, "line": "Slow thrust that never stops. The road to Mars."},
+
+    {"id": "habitat", "era": 3, "kind": "build", "name": "Deep-space habitats", "cost": 2050, "boost": 0.05, "line": "Spinning hulls for months-long voyages."},
+    {"id": "mars", "era": 3, "kind": "world", "world": "mars", "name": "Take Mars", "cost": 2950, "boost": 0.04,
+     "prompt": "The Mars settlers refuse to bow.",
+     "options": [
+       {"label": "Siege", "line": "Blockade until they open the gates. Cheaper.", "effect": {"cost_mult": 0.75}, "doctrine": "iron"},
+       {"label": "Treaty", "line": "Make them partners.", "effect": {"boost": 0.08}, "doctrine": "concord"}
+     ]},
+    {"id": "venus", "era": 3, "kind": "world", "world": "venus", "name": "Take Venus", "cost": 2700, "boost": 0.04,
+     "prompt": "The cloud cities of Venus want terms.",
+     "options": [
+       {"label": "Outthink them", "line": "Patience pays: your streak bonus can reach +40%.", "effect": {"streak_cap": 10}, "doctrine": "reason"},
+       {"label": "Siege", "line": "Cut their supply lines. Cheaper.", "effect": {"cost_mult": 0.75}, "doctrine": "iron"}
+     ]},
+    {"id": "mercury", "era": 3, "kind": "world", "world": "mercury", "name": "Take Mercury", "cost": 2450, "boost": 0.05, "line": "Solar foundries, unclaimed and waiting."},
+
+    {"id": "fusion", "era": 4, "kind": "build", "name": "Fusion torch drive", "cost": 3400, "boost": 0.06, "line": "Weeks to Jupiter instead of years."},
+    {"id": "ceres", "era": 4, "kind": "world", "world": "ceres", "name": "Take Ceres", "cost": 2950, "boost": 0.04,
+     "prompt": "The Belt miners guard Ceres.",
+     "options": [
+       {"label": "Hire them", "line": "Big days pay more: daily goal bonus +50%.", "effect": {"goal_mult": 0.5}, "doctrine": "concord"},
+       {"label": "Siege", "line": "Take the docks by force. Cheaper.", "effect": {"cost_mult": 0.75}, "doctrine": "iron"}
+     ]},
+    {"id": "io", "era": 4, "kind": "world", "world": "io", "name": "Take Io", "cost": 2450, "boost": 0.04, "line": "Volcano moon. A perfect refinery."},
+    {"id": "europa", "era": 4, "kind": "world", "world": "europa", "name": "Take Europa", "cost": 3100, "boost": 0.04,
+     "prompt": "Scientists guard Europa's hidden ocean.",
+     "options": [
+       {"label": "Join the research", "line": "Share what they find.", "effect": {"boost": 0.08}, "doctrine": "reason"},
+       {"label": "Seize the station", "line": "Take the labs. Cheaper.", "effect": {"cost_mult": 0.75}, "doctrine": "iron"}
+     ]},
+    {"id": "ganymede", "era": 4, "kind": "world", "world": "ganymede", "name": "Take Ganymede", "cost": 3400, "boost": 0.05,
+     "prompt": "The Jovian League rules from Ganymede.",
+     "options": [
+       {"label": "Treaty", "line": "Jupiter joins as an equal.", "effect": {"boost": 0.08}, "doctrine": "concord"},
+       {"label": "Siege", "line": "Break the League. Cheaper.", "effect": {"cost_mult": 0.75}, "doctrine": "iron"}
+     ]},
+
+    {"id": "antimatter", "era": 5, "kind": "build", "name": "Antimatter drive", "cost": 4050, "boost": 0.06, "line": "The only engine that reaches the edge of Sol."},
+    {"id": "titan", "era": 5, "kind": "world", "world": "titan", "name": "Take Titan", "cost": 3650, "boost": 0.04,
+     "prompt": "Titan's fuel barons name their price.",
+     "options": [
+       {"label": "Pay it", "line": "Rich partners.", "effect": {"boost": 0.08}, "doctrine": "concord"},
+       {"label": "Outthink them", "line": "Patience pays: streak bonus can reach +10% more.", "effect": {"streak_cap": 10}, "doctrine": "reason"}
+     ]},
+    {"id": "enceladus", "era": 5, "kind": "world", "world": "enceladus", "name": "Take Enceladus", "cost": 3100, "boost": 0.05, "line": "Ice geysers over a hidden sea."},
+    {"id": "triton", "era": 5, "kind": "world", "world": "triton", "name": "Take Triton", "cost": 3800, "boost": 0.04,
+     "prompt": "Neptune's garrison has forgotten Earth.",
+     "options": [
+       {"label": "Storm it", "line": "Fast and hard. Cheaper.", "effect": {"cost_mult": 0.75}, "doctrine": "iron"},
+       {"label": "Bring them home", "line": "Remind them who they are.", "effect": {"boost": 0.08}, "doctrine": "concord"}
+     ]},
+    {"id": "pluto", "era": 5, "kind": "world", "world": "pluto", "name": "Take Pluto", "cost": 3800, "boost": 0.05,
+     "prompt": "The Last Outpost, at the edge of Sol.",
+     "options": [
+       {"label": "Win them with ideas", "line": "Big days pay more: daily goal bonus +50%.", "effect": {"goal_mult": 0.5}, "doctrine": "reason"},
+       {"label": "Take it", "line": "No one runs from you. Cheaper.", "effect": {"cost_mult": 0.75}, "doctrine": "iron"}
+     ]},
+    {"id": "dominion", "era": 5, "kind": "build", "name": "Dominion of Sol", "cost": 3400, "milestone": "dominion", "line": "One rule from Mercury to Pluto."},
+
+    {"id": "ark", "era": 6, "kind": "build", "name": "Interstellar ark", "cost": 6750, "boost": 0.04,
+     "prompt": "How will they cross the dark?",
+     "options": [
+       {"label": "Generation ship", "line": "Grandchildren will arrive. Cheaper.", "effect": {"cost_mult": 0.75}, "doctrine": "iron"},
+       {"label": "Cryosleep", "line": "The crew sleeps, then wakes.", "effect": {"boost": 0.08}, "doctrine": "reason"}
+     ]},
+    {"id": "centauri", "era": 6, "kind": "star", "star": "centauri", "name": "Alpha Centauri", "cost": 8100, "boost": 0.08, "line": "Humanity's first other sun."},
+    {"id": "barnard", "era": 6, "kind": "star", "star": "barnard", "name": "Barnard's Star", "cost": 7450, "boost": 0.05,
+     "prompt": "A dim red star. Worth the trouble?",
+     "options": [
+       {"label": "Mining colony", "line": "Strip its worlds. Cheaper.", "effect": {"cost_mult": 0.75}, "doctrine": "iron"},
+       {"label": "Free colony", "line": "Let them build their own way.", "effect": {"boost": 0.08}, "doctrine": "concord"}
+     ]},
+    {"id": "wolf359", "era": 6, "kind": "star", "star": "wolf359", "name": "Wolf 359", "cost": 7450, "boost": 0.05, "line": "A flare star. Shielded domes only."},
+    {"id": "sirius", "era": 6, "kind": "star", "star": "sirius", "name": "Sirius", "cost": 9450, "boost": 0.05,
+     "prompt": "The brightest star in Earth's sky.",
+     "options": [
+       {"label": "A capital", "line": "Build a second seat of empire.", "effect": {"boost": 0.08}, "doctrine": "concord"},
+       {"label": "A fortress", "line": "Hold it for the push outward. Cheaper.", "effect": {"cost_mult": 0.75}, "doctrine": "iron"}
+     ]},
+    {"id": "eridani", "era": 6, "kind": "star", "star": "eridani", "name": "Epsilon Eridani", "cost": 8800, "boost": 0.05, "line": "A young star with a ring of comets."},
+    {"id": "tauceti", "era": 6, "kind": "star", "star": "tauceti", "name": "Tau Ceti", "cost": 9450, "milestone": "stars", "line": "Five worlds, one sun like ours."}
+  ]
+}

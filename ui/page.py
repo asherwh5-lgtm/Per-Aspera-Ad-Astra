@@ -28,17 +28,19 @@ def game_body(vm: Dict[str, Any]) -> str:
 def strip_html(vm: Dict[str, Any]) -> str:
     """The slim status band shown on Anki's deck list."""
     if not vm["founded"]:
-        line = "Your team is waiting to be founded. Every card you review fuels the race to orbit."
+        line = "Found your team. Every card you review builds your rocket."
         cta = "Found your team"
     else:
-        r = vm["resources"]
+        cur = vm["current"]
         t = vm["today"]
-        bits = [f"{r['fuel']:,} fuel, {r['alloys']:,} alloys, {r['research']:,} research",
-                f"today {t['reviews']} of {t['goal']} cards"]
-        if vm["streak"]:
-            bits.append(f"{vm['streak']}-day streak")
-        line = html.escape(f"Era {vm['era']['roman']}: {vm['era']['name']}. ") + html.escape("; ".join(bits)) + "."
-        cta = "Decision waiting" if vm["event"] else "Open"
+        if cur is None:
+            now = "Every goal complete."
+        elif cur["choosing"]:
+            now = f"{cur['name']}: a choice is waiting."
+        else:
+            now = f"Building {cur['name']}, {round(cur['frac'] * 100)}%, about {cur['cards_left']} cards to go."
+        line = html.escape(f"Era {vm['era']['roman']}: {vm['era']['name']}. {now} Today {t['reviews']} of {t['goal']} cards.")
+        cta = "Choose" if (cur and cur["choosing"]) or vm["dilemma"] else "Open"
     return f"""
 <div style="margin:18px auto 6px;max-width:760px;padding:10px 16px;border-radius:6px;
   background:#141b40;color:#ebe3cc;border:1px solid #2e3a74;display:flex;gap:14px;align-items:center;

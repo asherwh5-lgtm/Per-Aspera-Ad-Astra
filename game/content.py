@@ -16,23 +16,23 @@ def _load(name: str) -> Any:
 @dataclass
 class Content:
     eras: List[Dict[str, Any]]
-    projects: List[Dict[str, Any]]
+    steps: List[Dict[str, Any]]
+    rivals: List[Dict[str, Any]]
+    rival_boost: float
+    dilemmas: List[Dict[str, Any]]
     worlds: List[Dict[str, Any]]
     bodies: List[Dict[str, Any]]
-    rivals: List[Dict[str, Any]]
-    events: List[Dict[str, Any]]
-    project_by_id: Dict[str, Dict[str, Any]] = field(default_factory=dict)
-    world_by_id: Dict[str, Dict[str, Any]] = field(default_factory=dict)
-    rival_by_id: Dict[str, Dict[str, Any]] = field(default_factory=dict)
-    event_by_id: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    stars: List[Dict[str, Any]]
+    step_index: Dict[str, int] = field(default_factory=dict)
     era_by_id: Dict[int, Dict[str, Any]] = field(default_factory=dict)
+    rival_by_id: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    dilemma_by_id: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        self.project_by_id = {p["id"]: p for p in self.projects}
-        self.world_by_id = {w["id"]: w for w in self.worlds}
+        self.step_index = {s["id"]: i for i, s in enumerate(self.steps)}
+        self.era_by_id = {e["era"]: e for e in self.eras}
         self.rival_by_id = {r["id"]: r for r in self.rivals}
-        self.event_by_id = {e["id"]: e for e in self.events}
-        self.era_by_id = {e["id"]: e for e in self.eras}
+        self.dilemma_by_id = {d["id"]: d for d in self.dilemmas}
 
 
 _cached: "Content | None" = None
@@ -41,13 +41,16 @@ _cached: "Content | None" = None
 def load_content() -> Content:
     global _cached
     if _cached is None:
+        track = _load("track.json")
         worlds = _load("worlds.json")
         _cached = Content(
-            eras=_load("eras.json"),
-            projects=_load("projects.json"),
+            eras=track["eras"],
+            steps=track["steps"],
+            rivals=track["rivals"],
+            rival_boost=track.get("rival_boost", 0.04),
+            dilemmas=_load("dilemmas.json")["dilemmas"],
             worlds=worlds["worlds"],
             bodies=worlds["bodies"],
-            rivals=_load("rivals.json"),
-            events=_load("events.json")["events"],
+            stars=_load("stars.json")["stars"],
         )
     return _cached

@@ -36,7 +36,7 @@ class Controller:
         self.state: Optional[Dict[str, Any]] = None
         self.window = None
         self._since_tooltip = 0
-        self._tooltip_gains = {r: 0.0 for r in engine.RES}
+        self._tooltip_thrust = 0.0
 
     # ---------------------------------------------------------------- basics
     def config(self) -> Dict[str, Any]:
@@ -142,18 +142,26 @@ class Controller:
             return
         summary = self.recount_today()
         every = int(self.config().get("tooltip_every", 10))
-        for r in engine.RES:
-            self._tooltip_gains[r] += summary["gains"][r]
+        self._tooltip_thrust += summary["thrust"]
         self._since_tooltip += summary["reviews"]
+        msg = None
+        if summary["completed"]:
+            names = [self.C.steps[self.C.step_index[i]]["name"] for i in summary["completed"]]
+            msg = "Complete: " + ", ".join(names) + "."
         if summary["goal_bonus"]:
-            tooltip("Per Aspera ad Astra: daily goal reached. Bonus shipment delivered.", period=2500)
-        elif every > 0 and self._since_tooltip >= every:
-            g = self._tooltip_gains
-            tooltip(f"Per Aspera ad Astra: +{int(g['fuel'])} fuel, +{int(g['alloys'])} alloys, "
-                    f"+{int(g['research'])} research", period=1800)
-        if self._since_tooltip >= every or summary["goal_bonus"]:
+            msg = ((msg + " ") if msg else "") + "Daily goal reached. Bonus Thrust delivered."
+        if summary["completed"]:
+            st = engine.current_step(self.state, self.C)
+            if st is not None and engine.needs_choice(self.state, st):
+                msg += " A choice is waiting."
+        if msg is None and every > 0 and self._since_tooltip >= every:
+            cur = self.view()["current"]
+            if cur:
+                msg = f"+{int(self._tooltip_thrust)} Thrust. {cur['name']}: {round(cur['frac'] * 100)}%."
+        if msg:
+            tooltip("Per Aspera ad Astra: " + msg, period=2200)
             self._since_tooltip = 0
-            self._tooltip_gains = {r: 0.0 for r in engine.RES}
+            self._tooltip_thrust = 0.0
 
     def on_deck_browser(self, deck_browser, content) -> None:
         if self.state is None or not self.config().get("show_deck_strip", True):

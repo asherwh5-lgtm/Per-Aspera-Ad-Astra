@@ -4,12 +4,12 @@
 
 ## How it plays
 
-- **Every card you review** earns Fuel, Alloys and Research. Reaching your **daily goal** (100 cards by default) earns a bonus shipment, and each day of your **streak** adds +1% (up to +30%).
+- **Every card you review earns Thrust**, which goes straight into whatever you're building. When a build fills up, the next one starts on its own.
+- **Reaching your daily goal** (100 cards by default) earns bonus Thrust, and each day of your **streak** adds +1% (up to +30%).
 - **Your phone counts too.** Reviews done in AnkiMobile or AnkiDroid are added the next time you sync on desktop. Nothing is ever counted twice.
-- **Era I, Launchpad.** Your team races three rival teams to orbit. Rivals you beat join you cheaply, and those who beat you cost more.
-- **Eras II–V.** Orbit and the Moon, then the Inner Worlds, the Belt and Jupiter, and the Outer Dark. You can take each world by **Iron** (cheap, lower yield), **Reason** (research-led) or **Concord** (costs more, best yield).
-- **One decision a day** once you've studied. Your choices build your society's doctrine, which changes your bonuses and your leader's title.
-- **Goal of Act I: Dominion of Sol.** At 100–200 cards a day it takes about 3–6 months. Act II, the galaxy, comes next.
+- **You only choose at key moments.** At a fork you pick one of two paths (e.g. take Mars by siege or by treaty), and every few days a one-line dilemma gives you Thrust now or a permanent boost.
+- **The board changes as you grow:** your rocket on the launch pad (racing three rival teams), then Earth orbit and the Moon, then the solar system, then the nearest stars.
+- **Act I ends with Dominion of Sol.** At 100–200 cards a day it takes about 3–6 months. **Act II, the Near Stars**, takes about 2–3 months more.
 
 Open the game from **Tools → Per Aspera ad Astra**, or from the band on the deck list.
 
@@ -39,4 +39,4 @@ Tools → Add-ons → Per Aspera ad Astra → Config: daily goal, streak minimum
 - `python -m pytest` runs the rules, review counting and pacing tests.
 - `python tools/simulate.py 100 150 200` shows how many days each era takes at those daily review counts.
 - `python tools/build_preview.py` builds `preview/index.html`, a browser prototype with sample saves.
-- All game content (projects, worlds, rivals, events) is in `data/*.json`.
+- All game content is in `data/`: the build track and forks in `track.json`, dilemmas in `dilemmas.json`.
