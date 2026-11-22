@@ -1,0 +1,23 @@
+{
+  "bodies": [
+    {"id": "earth", "name": "Earth", "kind": "home", "orbit": 3, "angle": 30, "size": 9},
+    {"id": "jupiter", "name": "Jupiter", "kind": "giant", "orbit": 6, "angle": 10, "size": 16},
+    {"id": "saturn", "name": "Saturn", "kind": "giant", "orbit": 7, "angle": 125, "size": 14, "rings": true},
+    {"id": "uranus", "name": "Uranus", "kind": "giant", "orbit": 8, "angle": 222, "size": 11},
+    {"id": "neptune", "name": "Neptune", "kind": "giant", "orbit": 9, "angle": 300, "size": 11}
+  ],
+  "worlds": [
+    {"id": "luna", "name": "Luna", "era": 2, "parent": "earth", "moon_angle": 300, "holder": null, "requires": ["lander"], "cost_total": 2260, "yields": {"alloys": 0.15}, "desc": "Grey dust, helium-3 and a sky that never changes. The Moon is the first step and the hardest."},
+    {"id": "mars", "name": "Mars", "era": 3, "orbit": 4, "angle": 140, "size": 7, "holder": "Ares Settlement Compact", "requires": ["habitat"], "cost_total": 5740, "yields": {"research": 0.15, "alloys": 0.05}, "desc": "The red frontier. Its pioneer settlers have lasted three generations without help from Earth and would rather not take orders from it now."},
+    {"id": "venus", "name": "Venus", "era": 3, "orbit": 2, "angle": 320, "size": 8, "holder": "Cloudline Free Cities", "requires": ["habitat"], "cost_total": 5170, "yields": {"fuel": 0.2}, "desc": "Floating cities ride the clouds fifty kilometres above a surface that would melt lead. They are rich in fuel and very proud."},
+    {"id": "mercury", "name": "Mercury", "era": 3, "orbit": 1, "angle": 200, "size": 5, "holder": null, "requires": ["habitat"], "cost_total": 5170, "yields": {"alloys": 0.2}, "desc": "Automated solar foundries crawl along the terminator line, staying just ahead of the sunrise."},
+    {"id": "ceres", "name": "Ceres", "era": 4, "orbit": 5, "angle": 262, "size": 5, "holder": "Belt Miners' Union", "requires": ["fusion"], "cost_total": 5350, "yields": {"alloys": 0.15}, "desc": "The capital of the belt. Its miners have spent their lives in low gravity and do not bow to anyone from a heavy world."},
+    {"id": "io", "name": "Io", "era": 4, "parent": "jupiter", "moon_angle": 250, "holder": null, "requires": ["fusion"], "cost_total": 5350, "yields": {"fuel": 0.2}, "desc": "A moon of volcanoes and sulphur. It is hell to live on and a perfect refinery."},
+    {"id": "europa", "name": "Europa", "era": 4, "parent": "jupiter", "moon_angle": 320, "holder": "Europan Research Directorate", "requires": ["fusion"], "cost_total": 5940, "yields": {"research": 0.2}, "desc": "An ocean under the ice, guarded by scientists who will not let anyone disturb it."},
+    {"id": "ganymede", "name": "Ganymede", "era": 4, "parent": "jupiter", "moon_angle": 60, "holder": "Jovian League", "requires": ["fusion"], "cost_total": 6540, "yields": {"all": 0.08}, "desc": "The largest moon in Sol and the seat of the Jovian League. Whoever holds Ganymede holds Jupiter."},
+    {"id": "titan", "name": "Titan", "era": 5, "parent": "saturn", "moon_angle": 250, "holder": "Titan Hydrocarbon Syndicate", "requires": ["antimatter"], "cost_total": 7990, "yields": {"fuel": 0.25}, "desc": "Methane rain falling on hydrocarbon seas. There is enough fuel here to light up the system for a thousand years."},
+    {"id": "enceladus", "name": "Enceladus", "era": 5, "parent": "saturn", "moon_angle": 30, "holder": null, "requires": ["antimatter"], "cost_total": 6760, "yields": {"research": 0.2}, "desc": "Ice geysers spray an underground ocean straight into space, waiting to be sampled."},
+    {"id": "triton", "name": "Triton", "era": 5, "parent": "neptune", "moon_angle": 60, "holder": "Neptune Frontier Garrison", "requires": ["antimatter"], "cost_total": 7990, "yields": {"alloys": 0.2}, "desc": "A cold garrison moon orbiting the wrong way round. Its soldiers have forgotten what the Sun feels like."},
+    {"id": "pluto", "name": "Pluto", "era": 5, "orbit": 10, "angle": 75, "size": 5, "holder": "The Last Outpost", "requires": ["antimatter"], "cost_total": 7990, "yields": {"all": 0.1}, "desc": "The edge of Sol. Outlaws and dreamers who ran as far from Earth as they could. Beyond here are only the stars."}
+  ]
+}

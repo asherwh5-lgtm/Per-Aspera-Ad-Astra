@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "name": "Launchpad",
+    "subtitle": "Teams race for orbit",
+    "location": "Earth",
+    "blurb": "Earth is crowded, hungry and running out of time. Four teams are racing to build the first rocket that can reach orbit. Yours is one of them. Whoever gets there first decides who leads humanity off-world."
+  },
+  {
+    "id": 2,
+    "name": "Orbit",
+    "subtitle": "One Earth, one fleet",
+    "location": "Earth orbit & Luna",
+    "blurb": "Earth's rocket teams now answer to you. Build a foothold in orbit, raise the first shipyard and plant your banner on the Moon. Luna is the anvil the rest of the system will be forged on."
+  },
+  {
+    "id": 3,
+    "name": "The Inner Worlds",
+    "subtitle": "Mars, Venus and Mercury",
+    "location": "Inner system",
+    "blurb": "With ion drives, the inner worlds are within reach. Mars has frontier settlers who answer to no one, Venus has free cities in its clouds, and Mercury has foundries that run on sunlight. Bring all three under one banner."
+  },
+  {
+    "id": 4,
+    "name": "The Belt & Jupiter",
+    "subtitle": "Ice, iron and giants",
+    "location": "Asteroid belt & Jovian moons",
+    "blurb": "Beyond Mars, the asteroid belt has more metal than Earth ever had, and Jupiter's moons hold oceans under their ice. The people out here are tough and independent. Win them over or break them."
+  },
+  {
+    "id": 5,
+    "name": "The Outer Dark",
+    "subtitle": "Saturn to the edge of Sol",
+    "location": "Saturn, Neptune & Pluto",
+    "blurb": "The Sun is just a bright star from out here. Take the hydrocarbon seas of Titan and the frozen garrisons of Neptune, then the last outpost on Pluto. Then the whole solar system is yours."
+  },
+  {
+    "id": 6,
+    "name": "Dominion of Sol",
+    "subtitle": "Act II: the stars",
+    "location": "The galaxy",
+    "blurb": "Every world from Mercury to Pluto flies your banner. Humanity no longer depends on one planet to survive. Per aspera ad astra: through hardships, to the stars. Act II, the galaxy, is still to be written."
+  }
+]

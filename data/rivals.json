@@ -1,0 +1,11 @@
+[
+  {"id": "helios", "name": "Helios Consortium", "orbit_days": 14, "cost_total": 700,
+   "perk": {"fuel": 0.10},
+   "desc": "Old energy money with enormous fuel reserves. They believe the stars can be bought."},
+  {"id": "kestrel", "name": "Kestrel Works", "orbit_days": 18, "cost_total": 700,
+   "perk": {"alloys": 0.10},
+   "desc": "Shipwrights and welders from the northern yards. Their rockets are crude, ugly and nearly impossible to break."},
+  {"id": "meridian", "name": "Meridian Collective", "orbit_days": 24, "cost_total": 700,
+   "perk": {"research": 0.10},
+   "desc": "A breakaway group of university scientists. They are brilliant, slow and sure they are right."}
+]
