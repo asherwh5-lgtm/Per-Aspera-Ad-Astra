@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Per Aspera ad Astra: the Ascension (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+/* The Ascension — a choice-free progress prototype.
+   Tyrian purple, struck gold, marble; Roman capitals. */
+:root {
+  --night: #12061a;
+  --purple: #2b0d33;
+  --purple-hi: #4a1754;
+  --gold: #e8c46a;
+  --gold-deep: #a9802f;
+  --gold-pale: #fff1c1;
+  --marble: #f3ece0;
+  --muted: #b9a7bf;
+  --crimson: #8e1b2b;
+  --display: "Cinzel Decorative", "Cinzel", "Trajan Pro", Georgia, serif;
+  --caps: "Cinzel", "Trajan Pro", Georgia, serif;
+  --body: "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(232,196,106,.12) 0%, transparent 46%),
+    radial-gradient(ellipse at 50% 120%, #3b1046 0%, transparent 60%),
+    var(--night);
+  color: var(--marble); font-family: var(--body); font-size: 18px; line-height: 1.45;
+  overflow-x: hidden;
+}
+button { font-family: var(--caps); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.gilt {
+  background: linear-gradient(100deg, var(--gold-deep) 0%, var(--gold) 22%, var(--gold-pale) 40%, var(--gold) 58%, var(--gold-deep) 80%, var(--gold) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* frame */
+.frame { max-width: 1120px; margin: 0 auto; padding: 18px 24px 40px; position: relative; }
+.frieze { display: flex; align-items: center; gap: 18px; justify-content: center; }
+.frieze .rule { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-deep), transparent); }
+.frieze h1 { font-family: var(--display); font-weight: 900; font-size: clamp(22px, 3.4vw, 38px); letter-spacing: .14em; margin: 0;
+  animation: shimmer 7s ease-in-out infinite; }
+@keyframes shimmer { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+.motto { text-align: center; font-style: italic; color: var(--muted); margin: 2px 0 0; }
+
+.ledger { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 34px; margin: 18px 0 0;
+  font-family: var(--caps); font-size: 13px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+.ledger b { color: var(--gold-pale); font-weight: 600; letter-spacing: .04em; }
+
+/* throne: medallion + title */
+.throne { display: grid; justify-items: center; margin-top: 8px; }
+.medallion { width: min(430px, 46vh, 92vw); aspect-ratio: 430 / 465; display: block; }
+.titleblock { text-align: center; margin-top: 4px; }
+.dynasty { font-family: var(--caps); letter-spacing: .3em; text-transform: uppercase; font-size: 14px; color: var(--muted); }
+.rank { font-family: var(--display); font-weight: 700; font-size: clamp(26px, min(4.2vw, 6vh), 48px); line-height: 1.08; margin: 6px 0 4px; }
+.feat { font-style: italic; font-size: 21px; color: var(--marble); opacity: .9; margin: 0; }
+.tonext { margin-top: 14px; font-family: var(--caps); font-size: 14px; letter-spacing: .1em; color: var(--muted); }
+.tonext b { color: var(--gold-pale); font-weight: 600; }
+
+/* ascension coins */
+.ascension { margin: 22px auto 0; max-width: 860px; }
+.coins { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; position: relative; }
+.coins::before { content: ""; position: absolute; left: 4%; right: 4%; top: 50%; height: 1px; background: linear-gradient(90deg, var(--gold-deep), var(--purple-hi)); }
+.coin { position: relative; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--caps); font-weight: 700; font-size: clamp(10px, 1.3vw, 15px); border: 1px solid #5a3d63; color: #7d6585;
+  background: radial-gradient(circle at 35% 30%, #3a1a43, #1b0a22); }
+.coin.won { color: #3b2508; border-color: var(--gold-pale);
+  background: radial-gradient(circle at 32% 28%, var(--gold-pale), var(--gold) 45%, var(--gold-deep) 100%);
+  box-shadow: 0 2px 10px rgba(232,196,106,.35); }
+.coin.now { color: var(--gold-pale); border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232,196,106,.18), 0 0 22px rgba(232,196,106,.45); }
+.coin.now::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 1px solid var(--gold); opacity: .6;
+  animation: halo 2.6s ease-out infinite; }
+@keyframes halo { 0% { transform: scale(.9); opacity: .7; } 100% { transform: scale(1.35); opacity: 0; } }
+.coinnames { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-top: 8px; }
+.coinnames span { font-size: 12px; text-align: center; color: var(--muted); line-height: 1.15; }
+.coinnames span.now { color: var(--gold-pale); }
+
+/* prototype controls (not part of the game) */
+.proto { position: fixed; right: 14px; top: 14px; z-index: 30; width: 150px;
+  display: flex; flex-direction: column; gap: 6px;
+  background: rgba(18,6,26,.92); border: 1px solid var(--gold-deep); border-radius: 12px; padding: 10px; backdrop-filter: blur(6px); }
+.proto .tag { font-family: var(--caps); font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; padding: 0 6px; }
+.proto button { background: transparent; color: var(--gold-pale); border: 1px solid #6b4c74; border-radius: 999px; padding: 7px 13px; font-size: 12px; letter-spacing: .06em; cursor: pointer; }
+.proto button:hover { border-color: var(--gold); background: rgba(232,196,106,.08); }
+.proto button.main { background: linear-gradient(180deg, var(--gold), var(--gold-deep)); color: #2a1606; border-color: var(--gold-pale); font-weight: 700; }
+
+/* founding */
+.founding { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(ellipse at 50% 40%, #3a1046 0%, var(--night) 70%); }
+.founding .box { text-align: center; max-width: 640px; }
+.founding h2 { font-family: var(--display); font-size: clamp(26px, 4vw, 44px); margin: 0 0 8px; letter-spacing: .08em; }
+.founding p { color: var(--muted); font-style: italic; margin: 0 0 26px; }
+.founding .field { display: flex; justify-content: center; align-items: baseline; gap: 12px; font-family: var(--caps); font-size: 22px; color: var(--gold); }
+.founding input { width: min(340px, 70vw); background: transparent; border: 0; border-bottom: 1px solid var(--gold-deep); color: var(--marble);
+  font-family: var(--caps); font-size: 24px; letter-spacing: .06em; padding: 6px 4px; text-align: left; }
+.founding input:focus { outline: none; border-bottom-color: var(--gold-pale); }
+.cta { margin-top: 30px; background: linear-gradient(180deg, var(--gold-pale), var(--gold) 45%, var(--gold-deep)); color: #2a1606;
+  border: 0; border-radius: 2px; padding: 13px 34px; font-family: var(--caps); font-weight: 700; letter-spacing: .2em; text-transform: uppercase; font-size: 14px; cursor: pointer;
+  box-shadow: 0 6px 24px rgba(232,196,106,.25); }
+.cta:hover { filter: brightness(1.07); }
+
+/* coronation */
+.coronation { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(74,23,84,.97) 0%, rgba(12,3,17,.98) 70%); }
+.coronation canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.coronation .box { position: relative; text-align: center; max-width: 760px; animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+.coronation .ave.long { font-size: clamp(34px, 7vw, 86px); letter-spacing: .08em; }
+.coronation .ave { font-family: var(--display); font-weight: 900; font-size: clamp(54px, 10vw, 120px); line-height: 1; letter-spacing: .12em; margin: 0; }
+.coronation .hail { font-family: var(--caps); letter-spacing: .28em; text-transform: uppercase; color: var(--muted); font-size: 14px; margin: 14px 0 4px; }
+.coronation .newrank { font-family: var(--display); font-size: clamp(30px, 5vw, 56px); margin: 6px 0; }
+.coronation .feat { font-size: 22px; }
+.coronation .also { color: var(--muted); font-size: 16px; margin-top: 12px; font-style: italic; }
+.coronation .stats { display: flex; justify-content: center; gap: 34px; margin-top: 20px; font-family: var(--caps); font-size: 13px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+.coronation .stats b { display: block; font-size: 26px; color: var(--gold-pale); letter-spacing: .02em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .frieze h1, .coin.now::after, .coronation .box { animation: none; }
+}
+@media (max-width: 720px) {
+  body { font-size: 17px; }
+  .coinnames { display: none; }
+  .proto { top: auto; bottom: 10px; right: 10px; left: 10px; width: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .frame { padding-bottom: 130px; }
+}
+</style>
+</head>
+<body>
+<div class="frame">
+  <header>
+    <div class="frieze"><span class="rule"></span><h1 class="gilt">Per Aspera ad Astra</h1><span class="rule"></span></div>
+    <p class="motto">Through hardships, to the stars</p>
+    <div class="ledger" id="ledger"></div>
+  </header>
+  <main class="throne">
+    <svg class="medallion" id="medallion" viewBox="-215 -250 430 465" role="img" aria-label="Your imperial seal"></svg>
+    <div class="titleblock">
+      <div class="dynasty" id="dynasty"></div>
+      <div class="rank gilt" id="rank"></div>
+      <p class="feat" id="feat"></p>
+      <div class="tonext" id="tonext"></div>
+    </div>
+  </main>
+  <section class="ascension" aria-label="The ascension">
+    <div class="coins" id="coins"></div>
+    <div class="coinnames" id="coinnames"></div>
+  </section>
+</div>
+
+<div class="proto" role="group" aria-label="Prototype controls">
+  <span class="tag">Prototype</span>
+  <button class="main" data-act="cards20">+20 cards</button>
+  <button data-act="day">Finish day</button>
+  <button data-act="week">+1 week</button>
+  <button data-act="month">+1 month</button>
+  <button data-act="reset">Reset</button>
+</div>
+
+<div id="overlay"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- the ranks
+  // glory needed (cumulative). At ~150 cards a day: Emperor in about 4 months.
+  const RANKS = [
+    { n: "I",    glory: 0,     title: "Founder of the Guild",        world: "earth",   feat: "A workshop, a dream and a stack of blueprints." },
+    { n: "II",   glory: 300,   title: "Master of the Launchpad",      world: "rocket",  feat: "Your rocket stands taller than any rival's." },
+    { n: "III",  glory: 900,   title: "Commander of Orbit",           world: "station", feat: "The first ring of steel circles the Earth." },
+    { n: "IV",   glory: 1800,  title: "Governor of Luna",             world: "moon",    feat: "Your banner flies over the grey dust." },
+    { n: "V",    glory: 3000,  title: "Consul of Mars",               world: "mars",    feat: "The Red Planet opens its gates to you." },
+    { n: "VI",   glory: 4600,  title: "Proconsul of the Inner Worlds", world: "venus",  feat: "Venus and Mercury pay their tribute." },
+    { n: "VII",  glory: 6600,  title: "Lord of the Belt",             world: "ceres",   feat: "A million rocks of iron answer to one name." },
+    { n: "VIII", glory: 9000,  title: "Tetrarch of Jupiter",          world: "jupiter", feat: "The king of planets bows to a greater king." },
+    { n: "IX",   glory: 12000, title: "Warden of Saturn",             world: "saturn",  feat: "Titan's seas fuel your fleets." },
+    { n: "X",    glory: 15500, title: "Master of the Outer Dark",     world: "neptune", feat: "Even the cold edge of Sol knows your name." },
+    { n: "XI",   glory: 19500, title: "First Citizen of Sol",         world: "sun",     feat: "Every world from Mercury to Pluto, one realm." },
+    { n: "XII",  glory: 24000, title: "Emperor",                      world: "galaxy",  feat: "Of Sol, and of every star beyond." }
+  ];
+  const GOAL = 100, STREAK_MIN = 10, STREAK_CAP = 30;
+
+  // ---------------------------------------------------------------- state
+  const fresh = () => ({ name: null, day: 1, today: 0, goalPaid: false, streak: 0, glory: 0, cards: 0, rank: 0 });
+  let S = load() || fresh();
+  function load() { try { return JSON.parse(localStorage.getItem("paaa-emperor")); } catch (e) { return null; } }
+  function save() { try { localStorage.setItem("paaa-emperor", JSON.stringify(S)); } catch (e) {} }
+
+  const mult = () => 1 + 0.01 * Math.min(S.streak, STREAK_CAP);
+  const rankFor = (g) => { let r = 0; RANKS.forEach((k, i) => { if (g >= k.glory) r = i; }); return r; };
+
+  function review(n) {
+    S.today += n; S.cards += n;
+    S.glory += n * mult();
+    if (!S.goalPaid && S.today >= GOAL) { S.goalPaid = true; S.glory += GOAL * 0.25 * mult(); }
+  }
+  function endDay() {
+    S.streak = S.today >= STREAK_MIN ? S.streak + 1 : 0;
+    S.day += 1; S.today = 0; S.goalPaid = false;
+  }
+  function act(kind) {
+    const before = S.rank;
+    if (kind === "cards20") review(20);
+    else if (kind === "day") { review(Math.max(0, 150 - S.today)); endDay(); }
+    else if (kind === "week" || kind === "month") {
+      const days = kind === "week" ? 7 : 30;
+      for (let i = 0; i < days; i++) { review(Math.max(0, 150 - S.today)); endDay(); }
+    } else if (kind === "reset") { if (S.name) { const name = S.name; S = fresh(); S.name = name; } }
+    S.rank = rankFor(S.glory);
+    save(); render();
+    if (S.rank > before) crown(before, S.rank);
+  }
+
+  // ---------------------------------------------------------------- art
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = (n) => Math.floor(n).toLocaleString("en-GB");
+
+  // Two gold laurel branches climbing the seal from the bottom towards the top.
+  function laurel(r, count) {
+    const leaf = (len) => `M0,0 C${len * .38},-${len * .42} ${len * .34},-${len * .86} 0,-${len} C-${len * .34},-${len * .86} -${len * .38},-${len * .42} 0,0 Z`;
+    let s = "";
+    [-1, 1].forEach((side) => {
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1);
+        const phi = 18 + t * 140;                 // 0 = bottom, 180 = top
+        const rad = phi * Math.PI / 180;
+        const x = side * r * Math.sin(rad), y = r * Math.cos(rad);
+        const rot = side * (phi - 90);
+        const len = 22 - t * 8;
+        s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)})">` +
+          `<path d="${leaf(len)}" transform="rotate(${-side * 40})" fill="url(#leaf)" stroke="#6e4f17" stroke-width=".6"/>` +
+          `<path d="${leaf(len * .9)}" transform="rotate(${side * 25})" fill="url(#leaf)" stroke="#6e4f17" stroke-width=".6" opacity=".92"/></g>`;
+      }
+      // the stem
+      let d = "";
+      for (let i = 0; i <= 20; i++) {
+        const phi = (18 + i / 20 * 140) * Math.PI / 180;
+        d += (i ? "L" : "M") + (side * r * Math.sin(phi)).toFixed(1) + "," + (r * Math.cos(phi)).toFixed(1);
+      }
+      s = `<path d="${d}" fill="none" stroke="#a9802f" stroke-width="1.6"/>` + s;
+    });
+    return s + `<path d="M-14,${r + 4} Q0,${r + 18} 14,${r + 4}" fill="none" stroke="#8e1b2b" stroke-width="5"/>`;
+  }
+
+  function world(kind) {
+    const R = 98;
+    const disc = (g, extra) => `<g clip-path="url(#wclip)"><circle r="${R}" fill="url(#${g})"/>${extra || ""}<circle r="${R}" fill="url(#shade)"/></g>`;
+    switch (kind) {
+      case "earth":
+        return disc("gEarth", `<path d="M-60,-40 C-30,-60 0,-35 10,-55 C30,-70 60,-40 50,-15 C35,10 -5,0 -20,20 C-40,40 -70,10 -60,-40 Z" fill="#3f7d4a" opacity=".9"/><path d="M20,30 C40,20 70,35 60,60 C45,80 15,70 20,30 Z" fill="#3f7d4a" opacity=".85"/><path d="M-90,-10 C-40,-20 20,-5 90,-25" stroke="#fff" stroke-width="5" opacity=".25" fill="none"/>`);
+      case "rocket":
+        return world("earth") + `<g transform="translate(0 30)"><path d="M0,-120 C14,-100 16,-70 16,-20 L16,40 L-16,40 L-16,-20 C-16,-70 -14,-100 0,-120 Z" fill="url(#gGold)" stroke="#fff1c1" stroke-width="1.2"/><path d="M-16,20 L-34,52 L-16,44 Z M16,20 L34,52 L16,44 Z" fill="url(#gGold)"/><circle cy="-60" r="6" fill="#2b0d33" stroke="#fff1c1"/><path d="M-10,42 Q0,90 10,42 Z" fill="#ffcf6b" opacity=".9"/></g>`;
+      case "station":
+        return world("earth") + `<g transform="rotate(-18)"><ellipse rx="136" ry="30" fill="none" stroke="url(#gGold)" stroke-width="5"/><ellipse rx="136" ry="30" fill="none" stroke="#fff1c1" stroke-width="1" opacity=".6"/><circle cx="-128" cy="-10" r="8" fill="url(#gGold)"/></g>`;
+      case "moon":
+        return disc("gMoon", `<circle cx="-30" cy="-25" r="18" fill="#8d8a94"/><circle cx="35" cy="20" r="12" fill="#8d8a94"/><circle cx="10" cy="-55" r="8" fill="#8d8a94"/><circle cx="-40" cy="45" r="10" fill="#8d8a94"/>`) + `<path d="M28,-96 L28,-128 L52,-120 L28,-112" fill="url(#gGold)" stroke="#fff1c1" stroke-width="1"/>`;
+      case "mars":
+        return disc("gMars", `<path d="M-90,10 C-40,0 20,25 95,5" stroke="#7a2a17" stroke-width="10" fill="none" opacity=".55"/><ellipse cx="0" cy="-88" rx="34" ry="9" fill="#fbe9dc" opacity=".8"/><circle cx="30" cy="-20" r="10" fill="#7a2a17" opacity=".6"/>`);
+      case "venus":
+        return disc("gVenus", `<path d="M-95,-30 C-40,-50 30,-10 95,-40 M-95,20 C-30,0 40,40 95,10 M-90,60 C-20,45 30,70 85,55" stroke="#fff3cf" stroke-width="7" fill="none" opacity=".35"/>`);
+      case "ceres":
+        return disc("gCeres", `<circle cx="-20" cy="-30" r="14" fill="#5d5761"/><circle cx="40" cy="10" r="9" fill="#5d5761"/><circle cx="-45" cy="35" r="7" fill="#5d5761"/><circle cx="12" cy="52" r="5" fill="#fff" opacity=".55"/>`) +
+          `<g fill="url(#gGold)"><circle cx="-150" cy="-60" r="5"/><circle cx="-128" cy="88" r="4"/><circle cx="140" cy="-90" r="4"/><circle cx="158" cy="40" r="6"/><circle cx="110" cy="120" r="3"/></g>`;
+      case "jupiter":
+        return disc("gJupiter", `<rect x="-100" y="-62" width="200" height="16" fill="#a8693d" opacity=".7"/><rect x="-100" y="-20" width="200" height="22" fill="#e8c9a0" opacity=".7"/><rect x="-100" y="22" width="200" height="14" fill="#a8693d" opacity=".75"/><rect x="-100" y="56" width="200" height="10" fill="#c99566" opacity=".7"/><ellipse cx="38" cy="30" rx="20" ry="11" fill="#b2422c"/>`);
+      case "saturn":
+        return `<g transform="rotate(-16)"><path d="M-140,0 A140,34 0 0 1 140,0" fill="none" stroke="url(#gRing)" stroke-width="14" opacity=".9"/></g>` +
+          disc("gSaturn", `<rect x="-100" y="-40" width="200" height="14" fill="#c8a56b" opacity=".6"/><rect x="-100" y="10" width="200" height="18" fill="#d9bd85" opacity=".6"/>`) +
+          `<g transform="rotate(-16)"><path d="M-140,0 A140,34 0 0 0 140,0" fill="none" stroke="url(#gRing)" stroke-width="14"/></g>`;
+      case "neptune":
+        return disc("gNeptune", `<path d="M-95,-20 C-40,-30 30,-5 95,-25" stroke="#9fd0ff" stroke-width="6" fill="none" opacity=".35"/><ellipse cx="-30" cy="25" rx="16" ry="8" fill="#14306e" opacity=".8"/>`) +
+          `<circle cx="132" cy="-70" r="10" fill="#d9d4e4"/>`;
+      case "sun":
+        let rays = "";
+        for (let i = 0; i < 24; i++) rays += `<path d="M0,-${R + 6} L6,-${R + (i % 2 ? 26 : 44)} L-6,-${R + (i % 2 ? 26 : 44)} Z" transform="rotate(${i * 15})" fill="url(#gGold)" opacity=".9"/>`;
+        return rays + disc("gSun", `<circle r="70" fill="#fff6d6" opacity=".25"/>`);
+      case "galaxy":
+        let arms = "";
+        let seed = 9;
+        const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+        for (let a = 0; a < 3; a++) for (let i = 0; i < 110; i++) {
+          const t = i / 110, ang = a * 2.094 + t * 4.4 + (rnd() - .5) * .35, rr = 10 + t * 88 + (rnd() - .5) * 10;
+          const c = rnd() > .8 ? "#ffd77a" : "#fff1c1";
+          arms += `<circle cx="${(rr * Math.cos(ang)).toFixed(1)}" cy="${(rr * Math.sin(ang) * .62).toFixed(1)}" r="${(0.6 + rnd() * (2.4 - t * 1.6)).toFixed(2)}" fill="${c}" opacity="${(1 - t * .55).toFixed(2)}"/>`;
+        }
+        return `<circle r="${R}" fill="url(#gVoid)"/>` + `<g transform="rotate(-20)">${arms}</g><circle r="16" fill="#fff6d6" opacity=".9"/><circle r="30" fill="#e8c46a" opacity=".25"/>`;
+    }
+    return "";
+  }
+
+  function crownArt() {
+    return `<g transform="translate(0 -196)"><path d="M-52,22 L-58,-18 L-30,2 L0,-30 L30,2 L58,-18 L52,22 Z" fill="url(#gGold)" stroke="#fff1c1" stroke-width="1.5"/>` +
+      `<rect x="-54" y="20" width="108" height="12" rx="2" fill="url(#gGold)" stroke="#fff1c1"/><circle cx="0" cy="-30" r="6" fill="#8e1b2b" stroke="#fff1c1"/><circle cx="-58" cy="-18" r="4" fill="#fff1c1"/><circle cx="58" cy="-18" r="4" fill="#fff1c1"/><circle cx="0" cy="26" r="4" fill="#4a1754"/></g>`;
+  }
+
+  function medallion() {
+    const k = RANKS[S.rank], next = RANKS[S.rank + 1];
+    const frac = next ? (S.glory - k.glory) / (next.glory - k.glory) : 1;
+    const ringR = 182, C = 2 * Math.PI * ringR;
+    let ticks = "";
+    for (let i = 0; i < 60; i++) ticks += `<line x1="0" y1="-${ringR + 10}" x2="0" y2="-${ringR + (i % 5 ? 14 : 20)}" transform="rotate(${i * 6})" stroke="#a9802f" stroke-width="${i % 5 ? 1 : 2}"/>`;
+    return `<defs>
+      <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c1"/><stop offset=".35" stop-color="#e8c46a"/><stop offset=".7" stop-color="#a9802f"/><stop offset="1" stop-color="#e8c46a"/></linearGradient>
+      <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1c1"/><stop offset=".6" stop-color="#e8c46a"/><stop offset="1" stop-color="#a9802f"/></linearGradient>
+      <linearGradient id="gRing" x1="0" x2="1"><stop offset="0" stop-color="#a9802f"/><stop offset=".5" stop-color="#fff1c1"/><stop offset="1" stop-color="#a9802f"/></linearGradient>
+      <radialGradient id="shade" cx=".35" cy=".3" r=".85"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#12061a" stop-opacity=".75"/></radialGradient>
+      <radialGradient id="gEarth" cx=".4" cy=".35"><stop offset="0" stop-color="#6fb4e6"/><stop offset="1" stop-color="#1b4f86"/></radialGradient>
+      <radialGradient id="gMoon" cx=".4" cy=".35"><stop offset="0" stop-color="#d9d6de"/><stop offset="1" stop-color="#7b7884"/></radialGradient>
+      <radialGradient id="gMars" cx=".4" cy=".35"><stop offset="0" stop-color="#e8865c"/><stop offset="1" stop-color="#8f3218"/></radialGradient>
+      <radialGradient id="gVenus" cx=".4" cy=".35"><stop offset="0" stop-color="#f6dfa6"/><stop offset="1" stop-color="#b98a3e"/></radialGradient>
+      <radialGradient id="gCeres" cx=".4" cy=".35"><stop offset="0" stop-color="#a39ca8"/><stop offset="1" stop-color="#4f4954"/></radialGradient>
+      <radialGradient id="gJupiter" cx=".4" cy=".35"><stop offset="0" stop-color="#f1d6b0"/><stop offset="1" stop-color="#a06a40"/></radialGradient>
+      <radialGradient id="gSaturn" cx=".4" cy=".35"><stop offset="0" stop-color="#f4e2b5"/><stop offset="1" stop-color="#a98a52"/></radialGradient>
+      <radialGradient id="gNeptune" cx=".4" cy=".35"><stop offset="0" stop-color="#6c9cf0"/><stop offset="1" stop-color="#1e3c8f"/></radialGradient>
+      <radialGradient id="gSun" cx=".45" cy=".4"><stop offset="0" stop-color="#fff6d6"/><stop offset=".55" stop-color="#ffc64d"/><stop offset="1" stop-color="#d9741c"/></radialGradient>
+      <radialGradient id="gVoid" cx=".5" cy=".5"><stop offset="0" stop-color="#4a1754"/><stop offset="1" stop-color="#12061a"/></radialGradient>
+      <clipPath id="wclip"><circle r="98"/></clipPath>
+    </defs>
+    <circle r="205" fill="none" stroke="#3b1a45" stroke-width="1"/>
+    ${ticks}
+    <circle r="${ringR}" fill="none" stroke="#2b0d33" stroke-width="10"/>
+    <circle r="${ringR}" fill="none" stroke="url(#gGold)" stroke-width="10" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)" stroke-linecap="round"/>
+    <circle r="${ringR - 9}" fill="none" stroke="#a9802f" stroke-width=".8" opacity=".6"/>
+    <circle r="150" fill="#1b0822" stroke="#a9802f" stroke-width="1.2"/>
+    ${laurel(158, 13)}
+    <g>${world(k.world)}</g>
+    <circle r="98" fill="none" stroke="url(#gGold)" stroke-width="3"/>
+    <g transform="translate(0 ${ringR})"><circle r="22" fill="#2b0d33" stroke="url(#gGold)" stroke-width="2"/><text y="6" text-anchor="middle" font-family="Cinzel, serif" font-weight="700" font-size="15" fill="#fff1c1">${k.n}</text></g>
+    ${S.rank === RANKS.length - 1 ? crownArt() : `<circle cy="-${ringR}" r="7" fill="#8e1b2b" stroke="#fff1c1" stroke-width="1.5"/>`}`;
+  }
+
+  // ---------------------------------------------------------------- render
+  function render() {
+    const k = RANKS[S.rank], next = RANKS[S.rank + 1];
+    $("#ledger").innerHTML =
+      `<span>Day <b>${S.day}</b></span>` +
+      `<span>Today <b>${S.today}</b> / ${GOAL} cards</span>` +
+      `<span>Streak <b>${S.streak}</b> days</span>` +
+      `<span>Glory <b>${num(S.glory)}</b></span>`;
+    $("#medallion").innerHTML = medallion();
+    $("#dynasty").textContent = S.name ? (S.rank === RANKS.length - 1 ? `His Imperial Majesty, of ${S.name}` : S.name) : "";
+    $("#rank").textContent = k.title;
+    $("#feat").textContent = k.feat;
+    if (next) {
+      const left = Math.max(0, next.glory - S.glory) / mult();
+      $("#tonext").innerHTML = `About <b>${num(Math.ceil(left))}</b> cards until <b>${esc(next.title)}</b>`;
+    } else {
+      $("#tonext").innerHTML = `The ascension is complete in <b>${S.day}</b> days and <b>${num(S.cards)}</b> cards`;
+    }
+    $("#coins").innerHTML = RANKS.map((r, i) => `<div class="coin ${i < S.rank ? "won" : i === S.rank ? "now" : ""}" title="${esc(r.title)}">${r.n}</div>`).join("");
+    $("#coinnames").innerHTML = RANKS.map((r, i) => `<span class="${i === S.rank ? "now" : ""}">${i <= S.rank || i === S.rank + 1 ? esc(r.title) : ""}</span>`).join("");
+    $("#overlay").innerHTML = S.name ? "" : founding();
+    if (!S.name) { const inp = $("#dyn"); if (inp) inp.focus(); }
+  }
+
+  function founding() {
+    return `<div class="founding"><div class="box">
+      <h2 class="gilt">Name your house</h2>
+      <p>Every card you review raises it higher, from a workshop on Earth to a throne among the stars.</p>
+      <form id="foundForm"><div class="field">House <input id="dyn" maxlength="28" placeholder="Valerian" aria-label="House name" autocomplete="off"></div>
+      <button class="cta" type="submit">Begin the ascension</button></form>
+    </div></div>`;
+  }
+
+  // ---------------------------------------------------------------- coronation
+  let raf = null;
+  function crown(from, to) {
+    const k = RANKS[to], emperor = to === RANKS.length - 1;
+    const skipped = RANKS.slice(from + 1, to).map((r) => r.title);
+    $("#overlay").innerHTML = `<div class="coronation" role="dialog" aria-modal="true" aria-label="Coronation">
+      <canvas id="gold"></canvas>
+      <div class="box">
+        <p class="ave gilt${emperor ? " long" : ""}">${emperor ? "AVE IMPERATOR" : "AVE"}</p>
+        <div class="hail">Hail, ${esc(S.name)}</div>
+        <div class="newrank gilt">${esc(k.title)}</div>
+        <p class="feat">${esc(k.feat)}</p>
+        ${skipped.length ? `<p class="also">Also earned on the way: ${skipped.map(esc).join(", ")}.</p>` : ""}
+        ${emperor ? `<div class="stats"><span><b>${S.day}</b>days</span><span><b>${num(S.cards)}</b>cards</span><span><b>12</b>titles</span></div>` : ""}
+        <button class="cta" id="rise">${emperor ? "Take the throne" : "Rise"}</button>
+      </div></div>`;
+    $("#rise").focus();
+    goldRain(emperor ? 260 : 140);
+  }
+
+  function goldRain(n) {
+    const cv = $("#gold");
+    if (!cv || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = cv.getContext("2d"), dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+    const leaves = Array.from({ length: n }, () => ({
+      x: Math.random() * W, y: -Math.random() * H, s: 4 + Math.random() * 8,
+      vy: 0.8 + Math.random() * 1.8, vx: -0.6 + Math.random() * 1.2, r: Math.random() * 6.28, vr: -0.08 + Math.random() * 0.16,
+      c: ["#fff1c1", "#e8c46a", "#a9802f", "#ffd77a"][Math.floor(Math.random() * 4)]
+    }));
+    const start = performance.now();
+    cancelAnimationFrame(raf);
+    (function tick(t) {
+      ctx.clearRect(0, 0, W, H);
+      leaves.forEach((p) => {
+        p.y += p.vy; p.x += p.vx + Math.sin((t + p.s * 100) / 600) * 0.5; p.r += p.vr;
+        if (p.y > H + 20 && t - start < 6000) { p.y = -20; p.x = Math.random() * W; }
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.scale(1, Math.abs(Math.cos(p.r * 1.7)) + .2);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore();
+      });
+      if (document.getElementById("gold")) raf = requestAnimationFrame(tick);
+    })(start);
+  }
+
+  // ---------------------------------------------------------------- events
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (b && S.name) act(b.dataset.act);
+    if (e.target.id === "rise") { cancelAnimationFrame(raf); $("#overlay").innerHTML = ""; }
+  });
+  document.addEventListener("submit", (e) => {
+    if (e.target.id !== "foundForm") return;
+    e.preventDefault();
+    const v = ($("#dyn").value || "").trim() || "Valerian";
+    S.name = "House " + v.replace(/^house\s+/i, "");
+    save(); render();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("#rise")) { cancelAnimationFrame(raf); $("#overlay").innerHTML = ""; }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
