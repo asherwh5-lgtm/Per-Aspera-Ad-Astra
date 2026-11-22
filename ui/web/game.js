@@ -28,7 +28,7 @@
     let s = "", r = seed;
     const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
     for (let i = 0; i < n; i++) {
-      s += `<circle cx="${(x0 + rnd() * w).toFixed(1)}" cy="${(y0 + rnd() * h).toFixed(1)}" r="${(rnd() * 0.9 + 0.2).toFixed(2)}" fill="#cfd6ff" opacity="${(rnd() * 0.5 + 0.15).toFixed(2)}"/>`;
+      s += `<circle cx="${(x0 + rnd() * w).toFixed(1)}" cy="${(y0 + rnd() * h).toFixed(1)}" r="${(rnd() * 0.9 + 0.2).toFixed(2)}" fill="#7dffa8" opacity="${(rnd() * 0.5 + 0.15).toFixed(2)}"/>`;
     }
     return s;
   }
@@ -39,6 +39,13 @@
       `<circle class="ring" cx="${cx}" cy="${cy}" r="${r}" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>` +
       `<circle class="pulse" cx="${cx}" cy="${cy}" r="${r}"/>`;
   }
+
+  const DEFS = `<defs>
+    <pattern id="dith" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="#5cff9d"/><rect x="1" y="1" width="1" height="1" fill="#5cff9d" opacity=".55"/></pattern>
+    <pattern id="dithdim" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="#2f8a55"/></pattern>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#5cff9d" opacity=".05"/></pattern>
+  </defs>`;
+  const SCAN = `<rect x="-2000" y="-2000" width="4000" height="4000" fill="url(#scan)" pointer-events="none"/>`;
 
   let clipN = 0;
   // Draw a part: done = solid, current = ghost + fill rising from the bottom, future = ghost.
@@ -60,10 +67,10 @@
     const b = vm.board;
     const st = (p) => stepBy("part", p);
     const noseStep = vm.board.steps.find((s) => s.id === "nose") || { status: "future", frac: 0 };
-    let s = `<svg viewBox="0 0 600 560" role="img" aria-label="Your rocket on the launch pad">`;
-    s += `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1030"/><stop offset="1" stop-color="#1d2558"/></linearGradient></defs>`;
+    let s = `<svg viewBox="0 0 600 560" role="img" aria-label="Your rocket on the launch pad">${DEFS}`;
+    s += `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020604"/><stop offset="1" stop-color="#06160d"/></linearGradient></defs>`;
     s += `<rect width="600" height="560" fill="url(#sky)"/>` + starfield(11, 90, 0, 0, 600, 420);
-    s += `<rect y="500" width="600" height="60" fill="#0f1433"/><line x1="0" y1="500" x2="600" y2="500" stroke="#2e3a74"/>`;
+    s += `<rect y="500" width="600" height="60" fill="#04100a"/><line x1="0" y1="500" x2="600" y2="500" stroke="#16341f"/>`;
 
     // rival rockets in the distance
     const rx = { helios: 80, kestrel: 160, meridian: 520 };
@@ -71,7 +78,7 @@
       const x = rx[r.id] || 80, H = 120, top = 500 - H;
       const shape = (cls) => `<path class="${cls}" d="M${x - 8},500 L${x - 8},${top + 26} Q${x - 8},${top + 8} ${x},${top} Q${x + 8},${top + 8} ${x + 8},${top + 26} L${x + 8},500 Z M${x - 8},488 L${x - 15},500 L${x - 8},500 Z M${x + 8},488 L${x + 15},500 L${x + 8},500 Z"/>`;
       const inOrbit = r.progress >= 1;
-      s += inOrbit ? `<path d="M${x},490 L${x},40" stroke="#4a5590" stroke-dasharray="2 6"/>` : part(shape, top, 500, "current", r.progress, false).replace(/solid gold/g, "solid");
+      s += inOrbit ? `<path d="M${x},490 L${x},40" stroke="#2a6040" stroke-dasharray="2 6"/>` : part(shape, top, 500, "current", r.progress, false).replace(/solid gold/g, "solid");
       s += `<text class="lbl" x="${x}" y="520" text-anchor="middle">${esc(r.name.split(" ")[0])}</text>`;
       s += `<text class="lbl" x="${x}" y="536" text-anchor="middle">${inOrbit ? "in orbit" : r.days_left + (r.days_left === 1 ? " day" : " days")}</text>`;
     });
@@ -89,22 +96,22 @@
     const L = st("launch");
     if (L.status === "current") {
       const h = 20 + 70 * L.frac;
-      s += `<path class="flame" d="M284,490 Q300,${490 + h} 316,490 Z" fill="#f2b45c" opacity="${0.4 + 0.6 * L.frac}"/>`;
-      s += `<ellipse cx="300" cy="505" rx="${40 + 60 * L.frac}" ry="12" fill="#3b416b" opacity="${0.3 + 0.5 * L.frac}"/>`;
+      s += `<path class="flame" d="M284,490 Q300,${490 + h} 316,490 Z" fill="#8dffb8" opacity="${0.4 + 0.6 * L.frac}"/>`;
+      s += `<ellipse cx="300" cy="505" rx="${40 + 60 * L.frac}" ry="12" fill="#16341f" opacity="${0.3 + 0.5 * L.frac}"/>`;
     }
     s += `<text class="lbl gold" x="300" y="520" text-anchor="middle">${esc(vm.team_name || "Your team")}</text>`;
     s += `<text class="lbl" x="300" y="536" text-anchor="middle">${pct(b.my_progress)}% built</text>`;
-    return s + "</svg>";
+    return s + SCAN + "</svg>";
   }
 
   // ------------------------------------------------------------------ board: orbit
   function boardOrbit() {
     const st = (p) => stepBy("part", p);
     const P = (deg, r) => [150 + r * Math.sin(deg * Math.PI / 180), 640 - r * Math.cos(deg * Math.PI / 180)];
-    let s = `<svg viewBox="0 0 600 560" role="img" aria-label="Earth orbit and the Moon">`;
-    s += `<defs><radialGradient id="earth" cx=".45" cy=".3"><stop offset="0" stop-color="#5aa0d8"/><stop offset=".7" stop-color="#2a5d93"/><stop offset="1" stop-color="#173a63"/></radialGradient></defs>`;
+    let s = `<svg viewBox="0 0 600 560" role="img" aria-label="Earth orbit and the Moon">${DEFS}`;
+    s += `<defs><radialGradient id="earth" cx=".45" cy=".3"><stop offset="0" stop-color="#1f6b43"/><stop offset=".7" stop-color="#134a2e"/><stop offset="1" stop-color="#0a2818"/></radialGradient></defs>`;
     s += starfield(5, 120, 0, 0, 600, 560);
-    s += `<circle cx="150" cy="640" r="318" fill="#2a5d93" opacity=".18"/><circle cx="150" cy="640" r="300" fill="url(#earth)"/>`;
+    s += `<circle cx="150" cy="640" r="318" fill="none" stroke="#1f6b43" stroke-dasharray="1 4"/><circle cx="150" cy="640" r="300" fill="url(#dithdim)" stroke="#5cff9d" stroke-width="1.2"/>`;
     s += `<circle class="orbit" cx="150" cy="640" r="380" stroke-dasharray="3 6"/>`;
     s += `<text class="lbl gold" x="70" y="470">Earth</text>`;
 
@@ -127,21 +134,21 @@
     // lander route and the Moon
     const lander = st("lander");
     const route = `M${sx + 20},${sy - 8} Q430,250 448,170`;
-    if (lander.status === "done") s += `<path d="${route}" fill="none" stroke="#d9b45a" stroke-width="1.5"/>`;
-    else if (lander.status === "current") s += `<path d="${route}" class="ghost"/><path d="${route}" fill="none" stroke="#d9b45a" stroke-width="2" pathLength="1" stroke-dasharray="${lander.frac} 1"/>`;
+    if (lander.status === "done") s += `<path d="${route}" fill="none" stroke="#5cff9d" stroke-width="1.5"/>`;
+    else if (lander.status === "current") s += `<path d="${route}" class="ghost"/><path d="${route}" fill="none" stroke="#5cff9d" stroke-width="2" pathLength="1" stroke-dasharray="${lander.frac} 1"/>`;
     else s += `<path d="${route}" class="ghost"/>`;
     const luna = st("luna");
-    s += `<circle cx="470" cy="130" r="46" fill="#8f8fa3"/><circle cx="455" cy="118" r="8" fill="#7b7b90"/><circle cx="484" cy="146" r="6" fill="#7b7b90"/>`;
-    if (luna.status === "done") s += `<circle cx="470" cy="130" r="49" fill="none" stroke="#d9b45a" stroke-width="2"/><path d="M462,96 a8,8 0 0 1 16,0 Z" fill="#d9b45a"/>`;
+    s += `<circle cx="470" cy="130" r="46" fill="url(#dithdim)"/><circle cx="455" cy="118" r="8" fill="#0a2416"/><circle cx="484" cy="146" r="6" fill="#0a2416"/>`;
+    if (luna.status === "done") s += `<circle cx="470" cy="130" r="49" fill="none" stroke="#5cff9d" stroke-width="2"/><path d="M462,96 a8,8 0 0 1 16,0 Z" fill="#5cff9d"/>`;
     else if (luna.status === "current") s += ring(470, 130, 56, luna.frac);
     s += `<text class="lbl ${luna.status === "done" ? "gold" : ""}" x="470" y="200" text-anchor="middle">Luna</text>`;
 
     // ion drive ship heading out
     const ion = st("ion");
     s += part((c) => `<g><path class="${c}" d="M520,330 L556,318 L520,306 Z"/><rect class="${c}" x="500" y="312" width="20" height="12"/></g>`, 306, 330, ion.status, ion.frac, true);
-    if (ion.status !== "future") s += `<path d="M498,318 L380,330" stroke="#7fbbd6" stroke-width="2" opacity="${ion.status === "done" ? .8 : .3 + .5 * ion.frac}"/>`;
+    if (ion.status !== "future") s += `<path d="M498,318 L380,330" stroke="#7affd4" stroke-width="2" opacity="${ion.status === "done" ? .8 : .3 + .5 * ion.frac}"/>`;
     s += `<text class="lbl" x="528" y="348" text-anchor="middle">Ion drive</text>`;
-    return s + "</svg>";
+    return s + SCAN + "</svg>";
   }
 
   // ------------------------------------------------------------------ board: solar system
@@ -161,15 +168,15 @@
         pos[w.id] = [px + mx, py + my];
       } else pos[w.id] = polar(R(w.orbit), w.angle);
     });
-    let s = `<svg viewBox="-410 -410 820 820" role="img" aria-label="Map of the solar system">`;
-    s += `<defs><radialGradient id="sun"><stop offset="0" stop-color="#fff6d6"/><stop offset=".5" stop-color="#f2c45c"/><stop offset="1" stop-color="#f2c45c" stop-opacity="0"/></radialGradient></defs>`;
+    let s = `<svg viewBox="-410 -410 820 820" role="img" aria-label="Map of the solar system">${DEFS}`;
+    s += `<defs><radialGradient id="sun"><stop offset="0" stop-color="#c8ffd9"/><stop offset=".5" stop-color="#5cff9d"/><stop offset="1" stop-color="#5cff9d" stop-opacity="0"/></radialGradient></defs>`;
     s += starfield(7, 140, -410, -410, 820, 820);
     for (let n = 1; n <= 10; n++) s += `<circle class="orbit" r="${R(n)}"${n === 5 ? ' stroke-dasharray="2 5"' : ""}/>`;
-    s += `<circle r="34" fill="url(#sun)"/><circle r="11" fill="#fff1c2"/>`;
+    s += `<circle r="30" fill="none" stroke="#2f8a55" stroke-dasharray="1 3"/><circle r="20" fill="none" stroke="#5cff9d" stroke-dasharray="2 3"/><circle r="10" fill="url(#dith)" stroke="#c8ffd9"/>`;
     vm.bodies.forEach((b) => {
       const [x, y] = pos[b.id], home = b.kind === "home";
-      if (b.rings) s += `<ellipse cx="${x}" cy="${y}" rx="${b.size + 8}" ry="${(b.size + 8) * 0.35}" fill="none" stroke="#7d7a95" stroke-width="1.5"/>`;
-      s += `<circle cx="${x}" cy="${y}" r="${b.size}" fill="${home ? "#3d7fb8" : "#3a3f63"}" stroke="${home ? "#d9b45a" : "#565b84"}" stroke-width="${home ? 2 : 1}"/>`;
+      if (b.rings) s += `<ellipse cx="${x}" cy="${y}" rx="${b.size + 8}" ry="${(b.size + 8) * 0.35}" fill="none" stroke="#2f6b45" stroke-width="1.5"/>`;
+      s += `<circle cx="${x}" cy="${y}" r="${b.size}" fill="${home ? "#0f3a24" : "#0d2617"}" stroke="${home ? "#5cff9d" : "#2a6040"}" stroke-width="${home ? 2 : 1}"/>`;
       s += `<text class="lbl${home ? " gold" : ""}" x="${x}" y="${y + b.size + 14}" text-anchor="middle">${esc(b.name)}</text>`;
     });
     vm.world_pos.forEach((w) => {
@@ -182,8 +189,8 @@
         if (anchor === "middle") ly += dy > 0 ? 6 : -2;
       }
       if (st === "current" && cur) s += ring(x, y, r + 8, cur.frac);
-      const fill = st === "done" ? "#d9b45a" : st === "current" ? "#141b40" : "#1c234c";
-      const stroke = st === "done" ? "#fff1c2" : st === "current" ? "#ebe3cc" : "#3b4580";
+      const fill = st === "done" ? "#5cff9d" : st === "current" ? "#0a1610" : "#0b1d13";
+      const stroke = st === "done" ? "#c8ffd9" : st === "current" ? "#b8f5c8" : "#1e4a30";
       s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
       s += `<text class="lbl${st === "done" ? " gold" : st === "current" ? " big" : ""}" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(w.name)}</text>`;
     });
@@ -192,13 +199,13 @@
       s += ring(ex, ey, 18, cur.frac);
       s += `<text class="lbl big" x="${ex + 24}" y="${ey - 14}">${esc(cur.name)}</text>`;
     }
-    return s + "</svg>";
+    return s + SCAN + "</svg>";
   }
 
   // ------------------------------------------------------------------ board: galaxy
   function boardGalaxy() {
     const status = vm.board.stars, cur = vm.current, K = 22;
-    let s = `<svg viewBox="-310 -310 620 620" role="img" aria-label="Map of the nearest stars">`;
+    let s = `<svg viewBox="-310 -310 620 620" role="img" aria-label="Map of the nearest stars">${DEFS}`;
     s += starfield(3, 220, -310, -310, 620, 620);
     [5, 10].forEach((ly) => {
       s += `<circle class="orbit" r="${ly * K}" stroke-dasharray="2 6"/>`;
@@ -206,26 +213,26 @@
     });
     vm.star_pos.forEach((st) => {
       const [x, y] = polar(st.ly * K, st.angle), stt = status[st.id];
-      if (stt === "done") s += `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="#d9b45a" stroke-width="1.2" opacity=".7"/>`;
+      if (stt === "done") s += `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="#5cff9d" stroke-width="1.2" opacity=".7"/>`;
       if (stt === "current") s += `<line x1="0" y1="0" x2="${x}" y2="${y}" class="ghost"/>`;
     });
-    s += `<circle r="16" fill="#f2c45c" opacity=".25"/><circle r="6" fill="#fff1c2"/><text class="lbl gold" x="0" y="24" text-anchor="middle">Sol</text>`;
+    s += `<circle r="14" fill="none" stroke="#2f8a55" stroke-dasharray="1 3"/><circle r="6" fill="url(#dith)" stroke="#c8ffd9"/><text class="lbl gold" x="0" y="24" text-anchor="middle">Sol</text>`;
     vm.star_pos.forEach((st) => {
       const [x, y] = polar(st.ly * K, st.angle), stt = status[st.id];
       if (!stt) {
         const end = x > 180;
-        s += `<circle cx="${x}" cy="${y}" r="2.5" fill="#5a6090"/><text class="lbl" x="${end ? x - 6 : x + 6}" y="${y + 4}" text-anchor="${end ? "end" : "start"}" opacity=".5">${esc(st.name)}</text>`;
+        s += `<circle cx="${x}" cy="${y}" r="2.5" fill="#2a5a3c"/><text class="lbl" x="${end ? x - 6 : x + 6}" y="${y + 4}" text-anchor="${end ? "end" : "start"}" opacity=".5">${esc(st.name)}</text>`;
         return;
       }
       if (stt === "current" && cur) s += ring(x, y, 13, cur.frac);
-      s += `<circle cx="${x}" cy="${y}" r="${stt === "done" ? 6 : 5}" fill="${stt === "done" ? "#d9b45a" : st.color}" stroke="${stt === "done" ? "#fff1c2" : "none"}"/>`;
+      s += `<circle cx="${x}" cy="${y}" r="${stt === "done" ? 6 : 5}" fill="${stt === "done" ? "#5cff9d" : st.color}" stroke="${stt === "done" ? "#c8ffd9" : "none"}"/>`;
       s += `<text class="lbl${stt === "done" ? " gold" : stt === "current" ? " big" : ""}" x="${x + 10}" y="${y + 4}">${esc(st.name)}</text>`;
     });
     if (cur && cur.kind === "build") {
       s += ring(0, 0, 26, cur.frac);
       s += `<text class="lbl big" x="0" y="-34" text-anchor="middle">${esc(cur.name)}</text>`;
     }
-    return s + "</svg>";
+    return s + SCAN + "</svg>";
   }
 
   const BOARDS = { launchpad: boardLaunchpad, orbit: boardOrbit, sol: boardSol, galaxy: boardGalaxy };
@@ -234,7 +241,7 @@
   function header() {
     const t = vm.today;
     const g = Math.min(100, pct(t.reviews / Math.max(1, t.goal)));
-    return `<h1 class="inscription">Per aspera ad astra</h1>
+    return `<h1 class="inscription">per_aspera_ad_astra<span class="cursor">_</span></h1>
       <div class="stats">
         <span>${t.goal_met ? `Today <b>${num(t.reviews)}</b> cards, goal reached` : `Today <b>${num(t.reviews)}</b> of ${num(t.goal)} cards`}<span class="goalbar"><i style="width:${g}%"></i></span></span>
         <span>${vm.streak ? `<b>${vm.streak}</b>-day streak, +${vm.streak_bonus}%` : "No streak yet"}</span>
@@ -258,11 +265,11 @@
     if (!c) {
       h += `<section><h2>The Near Stars are yours</h2><p class="sub">Act III, the Spiral Arm, is still to be written. Your cards keep adding Thrust until then.</p></section>`;
     } else if (c.choosing) {
-      h += `<section><div class="kicker">${esc(c.name)}</div><h2>${esc(c.prompt)}</h2>
+      h += `<section><div class="kicker">&gt; ${esc(c.name.toLowerCase())}: choose one</div><h2>${esc(c.prompt)}</h2>
         ${vm.reserve ? `<p class="sub">${num(vm.reserve)} Thrust is waiting for your answer.</p>` : ""}
         ${choiceButtons(c.options, "choose")}</section>`;
     } else {
-      h += `<section><div class="kicker">Now building</div><h2>${esc(c.chosen ? c.chosen : c.name)}</h2>
+      h += `<section><div class="kicker">&gt; now building</div><h2>${esc(c.chosen ? c.chosen : c.name)}</h2>
         <p class="sub">${esc(c.line)}</p>
         <div class="bar" role="progressbar" aria-valuenow="${pct(c.frac)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct(c.frac)}%"></i></div>
         <div class="barnote"><span>${pct(c.frac)}%</span><span>about ${num(c.cards_left)} cards to go</span></div></section>`;
@@ -271,10 +278,10 @@
       h += `<section class="dilemma"><div class="text">${esc(vm.dilemma.text)}</div>${choiceButtons(vm.dilemma.options, "dilemma")}</section>`;
     }
     if (vm.upcoming.length) {
-      h += `<section class="next"><h3>Up next</h3><ol>${vm.upcoming.map((u) => `<li>${esc(u)}</li>`).join("")}</ol></section>`;
+      h += `<section class="next"><h3>// up next</h3><ol>${vm.upcoming.map((u) => `<li>${esc(u)}</li>`).join("")}</ol></section>`;
     }
     if (vm.log.length) {
-      h += `<section><h3>Chronicle</h3><ul class="log">${vm.log.map((l) => `<li class="${l.kind}">${esc(l.text)}</li>`).join("")}</ul></section>`;
+      h += `<section><h3>// log</h3><ul class="log">${vm.log.map((l) => `<li class="${l.kind}">${esc(l.text)}</li>`).join("")}</ul></section>`;
     }
     return h;
   }
@@ -282,14 +289,14 @@
   function founding() {
     const c = vm.creeds;
     return `<div class="founding"><div class="inner">
-      <h1 class="inscription">Per aspera ad astra</h1>
+      <h1 class="inscription">per_aspera_ad_astra<span class="cursor">_</span></h1>
       <div class="motto">Through hardships, to the stars</div>
-      <input type="text" id="teamName" maxlength="40" placeholder="Name your team" aria-label="Team name" value="${esc(ui.name)}">
-      <div class="ask">Choose your creed</div>
+      <label class="prompt">&gt;<input type="text" id="teamName" maxlength="40" placeholder="name your team" aria-label="Team name" value="${esc(ui.name)}"></label>
+      <div class="ask">// choose your creed</div>
       <div class="creeds">${Object.keys(c).map((k) => `<button class="creed ${k}${ui.creed === k ? " on" : ""}" data-creed="${k}">
         <div class="c-name">${esc(c[k].name)}</div><div class="c-motto">${esc(c[k].motto)}</div><div class="c-perk">${esc(c[k].perk)}</div></button>`).join("")}</div>
-      <button class="btn" id="found" ${ui.creed ? "" : "disabled"}>Begin</button>
-      ${vm.lifetime_reviews ? `<p style="color:var(--muted);margin-top:14px">The ${num(vm.lifetime_reviews)} cards you've already reviewed today go straight into your rocket.</p>` : ""}
+      <button class="btn" id="found" ${ui.creed ? "" : "disabled"}>[ begin ]</button>
+      ${vm.lifetime_reviews ? `<p class="note">The ${num(vm.lifetime_reviews)} cards you've already reviewed today go straight into your rocket.</p>` : ""}
     </div></div>`;
   }
 

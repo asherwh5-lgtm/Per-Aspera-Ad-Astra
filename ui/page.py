@@ -42,13 +42,13 @@ def strip_html(vm: Dict[str, Any]) -> str:
         line = html.escape(f"Era {vm['era']['roman']}: {vm['era']['name']}. {now} Today {t['reviews']} of {t['goal']} cards.")
         cta = "Choose" if (cur and cur["choosing"]) or vm["dilemma"] else "Open"
     return f"""
-<div style="margin:18px auto 6px;max-width:760px;padding:10px 16px;border-radius:6px;
-  background:#141b40;color:#ebe3cc;border:1px solid #2e3a74;display:flex;gap:14px;align-items:center;
-  font-family:'Palatino Linotype',Palatino,Georgia,serif;text-align:left">
+<div style="margin:18px auto 6px;max-width:760px;padding:10px 16px;background:#040a07;color:#b8f5c8;
+  border:1px solid #1f5a37;display:flex;gap:14px;align-items:center;text-align:left;
+  font-family:'JetBrains Mono','IBM Plex Mono','SF Mono',Menlo,Consolas,monospace;font-size:12px">
   <div style="flex:1">
-    <div style="color:#d9b45a;letter-spacing:.25em;font-size:13px">PER ASPERA AD ASTRA</div>
-    <div style="font-size:13px;color:#cfc8b4;margin-top:2px">{line}</div>
+    <div style="color:#5cff9d;text-shadow:0 0 8px rgba(92,255,157,.35)">per_aspera_ad_astra</div>
+    <div style="color:#7fbf95;margin-top:2px">&gt; {line}</div>
   </div>
-  <button onclick="return pycmd('paaa:open')" style="background:#d9b45a;color:#1a1530;border:0;border-radius:4px;
-    padding:6px 12px;cursor:pointer;font-size:13px">{cta}</button>
+  <button onclick="return pycmd('paaa:open')" style="background:transparent;color:#5cff9d;border:1px solid #5cff9d;
+    padding:5px 11px;cursor:pointer;font-family:inherit;font-size:12px">[ {cta.lower()} ]</button>
 </div>"""

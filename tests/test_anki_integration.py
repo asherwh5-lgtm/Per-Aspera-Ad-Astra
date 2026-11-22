@@ -134,5 +134,5 @@ def test_actions_and_strip(addon):
     assert not ok and "Nothing to choose" in msg
     content = types.SimpleNamespace(stats="")
     addon.hooks.deck_browser_will_render_content[0](None, content)
-    assert "PER ASPERA AD ASTRA" in content.stats
+    assert "per_aspera_ad_astra" in content.stats
     assert addon.conf["per_aspera_ad_astra"]["team_name"] == "Test Works"

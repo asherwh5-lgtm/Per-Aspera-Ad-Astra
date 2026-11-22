@@ -71,13 +71,13 @@ SCENARIOS = [
 ]
 
 SWITCHER = """
-<div id="pv" style="position:fixed;right:12px;bottom:12px;z-index:30;background:#0a0e26;border:1px solid #d9b45a;
-  border-radius:6px;padding:8px 10px;font:13px Optima,Candara,'Segoe UI',sans-serif;color:#ebe3cc;max-width:330px">
-  <div style="color:#d9b45a;margin-bottom:4px">Prototype: sample saves</div>
-  <select id="pvSel" style="width:100%;padding:4px;background:#141b40;color:#ebe3cc;border:1px solid #2e3a74"></select>
+<div id="pv" style="position:fixed;right:12px;bottom:12px;z-index:30;background:#040a07;border:1px solid #5cff9d;
+  border-radius:6px;padding:8px 10px;font:13px Optima,Candara,'Segoe UI',sans-serif;color:#b8f5c8;max-width:330px">
+  <div style="color:#5cff9d;margin-bottom:4px">Prototype: sample saves</div>
+  <select id="pvSel" style="width:100%;padding:4px;background:#07120c;color:#b8f5c8;border:1px solid #1f5a37"></select>
   <label style="display:block;margin-top:6px"><input type="checkbox" id="pvStrip"> Show the deck-list band</label>
-  <div id="pvStripBox" style="display:none;margin-top:6px;background:#f2f2f2;border-radius:4px;padding:2px 6px"></div>
-  <div style="color:#a7a6b8;margin-top:6px;font-size:12px">Buttons only work inside Anki.</div>
+  <div id="pvStripBox" style="display:none;margin-top:6px;background:#020604;border-radius:4px;padding:2px 6px"></div>
+  <div style="color:#4f8a63;margin-top:6px;font-size:12px">Buttons only work inside Anki.</div>
 </div>
 <script>
 (function(){

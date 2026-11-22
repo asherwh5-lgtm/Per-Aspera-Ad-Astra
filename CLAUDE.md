@@ -15,6 +15,7 @@ An Anki desktop add-on game. Every card the player reviews earns **Thrust**, whi
 - State is a JSON dict saved with `mw.col.set_config("per_aspera_ad_astra", ...)` so it syncs. Add new keys through `engine.new_state` and `engine.migrate` so old saves keep working.
 - Pacing target: 100–200 reviews/day reaches Dominion of Sol in about 3–6 months. `tests/test_pacing.py` checks this. Run `python tools/simulate.py` after any balance change.
 - The JS page holds no rules: it renders the view model and sends actions (`pycmd("paaa:" + JSON)`).
+- Look: phosphor-terminal green on near-black, monospace, dithered line art (SVG `#dith` pattern), faint scanlines. Keep it sleek: no clutter, one accent green (`--bright`), doctrine marks ▲ Iron (red), ◆ Reason (cyan), ● Concord (lime).
 - Copy stays short: one line per step, option or dilemma. Every fork and dilemma has exactly 2 options.
 - The player makes the design calls. Ask before changing the direction of the game.
 
