@@ -4,7 +4,7 @@
   const E = window.ECON;
   const KEY = "paaa-tycoon-v1";
   let S = load() || E.newState();
-  const ui = { view: "colony", ci: 0, sel: null, tile: null, crewSel: null, make: { name: "", suit: "#4dabf7", skin: 1, style: 0, hair: 0 } };
+  const ui = { view: "colony", ci: 0, sel: null, tile: null, crewSel: null, make: { name: "", suit: "#f3ede2", skin: 1, style: 0, hair: 0 } };
 
   // saves from the earlier version of the prototype get the new fields filled in
   function load() {
@@ -34,11 +34,17 @@
     return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   }
 
+  function mix(a, b, t) {
+    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    const ch = (sh) => Math.round(((pa >> sh) & 255) * (1 - t) + ((pb >> sh) & 255) * t);
+    return "#" + ((1 << 24) + (ch(16) << 16) + (ch(8) << 8) + ch(0)).toString(16).slice(1);
+  }
+
   // ------------------------------------------------------------------ planet themes
   const THEMES = {
-    earth:    { sky: ["#6fc0ff", "#d4f1ff"], top: ["#7fd35e", "#72c651"], side: "#8a5a35", deco: "tree", space: false, obj: null },
+    earth:    { sky: ["#8ec5ff", "#ffe9d6"], top: ["#a3cf7f", "#97c473"], side: "#8a6a4a", deco: "tree", space: false, obj: null },
     luna:     { sky: ["#03040c", "#1b1f3a"], top: ["#c3c6cf", "#b3b7c1"], side: "#6f7280", deco: "crater", space: true, obj: "earth" },
-    mars:     { sky: ["#e9905a", "#ffd9b0"], top: ["#d66a3e", "#c95f35"], side: "#7d3219", deco: "rock", space: false, obj: "phobos" },
+    mars:     { sky: ["#d98a6a", "#ffe2c6"], top: ["#d66a3e", "#c95f35"], side: "#7d3219", deco: "rock", space: false, obj: "phobos" },
     ceres:    { sky: ["#070915", "#26203d"], top: ["#958b9b", "#887e8e"], side: "#4a4452", deco: "crystal", space: true, obj: "belt" },
     europa:   { sky: ["#06122a", "#24406a"], top: ["#eef7ff", "#ddeefa"], side: "#8fb4d4", deco: "ice", space: true, obj: "jupiter" },
     titan:    { sky: ["#c97a22", "#f5c76b"], top: ["#cfa354", "#c29647"], side: "#7a5a24", deco: "lake", space: false, obj: "saturn" },
@@ -46,7 +52,7 @@
     proxima:  { sky: ["#2a0a20", "#c2456a"], top: ["#8549bd", "#773fab"], side: "#3e1d5c", deco: "alien", space: false, obj: "redsun" },
     barnard:  { sky: ["#140303", "#5a1414"], top: ["#94352a", "#852e24"], side: "#45130e", deco: "rock", space: true, obj: "redsun" },
     sirius:   { sky: ["#0a1736", "#6fa8ff"], top: ["#e2f4ff", "#cfe9fb"], side: "#6d8fc0", deco: "crystal", space: false, obj: "whitesun" },
-    tauceti:  { sky: ["#36aac4", "#c6f5ff"], top: ["#ecd8a0", "#e2cb8d"], side: "#9a8250", deco: "palm", space: false, obj: "sun" },
+    tauceti:  { sky: ["#5ab8d8", "#fdebd3"], top: ["#ecd8a0", "#e2cb8d"], side: "#9a8250", deco: "palm", space: false, obj: "sun" },
     trappist: { sky: ["#0c3333", "#55c9a6"], top: ["#45bb80", "#3bab73"], side: "#1f5c3d", deco: "fern", space: false, obj: "planets" },
     core:     { sky: ["#14052a", "#8a3cc9"], top: ["#3a2766", "#32205a"], side: "#140a2a", deco: "obelisk", space: true, obj: "core" }
   };
@@ -81,108 +87,193 @@
     return `<g class="${cls || ""}"><path d="M${x - rx},${b} A${rx},${rx * .95} 0 0 1 ${x + rx},${b} A${rx},${rx * .5} 0 0 1 ${x - rx},${b} Z" fill="${c}" opacity="${op || 1}"/>` +
       `<path d="M${x - rx * .55},${b - rx * .45} A${rx * .7},${rx * .7} 0 0 1 ${x - rx * .05},${b - rx * .85}" stroke="#fff" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"/></g>`;
   }
-  const shadow = (x, y, s) => `<ellipse cx="${x}" cy="${y + 4}" rx="${s * TW / 2}" ry="${s * TH / 2}" fill="#000" opacity=".18"/>`;
 
   // ------------------------------------------------------------------ building art
+  // Neo-Roman, high tech: white marble, gold trim, soft cyan energy.
+  const MARBLE3 = ["#fbf7ef", "#e6dfd1", "#c6bba7"], STONE3 = ["#e6ddcc", "#cbbfa9", "#a99c85"], GOLD3 = ["#f6dc8c", "#d9b25b", "#a5802f"];
+  const GOLD = "#d9b25b", GOLD_DK = "#9c7a2e", GLOW = "#6fe3ff", PURP = "#5b2b84", CRIM = "#8e2a3a";
+  const ART_DEFS = `<defs>
+    <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8e3a0"/><stop offset=".55" stop-color="#d9b25b"/><stop offset="1" stop-color="#9c7a2e"/></linearGradient>
+    <radialGradient id="gDome" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff3c8"/><stop offset=".45" stop-color="#e2bd64"/><stop offset="1" stop-color="#8f6d25"/></radialGradient>
+    <radialGradient id="gGlass" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#effdff" stop-opacity=".95"/><stop offset=".6" stop-color="#8fe3f2" stop-opacity=".6"/><stop offset="1" stop-color="#3aa7c9" stop-opacity=".6"/></radialGradient>
+    <radialGradient id="gGlow"><stop offset="0" stop-color="#e3fdff" stop-opacity=".95"/><stop offset=".4" stop-color="#6fe3ff" stop-opacity=".5"/><stop offset="1" stop-color="#6fe3ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gGoldGlow"><stop offset="0" stop-color="#fff4c4" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd76a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6fe3ff" stop-opacity=".75"/><stop offset="1" stop-color="#6fe3ff" stop-opacity="0"/></linearGradient>
+  </defs>`;
+
+  // a box with explicit top/left/right colours and an optional gold rim
+  function box3(x, y, s, h, cols, lift, rim) {
+    lift = lift || 0;
+    const hx = s * TW / 2, hy = s * TH / 2, b = y - lift, t = b - h;
+    let o = `<polygon points="${pts([[x, t - hy], [x + hx, t], [x, t + hy], [x - hx, t]])}" fill="${cols[0]}"/>` +
+      `<polygon points="${pts([[x - hx, t], [x, t + hy], [x, b + hy], [x - hx, b]])}" fill="${cols[1]}"/>` +
+      `<polygon points="${pts([[x, t + hy], [x + hx, t], [x + hx, b], [x, b + hy]])}" fill="${cols[2]}"/>`;
+    if (rim) o += `<polyline points="${pts([[x - hx, t], [x, t + hy], [x + hx, t]])}" fill="none" stroke="${rim}" stroke-width="1.6"/>`;
+    return o;
+  }
+  function cyl3(x, y, rx, h, cols, lift, rim) {
+    lift = lift || 0;
+    const ry = rx * .5, b = y - lift, t = b - h;
+    return `<path d="M${x - rx},${t} L${x - rx},${b} A${rx},${ry} 0 0 0 ${x},${b + ry} L${x},${t + ry} A${rx},${ry} 0 0 1 ${x - rx},${t} Z" fill="${cols[1]}"/>` +
+      `<path d="M${x},${t + ry} L${x},${b + ry} A${rx},${ry} 0 0 0 ${x + rx},${b} L${x + rx},${t} A${rx},${ry} 0 0 1 ${x},${t + ry} Z" fill="${cols[2]}"/>` +
+      `<ellipse cx="${x}" cy="${t}" rx="${rx}" ry="${ry}" fill="${cols[0]}"${rim ? ` stroke="${rim}" stroke-width="1.6"` : ""}/>`;
+  }
+  // a fluted marble column with a gold capital, standing at (cx, by)
+  function column(cx, by, h, w) {
+    w = w || 5;
+    return `<rect x="${cx - w / 2 - 1}" y="${by - 2}" width="${w + 2}" height="2.5" fill="#d3c9b6"/>` +
+      `<rect x="${cx - w / 2}" y="${by - h}" width="${w / 2}" height="${h - 1}" fill="#fbf7ef"/><rect x="${cx}" y="${by - h}" width="${w / 2}" height="${h - 1}" fill="#d9d0bf"/>` +
+      `<rect x="${cx - w / 2 - 1.5}" y="${by - h - 2.5}" width="${w + 3}" height="3" fill="${GOLD}"/>`;
+  }
+  function goldDome(x, y, rx, lift, glass) {
+    const b = y - lift, h = rx * .95;
+    let o = `<path d="M${x - rx},${b} A${rx},${h} 0 0 1 ${x + rx},${b} A${rx},${rx * .45} 0 0 1 ${x - rx},${b} Z" fill="url(#${glass ? "gGlass" : "gDome"})"/>`;
+    o += `<path d="M${x},${b - h} L${x},${b + rx * .45} M${x - rx * .55},${b - h * .8} Q${x - rx * .7},${b} ${x - rx * .5},${b + rx * .38} M${x + rx * .55},${b - h * .8} Q${x + rx * .7},${b} ${x + rx * .5},${b + rx * .38}" stroke="${glass ? GOLD : GOLD_DK}" stroke-width="1.1" fill="none" opacity=".8"/>`;
+    o += `<ellipse cx="${x}" cy="${b}" rx="${rx}" ry="${rx * .45}" fill="none" stroke="${GOLD}" stroke-width="1.6"/>`;
+    return o + `<circle cx="${x}" cy="${b - h - 2}" r="2.2" fill="${GOLD}"/>`;
+  }
+  const glowDot = (x, y, r, gold) => `<circle class="glow" cx="${x}" cy="${y}" r="${r}" fill="url(#${gold ? "gGoldGlow" : "gGlow"})"/>`;
+  const shadow = (x, y, s) => `<ellipse cx="${x}" cy="${y + 5}" rx="${s * TW / 2}" ry="${s * TH / 2}" fill="#1a1030" opacity=".16"/>`;
+
   const ART = {
+    // Forum: stepped podium, columned hall with a pediment, rotunda, gold dome
     hq(x, y, L) {
-      const h1 = 22 + 6 * L;
-      let s = shadow(x, y, .8) + box(x, y, .78, h1, "#e6ecf7");
-      const rows = 1 + Math.floor(L / 2);
-      for (let i = 0; i < rows; i++) for (let j = 0; j < 3; j++) {
-        s += win(x, y, .78, h1, 0, "l", .15 + j * .27, .2 + i * (.6 / rows), .16, .12, "#5ec8ff");
-        s += win(x, y, .78, h1, 0, "r", .15 + j * .27, .2 + i * (.6 / rows), .16, .12, "#3a9ad8");
+      let s = shadow(x, y, .9) + box3(x, y, .9, 5, STONE3) + box3(x, y, .8, 4, MARBLE3, 5, GOLD);
+      s += `<polyline points="${pts([[x - .8 * TW / 2, y - 9], [x, y - 9 + .8 * TH / 2], [x + .8 * TW / 2, y - 9]])}" fill="none" stroke="${GLOW}" stroke-width="1" opacity=".7"/>`;
+      const hh = 18 + 4 * L, s2 = .52, hx = s2 * TW / 2, hy = s2 * TH / 2, base = y - 9;
+      s += box3(x, y, s2, hh, MARBLE3, 9, GOLD);
+      // windows of light on the right face
+      for (let i = 0; i < 2; i++) s += win(x, y, s2, hh, 9, "r", .22 + i * .38, .3, .14, .45, "#bff3ff");
+      // portico on the left face: columns + pediment
+      const n = L >= 3 ? 5 : 4, a = [x - hx - 6, base + 3], b2 = [x - 6, base + hy + 3], colH = hh + 2;
+      const cols = [];
+      for (let i = 0; i < n; i++) { const f = .1 + i * (.8 / (n - 1)); cols.push([a[0] + (b2[0] - a[0]) * f, a[1] + (b2[1] - a[1]) * f]); }
+      cols.forEach(([cx, cy]) => { s += column(cx, cy, colH); });
+      const t0 = [cols[0][0] - 4, cols[0][1] - colH - 3], t1 = [cols[n - 1][0] + 4, cols[n - 1][1] - colH - 3];
+      s += `<polygon points="${pts([t0, t1, [t1[0], t1[1] - 4], [t0[0], t0[1] - 4]])}" fill="${GOLD}"/>`;
+      s += `<polygon points="${pts([[t0[0], t0[1] - 4], [t1[0], t1[1] - 4], [(t0[0] + t1[0]) / 2, (t0[1] + t1[1]) / 2 - 18]])}" fill="#fbf7ef" stroke="${GOLD}" stroke-width="1.5"/>`;
+      s += `<circle cx="${(t0[0] + t1[0]) / 2}" cy="${(t0[1] + t1[1]) / 2 - 10}" r="2.6" fill="${GOLD}"/>`;
+      if (L >= 3) {   // colonnade along the right face too
+        const c0 = [x + 4, base + hy + 4], c1 = [x + hx + 4, base + 4];
+        for (let i = 0; i < 3; i++) { const f = .2 + i * .3; s += column(c0[0] + (c1[0] - c0[0]) * f, c0[1] + (c1[1] - c0[1]) * f, colH - 2, 4.5); }
       }
-      let top = h1;
-      if (L >= 3) { s += cyl(x - 30, y - 2, 8, h1 + 10, "#d4dcee") + cyl(x + 30, y - 2, 8, h1 + 10, "#d4dcee"); }
-      if (L >= 2) { const h2 = 14 + 5 * L; s += box(x, y, .44, h2, "#f4f7fc", h1); top += h2; }
-      if (L >= 4) s += `<ellipse cx="${x}" cy="${y - top + 6}" rx="34" ry="11" fill="none" stroke="#ffd23f" stroke-width="4"/>`;
-      s += dome(x, y, 15, top, "#3b82f6");
-      if (L >= 2) s += `<line x1="${x}" y1="${y - top - 14}" x2="${x}" y2="${y - top - 34}" stroke="#8b93a8" stroke-width="2"/><circle class="blink" cx="${x}" cy="${y - top - 35}" r="3" fill="#ff4d4d"/>`;
-      if (L >= 5) s += `<polygon points="${pts([[x - 5, y - top - 12], [x + 5, y - top - 12], [x, y - top - 52]])}" fill="#ffd23f"/>`;
-      s += `<line x1="${x + 22}" y1="${y - h1 - 8}" x2="${x + 22}" y2="${y - h1 - 36}" stroke="#6b7387" stroke-width="2"/><polygon class="glow" points="${pts([[x + 22, y - h1 - 36], [x + 44, y - h1 - 30], [x + 22, y - h1 - 24]])}" fill="#ffd23f"/>`;
+      const roof = 9 + hh;
+      if (L >= 2) {
+        const rh = 8 + 2 * L;
+        s += cyl3(x + 4, y - 4, 15, rh, MARBLE3, roof, GOLD);
+        for (let i = -2; i <= 2; i++) s += `<line x1="${x + 4 + i * 5.5}" y1="${y - 4 - roof - rh + 3 + Math.abs(i)}" x2="${x + 4 + i * 5.5}" y2="${y - 4 - roof + 5 - Math.abs(i)}" stroke="#cfc4ae" stroke-width="1.2"/>`;
+        s += goldDome(x + 4, y - 4, 16, roof + rh);
+        if (L >= 4) s += `<g class="hover"><ellipse cx="${x + 4}" cy="${y - 4 - roof - rh - 22}" rx="30" ry="8" fill="none" stroke="${GOLD}" stroke-width="2.5"/><ellipse cx="${x + 4}" cy="${y - 4 - roof - rh - 22}" rx="25" ry="6" fill="none" stroke="${GLOW}" stroke-width="1" opacity=".8"/></g>`;
+        if (L >= 5) s += `<polygon points="${pts([[x + 1, y - 4 - roof - rh - 15], [x + 7, y - 4 - roof - rh - 15], [x + 4, y - 4 - roof - rh - 58]])}" fill="url(#gGold)"/>` + glowDot(x + 4, y - 4 - roof - rh - 60, 8);
+      } else s += goldDome(x + 2, y - 2, 11, roof);
+      // purple banners with the empire's gold sun
+      s += `<polygon points="${pts([[x + hx * .45, y - 9 + hy * .55 - hh * .9], [x + hx * .62, y - 9 + hy * .38 - hh * .9], [x + hx * .62, y - 9 + hy * .38 - hh * .3], [x + hx * .45, y - 9 + hy * .55 - hh * .25]])}" fill="${PURP}"/>` +
+        `<circle cx="${x + hx * .535}" cy="${y - 9 + hy * .46 - hh * .62}" r="1.8" fill="${GOLD}"/>`;
       return s;
     },
+    // Aurarium: a marble arch over a glowing gold crystal, mined by an energy beam
     mine(x, y, L) {
-      let s = shadow(x, y, .82) + box(x, y, .8, 6, "#7d8597");
-      s += cyl(x - 18, y - 4, 10, 18 + 4 * L, L >= 5 ? "#ffcf3a" : "#c07a3f", 6);
-      if (L >= 3) s += cyl(x - 32, y + 6, 8, 14 + 3 * L, "#b06d36", 6);
-      if (L >= 4) s += box(x + 4, y + 8, .25, 4, "#4a5163", 6);
-      const dh = 34 + 6 * L, bx = x + 14, by = y - 4;
-      s += `<g stroke="#56607a" stroke-width="2.4" fill="none"><polyline points="${pts([[bx - 12, by], [bx, by - dh], [bx + 12, by]])}"/>` +
-        `<line x1="${bx - 8}" y1="${by - dh * .3}" x2="${bx + 8}" y2="${by - dh * .3}"/><line x1="${bx - 5}" y1="${by - dh * .58}" x2="${bx + 5}" y2="${by - dh * .58}"/>` +
-        `<line x1="${bx - 10}" y1="${by - 4}" x2="${bx + 6}" y2="${by - dh * .45}"/></g>`;
-      s += `<g class="bob"><rect x="${bx - 3}" y="${by - dh * .55}" width="6" height="${dh * .5}" fill="#9aa3b8"/><polygon points="${pts([[bx - 4, by - 4], [bx + 4, by - 4], [bx, by + 4]])}" fill="#ffd23f"/></g>`;
-      const o = 7 + 2 * L, ox = x + 26, oy = y + 10;
-      s += `<polygon points="${pts([[ox - o, oy], [ox, oy - o * 1.1], [ox + o, oy]])}" fill="#ffcf3a"/><polygon points="${pts([[ox, oy - o * 1.1], [ox + o, oy], [ox, oy + 3]])}" fill="#e09a12"/>` +
-        `<circle class="blink" cx="${ox - 2}" cy="${oy - o * .6}" r="1.6" fill="#fff"/>`;
+      let s = shadow(x, y, .82) + box3(x, y, .82, 6, STONE3, 0, GOLD);
+      const ph = 28 + 5 * L, top = y - 6 - ph;
+      const pillar = L >= 5 ? GOLD3 : MARBLE3;
+      s += box3(x - 24, y - 2, .13, ph, pillar, 6) + box3(x + 24, y - 2, .13, ph, pillar, 6);
+      s += `<path d="M${x - 27},${top + 2} Q${x},${top - 26} ${x + 27},${top + 2}" fill="none" stroke="${L >= 5 ? GOLD : "#f4efe5"}" stroke-width="7" stroke-linecap="round"/>` +
+        `<path d="M${x - 24},${top + 1} Q${x},${top - 21} ${x + 24},${top + 1}" fill="none" stroke="${GOLD}" stroke-width="1.4"/>`;
+      const ch = 16 + 3 * L, cy = y - 8;
+      s += glowDot(x, cy - ch * .5, 12 + 2 * L, true);
+      s += `<polygon points="${pts([[x - 9, cy], [x - 3, cy - ch], [x + 2, cy - ch - 4], [x, cy + 2]])}" fill="#f8e3a0"/><polygon points="${pts([[x + 2, cy - ch - 4], [x + 9, cy], [x, cy + 2]])}" fill="#c99a3a"/>`;
+      if (L >= 2) s += `<polygon points="${pts([[x - 16, cy + 2], [x - 13, cy - ch * .5], [x - 9, cy + 1]])}" fill="#f2d27a"/>`;
+      if (L >= 3) s += `<polygon points="${pts([[x + 10, cy + 1], [x + 14, cy - ch * .6], [x + 17, cy + 3]])}" fill="#e6bf5a"/>`;
+      s += `<polygon class="glow" points="${pts([[x - 2, top - 8], [x + 2, top - 8], [x + 4, cy - ch - 6], [x - 4, cy - ch - 6]])}" fill="${GLOW}" opacity=".55"/>`;
+      s += `<g class="bob"><ellipse cx="${x}" cy="${top - 9}" rx="7" ry="3" fill="none" stroke="${GLOW}" stroke-width="2"/></g>`;
+      if (L >= 4) s += `<g transform="translate(${x} ${cy - ch * .5})"><g class="spin"><circle cx="20" cy="0" r="2" fill="${GOLD}"/><circle cx="-20" cy="0" r="1.6" fill="${GOLD}"/></g></g>`;
       return s;
     },
+    // Observatory: a round temple of columns under a glass dome, armillary sphere above
     lab(x, y, L) {
-      let s = shadow(x, y, .74) + box(x, y, .72, 12, "#eef2fa");
-      if (L >= 2) s += `<line x1="${x + 30}" y1="${y - 10}" x2="${x + 30}" y2="${y - 34}" stroke="#8b93a8" stroke-width="3"/><ellipse cx="${x + 30}" cy="${y - 40}" rx="12" ry="6" fill="#dfe6f3" transform="rotate(-25 ${x + 30} ${y - 40})"/>`;
-      if (L >= 3) s += dome(x - 26, y + 6, 10, 12, "#a8f0ff", .85);
-      const r = 17 + 2 * L;
-      s += `<ellipse class="glow" cx="${x}" cy="${y - 12 - r * .4}" rx="${r * .6}" ry="${r * .4}" fill="#e6fdff"/>`;
-      s += dome(x, y, r, 12, "#6fdcff", .82);
-      if (L >= 4) s += `<line x1="${x}" y1="${y - 12 - r}" x2="${x}" y2="${y - 12 - r - 20}" stroke="#8b93a8" stroke-width="2"/><circle class="blink" cx="${x}" cy="${y - 12 - r - 21}" r="3" fill="#7dff9a"/>`;
-      if (L >= 5) s += `<g transform="translate(${x} ${y - 12 - r * .5})"><ellipse class="spin" rx="${r + 10}" ry="${(r + 10) * .3}" fill="none" stroke="#ffd23f" stroke-width="2.5" stroke-dasharray="6 5"/></g>`;
-      return s;
-    },
-    yard(x, y, L) {
-      let s = shadow(x, y, .94) + box(x, y, .92, 6, "#66718d");
-      const hy = .92 * TH / 2, hx = .92 * TW / 2;
-      for (let i = 0; i < 4; i++) {
-        const u = .15 + i * .2;
-        s += `<line x1="${x - hx + u * hx}" y1="${y - 6 - u * hy}" x2="${x + u * hx * .2}" y2="${y - 6 + hy * (1 - u) * .2}" stroke="#ffd23f" stroke-width="3" opacity=".8"/>`;
+      let s = shadow(x, y, .78) + cyl3(x, y, 34, 5, STONE3, 0, GOLD);
+      const R = 24, ry = R * .5, h = 20 + 2 * L, b = y - 5, n = 8;
+      const colsAt = Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return [x + R * Math.cos(a), b + ry * Math.sin(a), Math.sin(a)]; });
+      colsAt.filter((c) => c[2] < 0).forEach(([cx, cy]) => { s += column(cx, cy, h, 4.5); });
+      s += `<ellipse class="glow" cx="${x}" cy="${b - h * .45}" rx="${R * .55}" ry="${h * .4}" fill="url(#gGlow)"/>`;
+      colsAt.filter((c) => c[2] >= 0).forEach(([cx, cy]) => { s += column(cx, cy, h, 4.5); });
+      s += `<ellipse cx="${x}" cy="${b - h - 2}" rx="${R + 5}" ry="${ry + 3}" fill="#f4efe5" stroke="${GOLD}" stroke-width="1.6"/>`;
+      s += goldDome(x, y, R + 2, 5 + h + 2, true);
+      if (L >= 2) {
+        const ay = b - h - R - 22;
+        s += `<line x1="${x}" y1="${b - h - R - 2}" x2="${x}" y2="${ay + 12}" stroke="${GOLD}" stroke-width="1.5"/>`;
+        s += `<g transform="translate(${x} ${ay})"><circle r="11" fill="none" stroke="${GOLD}" stroke-width="1.6"/><g class="spin" style="animation-duration:9s"><ellipse rx="11" ry="4" fill="none" stroke="${GOLD}" stroke-width="1.4"/><ellipse rx="4" ry="11" fill="none" stroke="${GOLD}" stroke-width="1.2" opacity=".8"/></g>${L >= 4 ? `<ellipse rx="16" ry="5" fill="none" stroke="${GLOW}" stroke-width="1" transform="rotate(-20)"/>` : ""}<circle r="3" fill="${GLOW}"/></g>`;
       }
-      const ch = 44 + 6 * L, cx = x - 30, cy = y - 8;
-      s += `<rect x="${cx - 3}" y="${cy - ch}" width="6" height="${ch}" fill="#ff9a1e"/><rect x="${cx - 3}" y="${cy - ch}" width="${46 + 3 * L}" height="5" fill="#ff9a1e"/>` +
-        `<line x1="${cx + 30 + 3 * L}" y1="${cy - ch + 5}" x2="${cx + 30 + 3 * L}" y2="${cy - ch + 28}" stroke="#444" stroke-width="1.5"/>`;
-      if (L >= 3) s += box(x + 34, y - 4, .22, 22 + 2 * L, "#8a94ae", 6);
-      s += shipArt(x + 6, y - 14, .55 + .1 * L, L >= 5 ? "dread" : L >= 3 ? "cruiser" : "frigate");
       return s;
     },
+    // Navalia: a marble slipway under a gold gantry arch, with a trireme-style starship
+    yard(x, y, L) {
+      let s = shadow(x, y, .95) + box3(x, y, .94, 5, STONE3, 0, GOLD);
+      s += `<line x1="${x - 34}" y1="${y - 5 - 4}" x2="${x + 30}" y2="${y - 5 + 13}" stroke="${GLOW}" stroke-width="1.5" opacity=".7"/>`;
+      const gh = 38 + 5 * L;
+      s += box3(x - 32, y - 8, .11, gh, MARBLE3, 5) + box3(x + 30, y - 10, .11, gh - 4, MARBLE3, 5);
+      s += `<path d="M${x - 33},${y - 13 - gh} Q${x - 2},${y - 40 - gh} ${x + 30},${y - 15 - gh + 4}" fill="none" stroke="${GOLD}" stroke-width="4"/>`;
+      s += `<line x1="${x - 2}" y1="${y - 33 - gh}" x2="${x - 2}" y2="${y - 22}" stroke="${GOLD_DK}" stroke-width="1" opacity=".6"/>`;
+      s += shipArt(x + 2, y - 16, .55 + .1 * L, L >= 5 ? "dread" : L >= 3 ? "cruiser" : "frigate");
+      return s;
+    },
+    // Aquilarium: a round landing court with a gold eagle on a column and hovering drones
     drones(x, y, L) {
-      let s = shadow(x, y, .72) + box(x, y, .7, 8, "#2fb8a8");
-      s += `<ellipse cx="${x}" cy="${y - 8}" rx="18" ry="9" fill="none" stroke="#e8fff9" stroke-width="2.5"/><text x="${x}" y="${y - 4}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="11" fill="#e8fff9">D</text>`;
+      let s = shadow(x, y, .74) + cyl3(x, y, 30, 7, MARBLE3, 0, GOLD);
+      s += `<ellipse cx="${x}" cy="${y - 7}" rx="20" ry="10" fill="none" stroke="${GLOW}" stroke-width="1.2" opacity=".7"/>`;
+      s += column(x, y - 7, 18, 5);
+      s += `<g transform="translate(${x} ${y - 28})"><path d="M0,-2 Q-6,-9 -15,-6 Q-9,-3 -4,1 Z M0,-2 Q6,-9 15,-6 Q9,-3 4,1 Z" fill="url(#gGold)"/><circle cx="0" cy="-3" r="2.4" fill="${GOLD}"/></g>`;
       const n = E.BUILDINGS.drones.builders[Math.max(0, L - 1)] + 1;
       for (let i = 0; i < n; i++) {
-        const dx = x - 22 + i * 22, dy = y - 38 - (i % 2) * 10;
-        s += `<g class="hover" style="animation-delay:${i * .4}s"><ellipse cx="${dx}" cy="${dy}" rx="8" ry="4" fill="#e8edf7"/><ellipse cx="${dx}" cy="${dy - 2}" rx="4" ry="2" fill="#5ee6ff"/>` +
-          `<line x1="${dx - 12}" y1="${dy - 5}" x2="${dx - 4}" y2="${dy - 5}" stroke="#c9d1e3" stroke-width="2"/><line x1="${dx + 4}" y1="${dy - 5}" x2="${dx + 12}" y2="${dy - 5}" stroke="#c9d1e3" stroke-width="2"/></g>`;
+        const dx = x - 26 + i * 26, dy = y - 50 - (i % 2) * 10;
+        s += `<g class="hover" style="animation-delay:${i * .5}s"><path d="M${dx},${dy} Q${dx - 6},${dy - 6} ${dx - 12},${dy - 3} Q${dx - 6},${dy} ${dx},${dy + 2} Q${dx + 6},${dy} ${dx + 12},${dy - 3} Q${dx + 6},${dy - 6} ${dx},${dy} Z" fill="#f4efe5" stroke="${GOLD}" stroke-width="1"/><circle cx="${dx}" cy="${dy}" r="2" fill="${GLOW}"/></g>`;
       }
       return s;
     },
+    // Hortus: cypress garden and fountain under a gold-ribbed glass dome
     garden(x, y, L) {
-      let s = shadow(x, y, .74) + box(x, y, .72, 6, "#a2acc8");
-      s += `<ellipse cx="${x}" cy="${y - 6}" rx="32" ry="16" fill="#6fcf4f"/>`;
-      const trees = [[-12, -4], [10, -8], [0, 4], [-20, 4], [20, 2], [-4, -12], [14, 8]];
-      for (let i = 0; i < Math.min(trees.length, 2 + L * 2); i++) {
-        const [tx, ty] = trees[i];
-        s += `<rect x="${x + tx - 1.5}" y="${y - 6 + ty - 10}" width="3" height="10" fill="#7a5230"/><circle cx="${x + tx}" cy="${y - 6 + ty - 14}" r="${6 + (i % 2) * 2}" fill="${i % 3 ? "#2f9e44" : "#40c057"}"/>`;
+      let s = shadow(x, y, .76) + cyl3(x, y, 32, 5, MARBLE3, 0, GOLD);
+      s += `<ellipse cx="${x}" cy="${y - 5}" rx="27" ry="13" fill="#7cc46a"/>`;
+      const spots = [[-14, -3], [12, -6], [-4, -9], [18, 3], [-20, 4], [6, 6]];
+      for (let i = 0; i < Math.min(spots.length, 2 + L * 2); i++) {
+        const [tx, ty] = spots[i], hh = 18 + (i % 2) * 5;
+        s += `<ellipse cx="${x + tx}" cy="${y - 5 + ty - hh / 2}" rx="4" ry="${hh / 2}" fill="#2f6b4a"/><ellipse cx="${x + tx - 1.2}" cy="${y - 5 + ty - hh / 2 - 2}" rx="1.6" ry="${hh / 2 - 3}" fill="#4f8f5f"/>`;
       }
-      if (L >= 2) s += `<circle cx="${x + 6}" cy="${y - 2}" r="2" fill="#ff6fb1"/><circle cx="${x - 8}" cy="${y}" r="2" fill="#ffd23f"/><circle cx="${x + 16}" cy="${y - 4}" r="2" fill="#ff6fb1"/>`;
-      s += dome(x, y, 34, 6, "#c8f6ff", .28);
+      s += cyl3(x + 2, y + 4, 5, 3, MARBLE3, 4) + `<path d="M${x - 2},${y - 4} Q${x + 2},${y - 14} ${x + 6},${y - 4}" fill="none" stroke="${GLOW}" stroke-width="1.6" opacity=".85"/>`;
+      if (L >= 2) s += `<circle cx="${x + 8}" cy="${y - 1}" r="1.8" fill="#b36bd6"/><circle cx="${x - 10}" cy="${y + 1}" r="1.8" fill="#b36bd6"/><circle cx="${x + 20}" cy="${y - 3}" r="1.6" fill="#f2d27a"/>`;
+      s += `<path d="M${x - 31},${y - 5} A31,34 0 0 1 ${x + 31},${y - 5}" fill="url(#gGlass)" opacity=".35"/>` +
+        `<path d="M${x - 31},${y - 5} A31,34 0 0 1 ${x + 31},${y - 5} M${x},${y - 39} L${x},${y - 5} M${x - 18},${y - 32} Q${x - 22},${y - 15} ${x - 18},${y - 2} M${x + 18},${y - 32} Q${x + 22},${y - 15} ${x + 18},${y - 2}" fill="none" stroke="${GOLD}" stroke-width="1.2" opacity=".85"/>`;
       return s;
     }
   };
 
-  function shipArt(x, y, sc, kind) {
+  // Trireme-style starship pointing right. enemy = red raider colours.
+  function shipArt(x, y, sc, kind, enemy) {
     const k = kind || "frigate";
-    const len = { frigate: 40, cruiser: 54, dread: 70 }[k] * sc, w = { frigate: 12, cruiser: 16, dread: 22 }[k] * sc;
-    let s = `<g><polygon points="${pts([[x - len / 2, y], [x + len / 2, y - w * .2], [x - len / 2 + len * .2, y - w], [x - len / 2, y - w * .6]])}" fill="#eef2fb"/>` +
-      `<polygon points="${pts([[x - len / 2, y], [x + len / 2, y - w * .2], [x - len / 2 + len * .25, y + w * .25]])}" fill="#b9c3da"/>` +
-      `<circle cx="${x + len * .12}" cy="${y - w * .45}" r="${w * .18}" fill="#5ec8ff"/>` +
-      `<ellipse class="glow" cx="${x - len / 2 - 3}" cy="${y - w * .3}" rx="${4 * sc + 2}" ry="${w * .22}" fill="#7fe6ff"/>`;
-    if (k !== "frigate") s += `<rect x="${x - len * .2}" y="${y - w * 1.15}" width="${len * .25}" height="${w * .3}" fill="#ff9a1e"/>`;
-    if (k === "dread") s += `<rect x="${x + len * .05}" y="${y - w * 1.05}" width="${len * .18}" height="${w * .25}" fill="#ff6b5a"/>`;
-    return s + "</g>";
+    const len = { frigate: 46, cruiser: 60, dread: 78 }[k] * sc, h = len * .17;
+    const hull = enemy ? "#5a1d27" : "#f6f1e6", belly = enemy ? "#3a1118" : "#d4c9b4", trim = enemy ? "#b4553a" : GOLD, glow = enemy ? "#ff8a5a" : GLOW, sail = enemy ? "#1d1a24" : PURP;
+    let s = `<g>`;
+    s += `<ellipse class="glow" cx="${x - len * .56}" cy="${y - h * .1}" rx="${len * .1}" ry="${h * .55}" fill="${glow}" opacity=".8"/>`;
+    if (k !== "frigate") {
+      const mx = x - len * .02;
+      s += `<line x1="${mx}" y1="${y - h}" x2="${mx}" y2="${y - h * 4.2}" stroke="${trim}" stroke-width="${1.2 * sc + .4}"/>`;
+      s += `<path d="M${mx - len * .16},${y - h * 3.9} L${mx + len * .16},${y - h * 3.9} L${mx + len * .2},${y - h * 1.5} L${mx - len * .2},${y - h * 1.5} Z" fill="${sail}" stroke="${trim}" stroke-width=".8"/>`;
+      s += `<circle cx="${mx}" cy="${y - h * 2.7}" r="${h * .55}" fill="none" stroke="${trim}" stroke-width="${.9 * sc + .3}"/>`;
+      if (k === "dread") s += `<path d="M${mx - len * .38},${y - h * 3.1} L${mx - len * .22},${y - h * 3.1} L${mx - len * .2},${y - h * 1.5} L${mx - len * .4},${y - h * 1.5} Z" fill="${sail}" stroke="${trim}" stroke-width=".8"/>`;
+    }
+    s += `<path d="M${x - len * .5},${y - h} L${x + len * .32},${y - h} Q${x + len * .5},${y - h * .6} ${x + len * .52},${y + h * .1} L${x + len * .3},${y + h * .65} Q${x - len * .1},${y + h * 1.05} ${x - len * .44},${y + h * .45} Q${x - len * .56},${y - h * .2} ${x - len * .5},${y - h} Z" fill="${hull}"/>`;
+    s += `<path d="M${x - len * .46},${y + h * .1} Q${x - len * .1},${y + h * .5} ${x + len * .45},${y + h * .1} L${x + len * .3},${y + h * .65} Q${x - len * .1},${y + h * 1.05} ${x - len * .44},${y + h * .45} Z" fill="${belly}"/>`;
+    s += `<line x1="${x - len * .46}" y1="${y - h * .5}" x2="${x + len * .38}" y2="${y - h * .5}" stroke="${trim}" stroke-width="${1.6 * sc + .4}"/>`;
+    s += `<polygon points="${pts([[x + len * .44, y - h * .35], [x + len * .64, y + h * .05], [x + len * .44, y + h * .4]])}" fill="${trim}"/>`;
+    s += `<path d="M${x - len * .5},${y - h} Q${x - len * .64},${y - h * 1.9} ${x - len * .46},${y - h * 2.2}" fill="none" stroke="${trim}" stroke-width="${1.6 * sc + .4}" stroke-linecap="round"/>`;
+    for (let i = 0; i < 5; i++) { const ox = x - len * .3 + i * len * .14; s += `<line x1="${ox}" y1="${y + h * .55}" x2="${ox - len * .07}" y2="${y + h * 1.5}" stroke="${glow}" stroke-width="${.9 * sc + .3}" opacity=".85"/>`; }
+    for (let i = 0; i < 3; i++) s += `<circle cx="${x - len * .2 + i * len * .18}" cy="${y - h * .1}" r="${h * .13}" fill="${glow}" opacity=".9"/>`;
+    return s + `</g>`;
   }
 
   function scaffold(x, y, h, job) {
     const frac = 1 - job.left / job.total;
-    let s = `<g stroke="#ff9a1e" stroke-width="2" fill="none" opacity=".9">`;
+    let s = `<g stroke="#d9b25b" stroke-width="1.8" fill="none" opacity=".9">`;
     [-1, 1].forEach((sd) => { s += `<line x1="${x + sd * 34}" y1="${y + 2}" x2="${x + sd * 34}" y2="${y - h - 6}"/>`; });
     s += `<line x1="${x}" y1="${y + 20}" x2="${x}" y2="${y - h + 10}"/>`;
     for (let k = 0; k < 3; k++) {
@@ -191,13 +282,13 @@
     }
     s += `</g>`;
     const py = y - h - 34;
-    s += `<g><rect x="${x - 42}" y="${py - 12}" width="84" height="24" rx="12" fill="#101a3c" stroke="#ffd23f" stroke-width="2"/>` +
-      `<rect x="${x - 38}" y="${py - 8}" width="${76 * frac}" height="16" rx="8" fill="#6fe39a"/>` +
-      `<text x="${x}" y="${py + 5}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="12" fill="#fff" stroke="#101a3c" stroke-width="3" paint-order="stroke">${Math.max(0, Math.ceil(job.left))} cards</text></g>`;
+    s += `<g><rect x="${x - 42}" y="${py - 12}" width="84" height="24" rx="12" fill="#2a2150" stroke="#d9b25b" stroke-width="1.6"/>` +
+      `<rect x="${x - 38}" y="${py - 8}" width="${76 * frac}" height="16" rx="8" fill="#6fe3ff" opacity=".85"/>` +
+      `<text x="${x}" y="${py + 5}" text-anchor="middle" font-family="Cinzel, serif" font-weight="700" font-size="12" fill="#fff" stroke="#2a2150" stroke-width="3" paint-order="stroke">${Math.max(0, Math.ceil(job.left))} cards</text></g>`;
     return s;
   }
 
-  function foundation(x, y) { return shadow(x, y, .8) + box(x, y, .78, 5, "#9aa3b8"); }
+  function foundation(x, y) { return shadow(x, y, .8) + box3(x, y, .78, 5, STONE3, 0, GOLD); }
 
   // ------------------------------------------------------------------ sky & scenery
   function starfield(seed, n, x0, y0, w, h, col) {
@@ -228,19 +319,26 @@
     }
     return "";
   }
+  // Sparse scenery on uncleared land. Only some tiles get anything, to keep it calm.
   function deco(kind, x, y, seed) {
-    const v = seed % 3;
+    if (seed % 3 !== 0) return "";
+    if (seed % 7 === 0) {   // an old marble column, fallen or standing
+      return `<rect x="${x - 3}" y="${y - 16}" width="6" height="15" fill="#efe8da"/><rect x="${x}" y="${y - 16}" width="3" height="15" fill="#d6ccb9"/><rect x="${x - 4.5}" y="${y - 18}" width="9" height="3" fill="${GOLD}" opacity=".85"/>` +
+        `<rect x="${x + 6}" y="${y - 3}" width="12" height="4" rx="2" fill="#e2dacb" transform="rotate(-18 ${x + 6} ${y})"/>`;
+    }
+    const v = seed % 2;
     switch (kind) {
-      case "tree": return `<rect x="${x - 2}" y="${y - 14}" width="4" height="12" fill="#7a5230"/><circle cx="${x}" cy="${y - 20}" r="${9 + v}" fill="#2f9e44"/><circle cx="${x + 9}" cy="${y - 10}" r="6" fill="#40c057"/>`;
-      case "crater": return `<ellipse cx="${x}" cy="${y}" rx="${16 + v * 3}" ry="${8 + v}" fill="#8f939e"/><ellipse cx="${x}" cy="${y + 1}" rx="${12 + v * 3}" ry="${5 + v}" fill="#a2a6b1"/>`;
-      case "rock": return `<polygon points="${pts([[x - 14, y], [x - 6, y - 14 - v * 3], [x + 6, y - 10], [x + 14, y]])}" fill="#8a3b22"/><polygon points="${pts([[x + 6, y - 10], [x + 14, y], [x, y + 3]])}" fill="#6b2a17"/>`;
-      case "crystal": return `<polygon points="${pts([[x - 6, y], [x - 2, y - 24 - v * 4], [x + 3, y]])}" fill="#b98cff"/><polygon points="${pts([[x + 2, y], [x + 8, y - 16], [x + 11, y]])}" fill="#d7b8ff"/>`;
-      case "ice": return `<polygon points="${pts([[x - 10, y], [x - 4, y - 22 - v * 3], [x + 2, y]])}" fill="#ffffff"/><polygon points="${pts([[x], [x + 6, y - 14], [x + 10, y]].map((p) => p.length === 1 ? [x, y] : p))}" fill="#cfe6f7"/>`;
-      case "lake": return `<ellipse cx="${x}" cy="${y}" rx="${22 + v * 3}" ry="${10 + v}" fill="#3a4a6a" opacity=".85"/>`;
-      case "alien": return `<path d="M${x},${y} q-4,-16 2,-28" stroke="#ff7ad9" stroke-width="3" fill="none"/><circle class="glow" cx="${x + 2}" cy="${y - 30}" r="5" fill="#ff9ae6"/><path d="M${x + 8},${y} q6,-12 2,-20" stroke="#ff7ad9" stroke-width="3" fill="none"/><circle class="glow" cx="${x + 10}" cy="${y - 21}" r="4" fill="#ffd0f2"/>`;
-      case "palm": return `<path d="M${x},${y} q4,-18 -2,-30" stroke="#8a6a3a" stroke-width="3" fill="none"/><path d="M${x - 2},${y - 30} q-14,-2 -18,8 M${x - 2},${y - 30} q14,-4 18,6 M${x - 2},${y - 30} q-2,-12 -12,-14" stroke="#2f9e44" stroke-width="4" fill="none"/>`;
-      case "fern": return `<path d="M${x},${y} q-10,-14 -4,-30 M${x},${y} q10,-14 6,-28 M${x},${y} q0,-18 0,-34" stroke="#1f8a52" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-      case "obelisk": return `<polygon points="${pts([[x - 5, y], [x - 3, y - 30], [x, y - 36], [x + 3, y - 30], [x + 5, y]])}" fill="#ffd23f"/><polygon points="${pts([[x, y - 36], [x + 3, y - 30], [x + 5, y], [x, y + 2]])}" fill="#c99a1a"/>`;
+      case "tree": return v ? `<ellipse cx="${x}" cy="${y - 13}" rx="4.5" ry="13" fill="#2f6b4a"/><ellipse cx="${x - 1.3}" cy="${y - 15}" rx="1.8" ry="10" fill="#4f8f5f"/>`
+        : `<rect x="${x - 1.5}" y="${y - 9}" width="3" height="9" fill="#7a6650"/><ellipse cx="${x}" cy="${y - 13}" rx="9" ry="6.5" fill="#8fa77a"/><ellipse cx="${x - 3}" cy="${y - 15}" rx="4" ry="3" fill="#a9bf92"/>`;
+      case "crater": return `<ellipse cx="${x}" cy="${y}" rx="${13 + v * 4}" ry="${6 + v * 2}" fill="#9fa3ad"/><ellipse cx="${x}" cy="${y + 1}" rx="${10 + v * 4}" ry="${4 + v * 2}" fill="#b4b8c1"/>`;
+      case "rock": return `<polygon points="${pts([[x - 11, y], [x - 4, y - 11 - v * 3], [x + 5, y - 8], [x + 11, y]])}" fill="${shade("#8a3b22", .1)}"/><polygon points="${pts([[x + 5, y - 8], [x + 11, y], [x, y + 2]])}" fill="#6b2a17"/>`;
+      case "crystal": return `<polygon points="${pts([[x - 5, y], [x - 1, y - 20 - v * 4], [x + 3, y]])}" fill="#c7a8ff"/><polygon points="${pts([[x + 2, y], [x + 7, y - 12], [x + 10, y]])}" fill="#e3d2ff"/>`;
+      case "ice": return `<polygon points="${pts([[x - 8, y], [x - 3, y - 18 - v * 3], [x + 2, y]])}" fill="#ffffff"/><polygon points="${pts([[x + 1, y], [x + 6, y - 11], [x + 9, y]])}" fill="#d6ebfa"/>`;
+      case "lake": return `<ellipse cx="${x}" cy="${y}" rx="${18 + v * 3}" ry="${8 + v}" fill="#3f4f70" opacity=".8"/>`;
+      case "alien": return `<path d="M${x},${y} q-4,-14 2,-24" stroke="#e58ad9" stroke-width="2.5" fill="none"/><circle class="glow" cx="${x + 2}" cy="${y - 26}" r="4" fill="#ffc2f1"/>`;
+      case "palm": return `<path d="M${x},${y} q3,-15 -2,-26" stroke="#8a6a3a" stroke-width="2.5" fill="none"/><path d="M${x - 2},${y - 26} q-12,-2 -15,7 M${x - 2},${y - 26} q12,-4 15,5" stroke="#3d8b57" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+      case "fern": return `<path d="M${x},${y} q-8,-12 -3,-26 M${x},${y} q8,-12 5,-24" stroke="#2c8c5e" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      case "obelisk": return `<polygon points="${pts([[x - 4, y], [x - 2.5, y - 26], [x, y - 31], [x + 2.5, y - 26], [x + 4, y]])}" fill="url(#gGold)"/>`;
     }
     return "";
   }
@@ -251,25 +349,34 @@
   function colonySVG() {
     const col = S.colonies[ui.ci], pl = E.planet(col.planet), th = THEMES[pl.theme];
     const open = E.openTiles(col), openSet = new Set(open.map(([q, r]) => q + "," + r));
-    let s = `<svg viewBox="-400 -300 900 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Your colony on ${esc(pl.name)}">`;
-    s += `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${th.sky[0]}"/><stop offset="1" stop-color="${th.sky[1]}"/></linearGradient></defs>`;
+    let s = `<svg viewBox="-400 -292 900 572" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Your colony on ${esc(pl.name)}">`;
+    s += `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${th.sky[0]}"/><stop offset="1" stop-color="${th.sky[1]}"/></linearGradient></defs>` + ART_DEFS;
     s += `<rect x="-800" y="-700" width="2000" height="1600" fill="url(#sky)"/>`;
     if (th.space) s += starfield(11, 150, -600, -500, 1400, 700);
     else s += `<ellipse cx="-260" cy="-230" rx="70" ry="16" fill="#fff" opacity=".35"/><ellipse cx="200" cy="-260" rx="90" ry="18" fill="#fff" opacity=".3"/>`;
     s += skyObject(th.obj);
 
-    // floating island
+    // floating island: a marble-rimmed plateau over a tapered rock keel with a levitation core
     const N = E.GRID - 1;
-    const top = [P(0, 0)[0], P(0, 0)[1] - TH / 2], right = [P(N, 0)[0] + TW / 2, P(N, 0)[1]], bottom = [P(N, N)[0], P(N, N)[1] + TH / 2], left = [P(0, N)[0] - TW / 2, P(0, N)[1]];
-    s += `<ellipse cx="0" cy="${bottom[1] + D + 30}" rx="230" ry="40" fill="#000" opacity=".12"/>`;
+    const right = [P(N, 0)[0] + TW / 2, P(N, 0)[1]], bottom = [P(N, N)[0], P(N, N)[1] + TH / 2], left = [P(0, N)[0] - TW / 2, P(0, N)[1]];
+    const RIM = 9;
+    
+    // keel
+    const tip = [bottom[0] + 4, bottom[1] + D + 62];
+    s += `<polygon points="${pts([[left[0], left[1] + D], [bottom[0], bottom[1] + D], tip])}" fill="${shade(th.side, -.18)}"/>`;
+    s += `<polygon points="${pts([[bottom[0], bottom[1] + D], [right[0], right[1] + D], tip])}" fill="${shade(th.side, -.42)}"/>`;
+    s += `<polyline points="${pts([[left[0] * .5, left[1] + D + 30], [bottom[0], bottom[1] + D + 42], [right[0] * .5, right[1] + D + 30]])}" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="2"/>`;
+    s += `<g class="glow"><circle cx="${tip[0]}" cy="${tip[1] + 6}" r="26" fill="url(#gGlow)"/></g>` +
+      `<ellipse cx="${tip[0]}" cy="${tip[1] + 6}" rx="18" ry="5.5" fill="none" stroke="${GOLD}" stroke-width="1.8"/><circle cx="${tip[0]}" cy="${tip[1] + 6}" r="4" fill="#e9fdff"/>`;
+    // cliff faces
     s += `<polygon points="${pts([left, bottom, [bottom[0], bottom[1] + D], [left[0], left[1] + D]])}" fill="${th.side}"/>`;
     s += `<polygon points="${pts([bottom, right, [right[0], right[1] + D], [bottom[0], bottom[1] + D]])}" fill="${shade(th.side, -.25)}"/>`;
-    s += `<polyline points="${pts([[left[0], left[1] + D * .45], [bottom[0], bottom[1] + D * .45], [right[0], right[1] + D * .45]])}" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="3"/>`;
-    // rocky underside hanging from the two visible side faces
-    const rock = (x0, y0, w, h, c) => `<polygon points="${pts([[x0 - w, y0 - 2], [x0 - w * .25, y0 + h], [x0 + w * .3, y0 + h * .65], [x0 + w, y0 - 2]])}" fill="${c}"/>`;
-    const along = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + D];
-    [[.2, 26, 34], [.55, 34, 58], [.88, 30, 70]].forEach(([f, w, h]) => { const [x0, y0] = along(left, bottom, f); s += rock(x0, y0, w, h, shade(th.side, -.12)); });
-    [[.12, 30, 74], [.45, 34, 52], [.8, 24, 30]].forEach(([f, w, h]) => { const [x0, y0] = along(bottom, right, f); s += rock(x0, y0, w, h, shade(th.side, -.4)); });
+    s += `<polyline points="${pts([[left[0], left[1] + D * .62], [bottom[0], bottom[1] + D * .62], [right[0], right[1] + D * .62]])}" fill="none" stroke="#000" stroke-opacity=".1" stroke-width="2"/>`;
+    // marble rim with a gold band
+    s += `<polygon points="${pts([left, bottom, [bottom[0], bottom[1] + RIM], [left[0], left[1] + RIM]])}" fill="#e6dfd1"/>`;
+    s += `<polygon points="${pts([bottom, right, [right[0], right[1] + RIM], [bottom[0], bottom[1] + RIM]])}" fill="#c6bba7"/>`;
+    s += `<polyline points="${pts([[left[0], left[1] + RIM], [bottom[0], bottom[1] + RIM], [right[0], right[1] + RIM]])}" fill="none" stroke="${GOLD}" stroke-width="2"/>`;
+    s += `<polyline points="${pts([[left[0], left[1] + RIM + 4], [bottom[0], bottom[1] + RIM + 4], [right[0], right[1] + RIM + 4]])}" fill="none" stroke="${GLOW}" stroke-width="1" opacity=".55"/>`;
 
     // tiles
     const order = [];
@@ -277,15 +384,15 @@
     order.sort((a, b) => a[0] + a[1] - (b[0] + b[1]));
     order.forEach(([q, r]) => {
       const [x, y] = P(q, r), isOpen = openSet.has(q + "," + r) || (q === N / 2 && r === N / 2);
-      const c = th.top[(q + r) % 2];
+      const c = th.top[(q + r) % 2], pave = mix(["#f3ede2", "#e9e1d2"][(q + r) % 2], th.top[0], .1);
       const dia = pts([[x, y - TH / 2], [x + TW / 2, y], [x, y + TH / 2], [x - TW / 2, y]]);
       const free = isOpen && E.tileFree(col, q, r);
       const sel = ui.tile && ui.tile[0] === q && ui.tile[1] === r;
       s += `<g class="tile" data-tile="${q},${r}" data-open="${isOpen ? 1 : 0}">` +
-        `<polygon points="${dia}" fill="${isOpen ? c : shade(c, -.22)}" stroke="${shade(c, -.15)}" stroke-width="1"/>` +
+        `<polygon points="${dia}" fill="${isOpen ? pave : c}" stroke="${isOpen ? "#d3c8b3" : shade(c, -.1)}" stroke-width="1"/>` +
         `<polygon class="hl" points="${dia}" fill="#fff" opacity="0" style="${sel ? "opacity:.35" : ""}" fill-opacity=".35" stroke="#fff" stroke-width="2"/>`;
       if (!isOpen) s += deco(th.deco, x, y + 4, q * 7 + r * 3);
-      else if (free) s += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="16" font-weight="700" fill="#fff" opacity="${sel ? .95 : .35}">+</text>`;
+      else if (free) s += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Cinzel, serif" font-size="16" font-weight="700" fill="#b4995a" opacity="${sel ? .95 : .5}">+</text>`;
       s += `</g>`;
     });
 
@@ -300,31 +407,31 @@
       if (b.damaged) {
         const hh = ART_H[b.type](L) * .7;
         s += `<g opacity=".85"><circle class="hover" cx="${x - 8}" cy="${y - hh}" r="12" fill="#6b6f7a"/><circle class="hover" style="animation-delay:.5s" cx="${x + 8}" cy="${y - hh - 14}" r="9" fill="#878b96"/><circle class="hover" style="animation-delay:1s" cx="${x}" cy="${y - hh - 28}" r="7" fill="#a0a4ae"/></g>` +
-          `<g><rect x="${x - 46}" y="${y - hh - 58}" width="92" height="24" rx="12" fill="#3a0e12" stroke="#ff6b5a" stroke-width="2"/><text x="${x}" y="${y - hh - 41}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="12" fill="#fff">\u{1F527} ${Math.ceil(b.damaged.left)} cards</text></g>`;
+          `<g><rect x="${x - 46}" y="${y - hh - 58}" width="92" height="24" rx="12" fill="#3a0e12" stroke="#ff6b5a" stroke-width="2"/><text x="${x}" y="${y - hh - 41}" text-anchor="middle" font-family="Cinzel, serif" font-weight="700" font-size="12" fill="#fff">\u{1F527} ${Math.ceil(b.damaged.left)} cards</text></g>`;
       }
       const cid = E.crewAt(S, ui.ci, i);
-      if (cid) s += `<g class="bob" style="animation-duration:2.4s">${chibi(x + 30, y + 16, crewLook(E.crewDef(cid)), .9)}</g>`;
+      if (cid) s += `<g class="bob" pointer-events="none" style="animation-duration:2.4s">${chibi(x + 30, y + 16, crewLook(E.crewDef(cid)), .9)}</g>`;
       if (ui.sel === i) s += `<g class="arrow"><polygon points="${pts([[x - 10, y - ART_H[b.type](L) - 34], [x + 10, y - ART_H[b.type](L) - 34], [x, y - ART_H[b.type](L) - 20]])}" fill="#ffd23f" stroke="#7a4a00" stroke-width="2"/></g>`;
       s += `</g>`;
     });
 
     // you, walking your rounds
     if (S.commander) {
-      s += `<g>${chibi(0, 0, cmdLook(), 1.15)}<polygon points="-5,-54 5,-54 0,-47" fill="#ffd23f"/><animateMotion dur="22s" repeatCount="indefinite" path="M0,52 L84,8 L0,-38 L-84,8 Z"/></g>`;
+      s += `<g pointer-events="none">${chibi(0, 0, cmdLook(), 1.15)}<polygon points="-5,-54 5,-54 0,-47" fill="#ffd23f"/><animateMotion dur="22s" repeatCount="indefinite" path="M0,52 L84,8 L0,-38 L-84,8 Z"/></g>`;
     }
     // raiders and your shield
     if (S.raid) {
       const frac = Math.min(1, S.raid.charge / S.raid.need);
-      s += `<path d="M-300,40 A300,250 0 0 1 300,40 A300,90 0 0 1 -300,40 Z" fill="#7fe6ff" opacity="${(.05 + .18 * frac).toFixed(2)}" stroke="#bff6ff" stroke-width="${1 + 3 * frac}" stroke-opacity="${(.25 + .7 * frac).toFixed(2)}"/>`;
-      for (let i = 0; i < 3; i++) s += `<g class="hover" style="animation-delay:${i * .6}s"><g transform="translate(${-175 + i * 50} ${-230 + (i % 2) * 28}) scale(-1 1)">${shipArt(0, 0, .9, "cruiser").replace(/#eef2fb/g, "#ff6b5a").replace(/#b9c3da/g, "#a8323a").replace(/#7fe6ff/g, "#ffb36b")}</g></g>`;
+      s += `<path pointer-events="none" d="M-300,40 A300,250 0 0 1 300,40 A300,90 0 0 1 -300,40 Z" fill="#7fe6ff" opacity="${(.04 + .12 * frac).toFixed(2)}" stroke="#bff6ff" stroke-width="${1 + 2 * frac}" stroke-opacity="${(.2 + .6 * frac).toFixed(2)}"/>`;
+      for (let i = 0; i < 3; i++) s += `<g class="hover" pointer-events="none" style="animation-delay:${i * .6}s"><g transform="translate(${-300 + i * 44} ${10 + (i % 2) * 30}) scale(-1 1)">${shipArt(0, 0, .9, "cruiser", true)}</g></g>`;
     }
     // your fleet circling the island
-    const shown = Math.min(8, S.fleet.frigate + S.fleet.cruiser + S.fleet.dread);
+    const shown = Math.min(3, S.fleet.frigate + S.fleet.cruiser + S.fleet.dread);
     if (shown) {
-      s += `<g transform="translate(0 -20) scale(1 .42)">`;
+      s += `<g transform="translate(0 -20) scale(1 .42)" pointer-events="none" opacity=".9">`;
       for (let i = 0; i < shown; i++) {
         const kind = i < S.fleet.dread ? "dread" : i < S.fleet.dread + S.fleet.cruiser ? "cruiser" : "frigate";
-        s += `<g class="orbiter" style="animation-duration:${18 + i * 2}s;animation-delay:-${i * 3.1}s"><g transform="translate(${300 + (i % 3) * 18} 0) scale(1 2.4)">${shipArt(0, 0, .5, kind)}</g></g>`;
+        s += `<g class="orbiter" style="animation-duration:${18 + i * 2}s;animation-delay:-${i * 3.1}s"><g transform="translate(${290 + (i % 3) * 16} 0) scale(1 2.4)">${shipArt(0, 0, .38, kind)}</g></g>`;
       }
       s += `</g>`;
     }
@@ -341,28 +448,30 @@
     const next = E.nextTarget(S);
     let s = `<svg viewBox="-450 -300 1320 600" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Galaxy map">`;
     s += `<defs><radialGradient id="neb" cx=".5" cy=".5"><stop offset="0" stop-color="#5a2fd0" stop-opacity=".55"/><stop offset="1" stop-color="#0a1028" stop-opacity="0"/></radialGradient></defs>`;
-    s += `<rect x="-900" y="-700" width="2200" height="1600" fill="#070b22"/>` + starfield(7, 320, -700, -500, 1600, 1000);
+    s += `<rect x="-900" y="-700" width="2200" height="1600" fill="#0e0a20"/>` + starfield(7, 260, -700, -500, 1600, 1000);
+    [160, 320, 480, 640, 800].forEach((r) => { s += `<circle cx="-380" cy="40" r="${r}" fill="none" stroke="#d9b25b" stroke-opacity=".1" stroke-width="1"/>`; });
+    for (let a = 0; a < 12; a++) { const ang = a * Math.PI / 6; s += `<line x1="-380" y1="40" x2="${-380 + 900 * Math.cos(ang)}" y2="${40 + 900 * Math.sin(ang)}" stroke="#d9b25b" stroke-opacity=".05"/>`; }
     s += `<ellipse cx="300" cy="0" rx="460" ry="190" fill="url(#neb)"/><ellipse cx="-280" cy="20" rx="170" ry="120" fill="url(#neb)" opacity=".6"/>`;
     let r2 = 5;
     for (let i = 0; i < 260; i++) { r2 = (r2 * 16807) % 2147483647; const t = i / 260, a = (i % 2) * Math.PI + t * 6; s += `<circle cx="${470 + (14 + t * 200) * Math.cos(a)}" cy="${20 + (14 + t * 200) * Math.sin(a) * .4}" r="${(1.8 - t * 1.2).toFixed(2)}" fill="#ffe6b0" opacity="${(.9 - t * .6).toFixed(2)}"/>`; }
-    s += `<circle cx="-380" cy="40" r="26" fill="#ffd23f" opacity=".3"/><circle cx="-380" cy="40" r="14" fill="#fff3a8"/><text x="-380" y="80" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="13" fill="#ffe7a0">Sol</text>`;
+    s += `<circle cx="-380" cy="40" r="26" fill="#ffd23f" opacity=".3"/><circle cx="-380" cy="40" r="14" fill="#fff3a8"/><text x="-380" y="80" text-anchor="middle" font-family="Cinzel, serif" font-size="13" fill="#ffe7a0">Sol</text>`;
     // path
     for (let i = 1; i < E.PLANETS.length; i++) {
       const a = GPOS[E.PLANETS[i - 1].id], b = GPOS[E.PLANETS[i].id], owned = S.captured.includes(E.PLANETS[i].id);
       const isNext = next && next.id === E.PLANETS[i].id;
-      s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${owned ? "#ffd23f" : isNext ? "#ffffff" : "#3a4680"}" stroke-width="${owned ? 3 : 2}" stroke-dasharray="${owned ? "0" : "6 6"}" opacity="${owned || isNext ? .9 : .6}"/>`;
+      s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${owned ? "#d9b25b" : isNext ? "#f3ede2" : "#3b3466"}" stroke-width="${owned ? 3 : 2}" stroke-dasharray="${owned ? "0" : "6 6"}" opacity="${owned || isNext ? .9 : .6}"/>`;
     }
     E.PLANETS.forEach((p) => {
       const [x, y] = GPOS[p.id], th = THEMES[p.theme], owned = S.captured.includes(p.id), isNext = next && next.id === p.id;
       const r = p.id === "core" ? 26 : p.id === "earth" ? 15 : 12;
       s += `<g class="gnode" data-planet="${p.id}" style="cursor:${owned || isNext ? "pointer" : "default"}">`;
       if (isNext) s += `<circle class="pulse" cx="${x}" cy="${y}" r="${r + 6}" fill="none" stroke="#fff" stroke-width="2"/>`;
-      if (owned) s += `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#ffd23f" stroke-width="3"/>`;
+      if (owned) s += `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#d9b25b" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="${r + 9}" fill="none" stroke="#d9b25b" stroke-opacity=".35" stroke-width="1"/>`;
       s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${owned || isNext ? th.top[0] : shade(th.top[0], -.55)}"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .35}" fill="#fff" opacity="${owned || isNext ? .35 : .08}"/>`;
-      if (owned) s += `<line x1="${x}" y1="${y - r}" x2="${x}" y2="${y - r - 18}" stroke="#ddd" stroke-width="2"/><polygon points="${pts([[x, y - r - 18], [x + 14, y - r - 13], [x, y - r - 8]])}" fill="#ffd23f"/>`;
-      if (isNext) s += `<g transform="translate(${x} ${y - r - 22})"><rect x="-38" y="-13" width="76" height="22" rx="11" fill="#e04444" stroke="#fff" stroke-width="2"/><text y="3" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="12" fill="#fff">\u{1F6E1} ${fmt(p.def)}</text></g>`;
-      if (!owned && !isNext) s += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#8b96c8">?</text>`;
-      s += `<text x="${x}" y="${y + r + 16}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="12" font-weight="600" fill="${owned ? "#ffe7a0" : "#fff"}">${owned || isNext ? esc(p.name) : ""}</text></g>`;
+      if (owned) s += `<line x1="${x}" y1="${y - r}" x2="${x}" y2="${y - r - 18}" stroke="#ddd" stroke-width="2"/><polygon points="${pts([[x, y - r - 18], [x + 13, y - r - 18], [x + 13, y - r - 7], [x + 6.5, y - r - 10], [x, y - r - 7]])}" fill="#5b2b84" stroke="#d9b25b" stroke-width="1"/>`;
+      if (isNext) s += `<g transform="translate(${x} ${y - r - 22})"><rect x="-40" y="-13" width="80" height="22" rx="4" fill="#8e2a3a" stroke="#d9b25b" stroke-width="1.5"/><text y="3" text-anchor="middle" font-family="Cinzel, serif" font-weight="700" font-size="12" fill="#fff">\u{1F6E1} ${fmt(p.def)}</text></g>`;
+      if (!owned && !isNext) s += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Cinzel, serif" font-size="12" font-weight="700" fill="#8b96c8">?</text>`;
+      s += `<text x="${x}" y="${y + r + 16}" text-anchor="middle" font-family="Cinzel, serif" font-size="12" font-weight="600" fill="${owned ? "#f6dc8c" : "#f3ede2"}">${owned || isNext ? esc(p.name) : ""}</text></g>`;
     });
     s += `<g id="fx"></g></svg>`;
     return s;
@@ -370,7 +479,7 @@
 
   // ------------------------------------------------------------------ icons
   const ICON = {
-    coin: `<svg viewBox="0 0 34 34"><circle cx="17" cy="18" r="13" fill="#e09a12"/><circle cx="17" cy="16" r="13" fill="#ffd23f"/><circle cx="17" cy="16" r="9" fill="none" stroke="#e09a12" stroke-width="2"/><text x="17" y="21" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="13" fill="#b36b00">C</text></svg>`,
+    coin: `<svg viewBox="0 0 34 34"><defs><radialGradient id="aur" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff2bf"/><stop offset=".5" stop-color="#e2bd64"/><stop offset="1" stop-color="#9c7a2e"/></radialGradient></defs><circle cx="17" cy="18" r="13.5" fill="#7a5c1e"/><circle cx="17" cy="16.5" r="13.5" fill="url(#aur)"/><circle cx="17" cy="16.5" r="10" fill="none" stroke="#9c7a2e" stroke-width="1"/><path d="M10.5,20 Q9,14 12,10 M23.5,20 Q25,14 22,10" stroke="#9c7a2e" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-dasharray="2 1.6"/><text x="17" y="20.5" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="11" fill="#7a5c1e">A</text></svg>`,
     fleet: `<svg viewBox="0 0 34 34"><polygon points="4,22 30,15 10,8 6,13" fill="#eef2fb"/><polygon points="4,22 30,15 12,26" fill="#b9c3da"/><circle cx="17" cy="15" r="2.6" fill="#5ec8ff"/><ellipse cx="3" cy="17" rx="3" ry="2.4" fill="#7fe6ff"/></svg>`,
     drone: `<svg viewBox="0 0 34 34"><ellipse cx="17" cy="20" rx="10" ry="5" fill="#e8edf7"/><ellipse cx="17" cy="18" rx="5" ry="2.5" fill="#5ee6ff"/><line x1="3" y1="13" x2="13" y2="13" stroke="#c9d1e3" stroke-width="3"/><line x1="21" y1="13" x2="31" y2="13" stroke="#c9d1e3" stroke-width="3"/></svg>`,
     card: `<svg viewBox="0 0 34 34"><rect x="7" y="6" width="18" height="24" rx="3" fill="#6fa8ff" transform="rotate(-10 16 18)"/><rect x="10" y="5" width="18" height="24" rx="3" fill="#fff"/><path d="M14 13 h10 M14 17 h10 M14 21 h6" stroke="#6fa8ff" stroke-width="2"/></svg>`,
@@ -384,50 +493,73 @@
   }
   function buildingThumb(type, L, h) {
     const hh = h || 120;
-    return `<svg viewBox="-56 -${hh} 112 ${hh + 30}"><ellipse cx="0" cy="8" rx="50" ry="18" fill="#000" opacity=".15"/>${ART[type](0, 0, L)}</svg>`;
+    return `<svg viewBox="-56 -${hh} 112 ${hh + 30}">${ART_DEFS}<ellipse cx="0" cy="8" rx="50" ry="18" fill="#000" opacity=".15"/>${ART[type](0, 0, L)}</svg>`;
   }
 
 
   // ------------------------------------------------------------------ people
   const SKINS = ["#f5d0b5", "#e0ac8a", "#c68a62", "#8d5a3b", "#5c3a24"];
   const HAIRS = ["#2b1d14", "#6b4226", "#c9a15a", "#d9d9d9", "#a33b2a", "#1f2a44"];
-  const SUITS = ["#4dabf7", "#e03131", "#ffb21e", "#9b5de5"];
+  const SUITS = ["#f3ede2", "#5b2b84", "#2f4fb0", "#1f6b5a"];
   function hashStr(str) { let h = 7; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) % 100003; return h; }
   function crewLook(c) {
     const h = hashStr(c.id);
-    return { skin: h % SKINS.length, hair: (h >> 3) % HAIRS.length, style: c.role === "pilot" ? 3 : (h >> 5) % 3, suit: E.ROLES[c.role].color };
+    return { skin: h % SKINS.length, hair: (h >> 3) % HAIRS.length, style: c.role === "pilot" ? 3 : (h >> 5) % 3, suit: E.ROLES[c.role].color, rarity: c.rarity };
   }
-  const cmdLook = () => S.commander || { suit: ui.make.suit, skin: ui.make.skin, style: ui.make.style, hair: ui.make.hair };
+  const cmdLook = () => Object.assign({ cape: true }, S.commander || { suit: ui.make.suit, skin: ui.make.skin, style: ui.make.style, hair: ui.make.hair });
 
   function hairSVG(style, col, cx, cy, r) {
     switch (style) {
       case 0: return `<path d="M${cx - r},${cy} A${r},${r} 0 0 1 ${cx + r},${cy} Q${cx + r * .3},${cy - r * .55} ${cx - r},${cy} Z" fill="${col}"/>`;
       case 1: return `<path d="M${cx - r - 1},${cy + r * .9} L${cx - r - 1},${cy} A${r + 1},${r + 1} 0 0 1 ${cx + r + 1},${cy} L${cx + r + 1},${cy + r * .9} L${cx + r * .6},${cy + r * .9} L${cx + r * .6},${cy - r * .1} Q${cx},${cy - r * .5} ${cx - r * .6},${cy - r * .1} L${cx - r * .6},${cy + r * .9} Z" fill="${col}"/>`;
       case 2: return `<path d="M${cx - r},${cy} A${r},${r} 0 0 1 ${cx + r},${cy} Q${cx},${cy - r * .4} ${cx - r},${cy} Z" fill="${col}"/><circle cx="${cx}" cy="${cy - r * 1.05}" r="${r * .42}" fill="${col}"/>`;
-      default: return `<circle cx="${cx}" cy="${cy + 4}" r="${r + 3}" fill="none" stroke="#dfe8f7" stroke-width="3"/><path d="M${cx - r - 3},${cy + 4} A${r + 3},${r + 3} 0 0 1 ${cx + r + 3},${cy + 4}" fill="none" stroke="#ffffff" stroke-width="2" opacity=".7"/>`;
+      default: // a gold galea helmet with a crimson crest
+        return `<path d="M${cx - r - 1.5},${cy + r * .45} L${cx - r - 1.5},${cy} A${r + 1.5},${r + 1.5} 0 0 1 ${cx + r + 1.5},${cy} L${cx + r + 1.5},${cy + r * .45} L${cx + r * .7},${cy + r * .45} L${cx + r * .7},${cy + r * .1} L${cx - r * .7},${cy + r * .1} L${cx - r * .7},${cy + r * .45} Z" fill="url(#gGold)"/>` +
+          `<path d="M${cx - r * .9},${cy - r * .75} Q${cx},${cy - r * 2.1} ${cx + r * .9},${cy - r * .75} L${cx + r * .7},${cy - r * .55} Q${cx},${cy - r * 1.55} ${cx - r * .7},${cy - r * .55} Z" fill="${CRIM}"/>` +
+          `<line x1="${cx - r - 1.5}" y1="${cy}" x2="${cx + r + 1.5}" y2="${cy}" stroke="#fff5d0" stroke-width=".8" opacity=".7"/>`;
     }
+  }
+  function laurelRing(cx, cy, r, col) {
+    let o = "";
+    [-1, 1].forEach((sd) => {
+      for (let i = 0; i < 7; i++) {
+        const phi = 28 + i * 19, rad = phi * Math.PI / 180;
+        const lx = cx + sd * r * Math.sin(rad), ly = cy + r * Math.cos(rad);
+        o += `<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="1.7" ry="3.8" fill="${col}" stroke="#9c7a2e" stroke-width=".4" transform="rotate(${(sd * (phi - 90) + sd * 25).toFixed(0)} ${lx.toFixed(1)} ${ly.toFixed(1)})"/>`;
+      }
+    });
+    return o;
   }
   function portrait(look, ring, size, dim) {
     const skin = SKINS[look.skin], hair = HAIRS[look.hair];
+    const fancy = look.rarity === "epic" || look.rarity === "legendary" || look.cape;
     const body = dim
-      ? `<g fill="#0f1733"><circle cx="32" cy="28" r="12"/><path d="M12,60 Q14,42 32,42 Q50,42 52,60 Z"/></g><text x="32" y="33" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="14" fill="#4a5a9a">?</text>`
-      : `<path d="M12,62 Q13,44 32,44 Q51,44 52,62 Z" fill="${look.suit}"/><path d="M26,44 L32,52 L38,44 Z" fill="#fff" opacity=".85"/>
-        <rect x="28" y="36" width="8" height="9" fill="${skin}"/>
-        <circle cx="32" cy="28" r="12" fill="${skin}"/>
-        <circle cx="27.5" cy="29" r="1.8" fill="#1b1b2b"/><circle cx="36.5" cy="29" r="1.8" fill="#1b1b2b"/>
-        <path d="M28.5,33.5 Q32,36.5 35.5,33.5" stroke="#1b1b2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-        <circle cx="25" cy="32.5" r="2" fill="#ff8a8a" opacity=".35"/><circle cx="39" cy="32.5" r="2" fill="#ff8a8a" opacity=".35"/>
-        ${hairSVG(look.style, hair, 32, 24, 12)}`;
-    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="${ring}"/><circle cx="32" cy="32" r="27" fill="${dim ? "#1a2450" : "#253a7a"}"/>${body}</svg>`;
+      ? `<g fill="#120d22"><circle cx="32" cy="28" r="12"/><path d="M12,60 Q14,42 32,42 Q50,42 52,60 Z"/></g><text x="32" y="33" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="13" fill="#4f4670">?</text>`
+      : `${look.cape ? `<path d="M9,64 Q10,44 22,42 L42,42 Q54,44 55,64 Z" fill="${CRIM}"/>` : ""}
+        <path d="M14,64 Q15,45 32,45 Q49,45 50,64 Z" fill="${look.suit}"/>
+        ${look.cape ? `<path d="M22,48 Q32,44 42,48 L40,60 Q32,63 24,60 Z" fill="url(#gGold)"/><path d="M27,52 Q32,50 37,52" stroke="#9c7a2e" stroke-width="1" fill="none"/>` : `<path d="M24,45 Q32,51 40,45" stroke="${GOLD}" stroke-width="2.4" fill="none"/>`}
+        <rect x="28.5" y="36" width="7" height="9" fill="${skin}"/>
+        <circle cx="32" cy="28" r="11.5" fill="${skin}"/>
+        <circle cx="27.8" cy="29" r="1.6" fill="#221a2e"/><circle cx="36.2" cy="29" r="1.6" fill="#221a2e"/>
+        <path d="M29,33.5 Q32,35.8 35,33.5" stroke="#221a2e" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        ${hairSVG(look.style, hair, 32, 24, 11.5)}`;
+    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${ART_DEFS}
+      <circle cx="32" cy="32" r="31" fill="${ring}"/><circle cx="32" cy="32" r="28" fill="${dim ? "#1d1636" : "#2b2150"}"/>
+      <circle cx="32" cy="32" r="28" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="2"/>
+      <clipPath id="pclip"><circle cx="32" cy="32" r="28"/></clipPath><g clip-path="url(#pclip)">${body}</g>
+      ${!dim && fancy ? laurelRing(32, 32, 29, "#f6dc8c") : ""}</svg>`;
   }
   // a little person standing on the island
   function chibi(x, y, look, sc) {
     sc = sc || 1;
     const skin = SKINS[look.skin], hair = HAIRS[look.hair];
-    return `<g transform="translate(${x} ${y}) scale(${sc})"><ellipse cx="0" cy="1" rx="9" ry="3.5" fill="#000" opacity=".22"/>
-      <rect x="-5" y="-11" width="4" height="11" rx="2" fill="#2a3350"/><rect x="1" y="-11" width="4" height="11" rx="2" fill="#2a3350"/>
-      <rect x="-7" y="-24" width="14" height="15" rx="5" fill="${look.suit}"/><rect x="-10" y="-22" width="4" height="10" rx="2" fill="${look.suit}"/><rect x="6" y="-22" width="4" height="10" rx="2" fill="${look.suit}"/>
-      <circle cx="0" cy="-31" r="7.5" fill="${skin}"/><circle cx="-2.5" cy="-31" r="1" fill="#1b1b2b"/><circle cx="2.5" cy="-31" r="1" fill="#1b1b2b"/>
+    return `<g transform="translate(${x} ${y}) scale(${sc})"><ellipse cx="0" cy="1" rx="9" ry="3.5" fill="#1a1030" opacity=".2"/>
+      ${look.cape ? `<path d="M-7,-23 Q-11,-8 -9,-1 L9,-1 Q11,-8 7,-23 Z" fill="${CRIM}"/>` : ""}
+      <rect x="-4.5" y="-11" width="3.6" height="11" rx="1.8" fill="#2b2440"/><rect x="0.9" y="-11" width="3.6" height="11" rx="1.8" fill="#2b2440"/>
+      <rect x="-6.5" y="-24" width="13" height="15" rx="4.5" fill="${look.suit}"/>
+      ${look.cape ? `<path d="M-5,-22 Q0,-24 5,-22 L4.5,-14 Q0,-12.5 -4.5,-14 Z" fill="url(#gGold)"/>` : `<path d="M-4.5,-23 Q0,-20 4.5,-23" stroke="${GOLD}" stroke-width="1.6" fill="none"/>`}
+      <rect x="-9.5" y="-22" width="3.6" height="10" rx="1.8" fill="${look.suit}"/><rect x="5.9" y="-22" width="3.6" height="10" rx="1.8" fill="${look.suit}"/>
+      <circle cx="0" cy="-31" r="7.5" fill="${skin}"/><circle cx="-2.5" cy="-31" r="1" fill="#221a2e"/><circle cx="2.5" cy="-31" r="1" fill="#221a2e"/>
       ${hairSVG(look.style, hair, 0, -33, 7.5)}</g>`;
   }
   function stars(n) { return n ? `<span style="color:#ffd23f;letter-spacing:-1px">${"★".repeat(n)}</span>` : ""; }
@@ -465,12 +597,15 @@
     save();
     const c = res.crew, R = E.RARITY[c.rarity], k = S.crew[c.id];
     $("#overlay").innerHTML = `<div class="overlay"><div class="modal pod">
-      <div class="podstage"><svg class="podsvg shake" viewBox="0 0 120 140" width="150" height="175" aria-hidden="true">
-        <ellipse cx="60" cy="128" rx="40" ry="8" fill="#000" opacity=".25"/>
-        <path d="M20,70 Q20,18 60,14 Q100,18 100,70 L100,96 Q100,120 60,122 Q20,120 20,96 Z" fill="#e8edf7"/>
-        <path d="M20,70 L100,70" stroke="#9aa6c4" stroke-width="4"/>
-        <path d="M36,40 Q60,24 84,40 L84,58 L36,58 Z" fill="${R.color}" opacity=".9"/>
-        <circle cx="60" cy="94" r="9" fill="${R.color}"/><circle class="blink" cx="60" cy="94" r="4" fill="#fff"/></svg></div>
+      <div class="podstage"><svg class="podsvg shake" viewBox="0 0 120 140" width="150" height="175" aria-hidden="true">${ART_DEFS}
+        <ellipse cx="60" cy="130" rx="38" ry="7" fill="#000" opacity=".25"/>
+        <circle class="glow" cx="60" cy="70" r="58" fill="url(#gGlow)" opacity=".5"/>
+        <path d="M24,70 Q24,16 60,12 Q96,16 96,70 L96,94 Q96,122 60,124 Q24,122 24,94 Z" fill="#f4efe5"/>
+        <path d="M60,12 Q96,16 96,70 L96,94 Q96,122 60,124 Z" fill="#ddd4c3"/>
+        <rect x="24" y="64" width="72" height="9" fill="url(#gGold)"/>
+        <rect x="58.5" y="14" width="3" height="108" fill="${R.color}" opacity=".9"/>
+        <path d="M34,36 Q60,22 86,36" stroke="#d9b25b" stroke-width="3" fill="none"/>
+        <circle cx="60" cy="98" r="9" fill="url(#gGold)"/><circle class="blink" cx="60" cy="98" r="4" fill="${R.color}"/></svg></div>
       <p class="podhint">Opening recruit pod…</p></div></div>`;
     render();
     setTimeout(() => {
@@ -638,7 +773,7 @@
       h += `<h3>Build warships</h3><div class="ships">`;
       Object.entries(E.SHIPS).forEach(([k, sh]) => {
         const locked = E.yardLevel(S) < sh.yard;
-        h += `<div class="ship"><svg viewBox="-30 -20 60 30">${shipArt(0, 0, .8, k)}</svg><div><div class="nm">${sh.name}</div><div class="bl">${locked ? `Needs Shipyard Lv ${sh.yard}` : `Power ${sh.power}. You have ${S.fleet[k]}.`}</div></div>` +
+        h += `<div class="ship"><svg viewBox="-36 -30 72 42">${ART_DEFS}${shipArt(0, 0, .8, k)}</svg><div><div class="nm">${sh.name}</div><div class="bl">${locked ? `Needs Shipyard Lv ${sh.yard}` : `Power ${sh.power}. You have ${S.fleet[k]}.`}</div></div>` +
           `<div style="display:flex;gap:4px;flex-direction:column"><button class="btn small" data-ship="${k}" data-n="1" ${locked || S.credits < sh.cost ? "disabled" : ""}>${priceHTML(sh.cost)}</button>` +
           `<button class="btn small blue" data-ship="${k}" data-n="10" ${locked || S.credits < sh.cost * 10 ? "disabled" : ""}>×10</button></div></div>`;
       });
@@ -696,7 +831,7 @@
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.setAttribute("class", "float");
       g.style.animationDelay = (i * 0.08) + "s";
-      g.innerHTML = `<circle cx="${x - 18}" cy="${y - 70}" r="9" fill="#ffd23f" stroke="#e09a12" stroke-width="2"/><text x="${x - 6}" y="${y - 65}" font-family="Fredoka, sans-serif" font-weight="700" font-size="15" fill="#fff" stroke="#7a4a00" stroke-width="3" paint-order="stroke">+${fmt(per)}</text>`;
+      g.innerHTML = `<circle cx="${x - 18}" cy="${y - 70}" r="9" fill="#ffd23f" stroke="#e09a12" stroke-width="2"/><text x="${x - 6}" y="${y - 65}" font-family="Cinzel, serif" font-weight="700" font-size="15" fill="#fff" stroke="#7a4a00" stroke-width="3" paint-order="stroke">+${fmt(per)}</text>`;
       fx.appendChild(g);
       setTimeout(() => g.remove(), 1600);
     });
