@@ -6,7 +6,16 @@
   let S = load() || E.newState();
   const ui = { view: "colony", ci: 0, sel: null, tile: null, crewSel: null, make: { name: "", suit: "#4dabf7", skin: 1, style: 0, hair: 0 } };
 
-  function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.colonies ? s : null; } catch (e) { return null; } }
+  // saves from the earlier version of the prototype get the new fields filled in
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (!s || !s.colonies) return null;
+      const fresh = E.newState();
+      Object.keys(fresh).forEach((k) => { if (!(k in s)) s[k] = fresh[k]; });
+      return s;
+    } catch (e) { return null; }
+  }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   const $ = (q) => document.querySelector(q);
