@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Per Aspera ad Astra: Galactic Tycoon (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="world" class="world"></div>
+<header class="hud" id="hud"></header>
+<nav class="colonies" id="colonies" aria-label="Your colonies"></nav>
+<aside class="panel" id="panel"></aside>
+<div class="proto" role="group" aria-label="Prototype controls">
+  <span class="tag">Prototype</span>
+  <button data-proto="cards">+20 cards</button>
+  <button data-proto="day">Finish day</button>
+  <button data-proto="week">+1 week</button>
+  <button data-proto="reset">Reset</button>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="overlay"></div>
+<script src="econ.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
