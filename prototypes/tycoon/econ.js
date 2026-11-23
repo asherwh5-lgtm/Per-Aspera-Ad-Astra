@@ -48,19 +48,49 @@
   const PLANETS = [
     { id: "earth", name: "Earth", sys: "Sol", def: 0, bonus: 0, holder: null, theme: "earth" },
     { id: "luna", name: "Luna", sys: "Sol", def: 60, bonus: 0.05, holder: "Helios Consortium", theme: "luna" },
-    { id: "mars", name: "Mars", sys: "Sol", def: 300, bonus: 0.08, holder: "Ares Compact", theme: "mars" },
-    { id: "ceres", name: "Ceres", sys: "Sol", def: 1800, bonus: 0.08, holder: "Belt Miners' Union", theme: "ceres" },
-    { id: "europa", name: "Europa", sys: "Sol", def: 5300, bonus: 0.10, holder: "Europan Directorate", theme: "europa" },
-    { id: "titan", name: "Titan", sys: "Sol", def: 9700, bonus: 0.10, holder: "Titan Syndicate", theme: "titan" },
-    { id: "pluto", name: "Pluto", sys: "Sol", def: 17000, bonus: 0.10, holder: "The Last Outpost", theme: "pluto" },
-    { id: "proxima", name: "Proxima b", sys: "Alpha Centauri", def: 30000, bonus: 0.12, holder: "Centauri Free State", theme: "proxima" },
-    { id: "barnard", name: "Barnard's World", sys: "Barnard's Star", def: 51000, bonus: 0.12, holder: "Red Dwarf Clans", theme: "barnard" },
-    { id: "sirius", name: "Sirius Prime", sys: "Sirius", def: 85000, bonus: 0.14, holder: "Varn Hegemony", theme: "sirius" },
-    { id: "tauceti", name: "Tau Ceti e", sys: "Tau Ceti", def: 130000, bonus: 0.14, holder: "Varn Hegemony", theme: "tauceti" },
-    { id: "trappist", name: "Trappist-1e", sys: "Trappist-1", def: 205000, bonus: 0.16, holder: "Varn Hegemony", theme: "trappist" },
-    { id: "core", name: "Galactic Core", sys: "The Core", def: 340000, bonus: 0.25, holder: "The Varn Throne", theme: "core" }
+    { id: "mars", name: "Mars", sys: "Sol", def: 500, bonus: 0.08, holder: "Ares Compact", theme: "mars" },
+    { id: "ceres", name: "Ceres", sys: "Sol", def: 3100, bonus: 0.08, holder: "Belt Miners' Union", theme: "ceres" },
+    { id: "europa", name: "Europa", sys: "Sol", def: 9000, bonus: 0.10, holder: "Europan Directorate", theme: "europa" },
+    { id: "titan", name: "Titan", sys: "Sol", def: 16500, bonus: 0.10, holder: "Titan Syndicate", theme: "titan" },
+    { id: "pluto", name: "Pluto", sys: "Sol", def: 29000, bonus: 0.10, holder: "The Last Outpost", theme: "pluto" },
+    { id: "proxima", name: "Proxima b", sys: "Alpha Centauri", def: 51000, bonus: 0.12, holder: "Centauri Free State", theme: "proxima" },
+    { id: "barnard", name: "Barnard's World", sys: "Barnard's Star", def: 87000, bonus: 0.12, holder: "Red Dwarf Clans", theme: "barnard" },
+    { id: "sirius", name: "Sirius Prime", sys: "Sirius", def: 145000, bonus: 0.14, holder: "Varn Hegemony", theme: "sirius" },
+    { id: "tauceti", name: "Tau Ceti e", sys: "Tau Ceti", def: 220000, bonus: 0.14, holder: "Varn Hegemony", theme: "tauceti" },
+    { id: "trappist", name: "Trappist-1e", sys: "Trappist-1", def: 350000, bonus: 0.16, holder: "Varn Hegemony", theme: "trappist" },
+    { id: "core", name: "Galactic Core", sys: "The Core", def: 580000, bonus: 0.25, holder: "The Varn Throne", theme: "core" }
   ];
   const PLOTS_BY_HQ = [4, 7, 10, 14, 18];
+
+  // ------------------------------------------------------------ crew
+  const RARITY = {
+    common: { name: "Common", weight: 60, base: 0.03, color: "#9aa6c4" },
+    rare: { name: "Rare", weight: 28, base: 0.06, color: "#4dabf7" },
+    epic: { name: "Epic", weight: 10, base: 0.10, color: "#b46bff" },
+    legendary: { name: "Legendary", weight: 2, base: 0.18, color: "#ffb21e" }
+  };
+  // Each role works in one kind of building.
+  const ROLES = {
+    miner: { name: "Miner", building: "mine", effect: "mine output", color: "#f59f00" },
+    scientist: { name: "Scientist", building: "lab", effect: "colony income", color: "#e8edf7" },
+    pilot: { name: "Pilot", building: "yard", effect: "fleet power", color: "#4dabf7" },
+    engineer: { name: "Engineer", building: "drones", effect: "build speed", color: "#20c997" },
+    guardian: { name: "Guardian", building: "hq", effect: "shield charging", color: "#e03131" },
+    botanist: { name: "Botanist", building: "garden", effect: "colony income", color: "#51cf66" }
+  };
+  const CREW = [
+    ["dusty", "Dusty Okafor", "miner", "common"], ["rhea", "Rhea Kowalski", "miner", "rare"], ["bess", "Iron Bess", "miner", "epic"], ["magnus", "Magnus Thorne", "miner", "legendary"],
+    ["pip", "Pip Anand", "scientist", "common"], ["lena", "Dr Lena Voss", "scientist", "rare"], ["quill", "Professor Quill", "scientist", "epic"], ["ada", "Ada Sol", "scientist", "legendary"],
+    ["jet", "Jet Moreno", "pilot", "common"], ["skye", "Skye Tanaka", "pilot", "rare"], ["ace", "Ace Valkov", "pilot", "epic"], ["nova", "Nova Reyes", "pilot", "legendary"],
+    ["bolt", "Bolt Mensah", "engineer", "common"], ["wren", "Wren Fischer", "engineer", "rare"], ["gizmo", "Gizmo Park", "engineer", "epic"], ["atlas", "Atlas Brandt", "engineer", "legendary"],
+    ["rook", "Rook Hale", "guardian", "common"], ["mae", "Sentinel Mae", "guardian", "rare"], ["kade", "Bastion Kade", "guardian", "epic"], ["imara", "Aegis Imara", "guardian", "legendary"],
+    ["fern", "Fern Ito", "botanist", "common"], ["moss", "Moss Delgado", "botanist", "rare"], ["willow", "Willow Achebe", "botanist", "epic"], ["gaia", "Gaia Lind", "botanist", "legendary"]
+  ].map(([id, name, role, rarity]) => ({ id, name, role, rarity }));
+  const CREW_MAX_LEVEL = 10, CREW_MAX_STARS = 5;
+
+  // ------------------------------------------------------------ raids
+  const RAID_CARDS = 60;          // cards that fully charge your shields
+  const RAID_FIRST_DAY = 3;
 
   // Tiles in the order they open up: nearest to the HQ first.
   const TILE_ORDER = (() => {
@@ -80,7 +110,9 @@
 
   function newState() {
     const S = { credits: 600, cards: 0, day: 1, today: 0, goalPaid: false, streak: 0,
-      colonies: [newColony("earth")], fleet: { frigate: 0, cruiser: 0, dread: 0 }, captured: ["earth"], won: false };
+      colonies: [newColony("earth")], fleet: { frigate: 0, cruiser: 0, dread: 0 }, captured: ["earth"], won: false,
+      commander: null, crew: {}, assign: {}, pods: 1, goalsHit: 0, seed: 20261123,
+      raid: null, nextRaidDay: RAID_FIRST_DAY, lastRaid: null };
     S.colonies[0].buildings.push({ type: "mine", level: 1, tile: TILE_ORDER[0], job: null });
     return S;
   }
@@ -93,21 +125,41 @@
 
   function streakMult(S) { return 1 + 0.01 * Math.min(S.streak, STREAK_CAP); }
 
-  // Each colony's mines are boosted by that colony's own lab, biodomes and planet bonus.
-  function colonyIncome(col) {
+  function rand(S) { S.seed = (S.seed * 16807) % 2147483647; return S.seed / 2147483647; }
+  const crewDef = (id) => CREW.find((c) => c.id === id);
+  function crewBonus(S, id) {
+    const c = crewDef(id), k = S.crew[id];
+    if (!c || !k) return 0;
+    return RARITY[c.rarity].base + 0.005 * (k.level - 1) + 0.03 * k.stars;
+  }
+  const crewAt = (S, ci, bi) => (S && S.assign ? S.assign[ci + ":" + bi] || null : null);
+  const working = (b) => b.level > 0 && !b.damaged;
+  // total bonus from crew working in one kind of building, across the empire
+  function roleBonus(S, type) {
+    let t = 0;
+    S.colonies.forEach((col, ci) => col.buildings.forEach((b, bi) => {
+      if (b.type === type && working(b)) { const id = crewAt(S, ci, bi); if (id) t += crewBonus(S, id); }
+    }));
+    return t;
+  }
+
+  // Each colony's mines are boosted by that colony's own lab, biodomes, crew and planet bonus.
+  function colonyIncome(col, S, ci) {
     let flat = 0, pct = planet(col.planet).bonus;
-    col.buildings.forEach((b) => {
-      if (b.level < 1) return;
-      const B = BUILDINGS[b.type];
-      if (B.perCard) flat += B.perCard[b.level - 1];
-      if (B.pct) pct += B.pct[b.level - 1];
+    col.buildings.forEach((b, bi) => {
+      if (!working(b)) return;
+      const B = BUILDINGS[b.type], id = crewAt(S, ci, bi), cb = id ? crewBonus(S, id) : 0;
+      if (B.perCard) flat += B.perCard[b.level - 1] * (1 + cb);
+      if (B.pct) pct += B.pct[b.level - 1] + cb * 0.5;
     });
     return flat * (1 + pct);
   }
   function perCard(S) {
-    const total = S.colonies.reduce((t, col) => t + colonyIncome(col), BASE_PER_CARD);
+    const total = S.colonies.reduce((t, col, ci) => t + colonyIncome(col, S, ci), BASE_PER_CARD);
     return total * streakMult(S);
   }
+  const commanderLevel = (S) => Math.floor(Math.sqrt(S.cards / 50)) + 1;
+  const cardsForCommander = (L) => 50 * (L - 1) * (L - 1);
 
   function builders(S) {
     let n = 1;
@@ -127,25 +179,115 @@
     S.colonies.forEach((col) => col.buildings.forEach((b) => { if (b.type === "yard") m = Math.max(m, b.level); }));
     return m;
   }
-  function power(S) { return Object.keys(SHIPS).reduce((t, k) => t + S.fleet[k] * SHIPS[k].power, 0); }
+  function power(S) {
+    const raw = Object.keys(SHIPS).reduce((t, k) => t + S.fleet[k] * SHIPS[k].power, 0);
+    return Math.floor(raw * (1 + roleBonus(S, "yard")));
+  }
 
   // ------------------------------------------------------------ reviews
   function review(S, n) {
-    const pc = perCard(S);
-    let gained = n * pc, drop = 0;
+    const pc = perCard(S), lvlBefore = commanderLevel(S);
+    let gained = n * pc, drop = 0, pods = 0;
     S.today += n; S.cards += n;
-    if (!S.goalPaid && S.today >= GOAL) { S.goalPaid = true; drop = GOAL * 0.25 * pc; gained += drop; }
+    if (!S.goalPaid && S.today >= GOAL) {
+      S.goalPaid = true; drop = GOAL * 0.25 * pc; gained += drop;
+      S.goalsHit += 1;
+      if (S.goalsHit % 3 === 0) { S.pods += 1; pods += 1; }
+    }
     S.credits += gained;
-    const done = [];
+    // construction (engineers speed it up) and repairs
+    const speed = 1 + roleBonus(S, "drones");
+    const done = [], repaired = [];
     jobs(S).forEach(({ ci, bi, b }) => {
-      b.job.left -= n;
+      b.job.left -= n * speed;
       if (b.job.left <= 0) { b.level = b.job.to; b.job = null; done.push({ ci, bi, type: b.type, level: b.level }); }
     });
-    return { gained, drop, done };
+    S.colonies.forEach((col, ci) => col.buildings.forEach((b, bi) => {
+      if (!b.damaged) return;
+      b.damaged.left -= n;
+      if (b.damaged.left <= 0) { b.damaged = null; repaired.push({ ci, bi, type: b.type }); }
+    }));
+    // crew on duty gain experience
+    const levelled = [];
+    Object.keys(S.assign).forEach((key) => {
+      const id = S.assign[key], k = S.crew[id];
+      if (!k || k.level >= CREW_MAX_LEVEL) return;
+      k.xp += n;
+      while (k.level < CREW_MAX_LEVEL && k.xp >= 40 * k.level) { k.xp -= 40 * k.level; k.level += 1; levelled.push(id); }
+    });
+    // the commander levels up with every card ever reviewed
+    const lvlAfter = commanderLevel(S);
+    if (lvlAfter > lvlBefore) { S.pods += lvlAfter - lvlBefore; pods += lvlAfter - lvlBefore; }
+    // raids: announced on the first cards of a raid day; cards charge the shields
+    let announced = null;
+    if (!S.raid && S.day >= S.nextRaidDay) {
+      const t = nextTarget(S);
+      S.raid = { day: S.day, faction: t ? t.holder : "Varn raiders", charge: 0, need: shieldNeed(S) };
+      announced = S.raid;
+    }
+    if (S.raid) S.raid.charge = Math.min(S.raid.need, S.raid.charge + n);
+    return { gained, drop, done, repaired, levelled, pods, commanderLevel: lvlAfter > lvlBefore ? lvlAfter : null, announced };
+  }
+  function shieldNeed(S) { return Math.max(20, Math.round(RAID_CARDS / (1 + roleBonus(S, "hq")))); }
+
+  // The raid lands at the end of the day it was announced.
+  function resolveRaid(S) {
+    const R = S.raid;
+    const frac = Math.min(1, R.charge / R.need);
+    const potential = Math.min(S.credits * 0.35, perCard(S) * 60);
+    const stolen = Math.floor(potential * (1 - frac));
+    S.credits -= stolen;
+    let damaged = null, bounty = 0, pod = false;
+    if (frac < 0.5) {
+      const targets = [];
+      S.colonies.forEach((col, ci) => col.buildings.forEach((b, bi) => { if (b.type !== "hq" && working(b) && !b.job) targets.push({ ci, bi, b }); }));
+      if (targets.length) {
+        const t = targets[Math.floor(rand(S) * targets.length)];
+        t.b.damaged = { left: 30, total: 30 };
+        damaged = { ci: t.ci, bi: t.bi, type: t.b.type, planet: S.colonies[t.ci].planet };
+      }
+    }
+    if (frac >= 1) { bounty = Math.floor(perCard(S) * 20); S.credits += bounty; S.pods += 1; pod = true; }
+    S.lastRaid = { faction: R.faction, frac, stolen, damaged, bounty, pod, day: R.day };
+    S.raid = null;
+    S.nextRaidDay = S.day + 2 + Math.floor(rand(S) * 3);
+    return S.lastRaid;
   }
   function endDay(S) {
+    let raid = null;
+    if (S.raid) raid = resolveRaid(S);
     S.streak = S.today >= STREAK_MIN ? S.streak + 1 : 0;
     S.day += 1; S.today = 0; S.goalPaid = false;
+    return { raid };
+  }
+
+  // ------------------------------------------------------------ crew actions
+  function openPod(S) {
+    if (S.pods < 1) return { ok: false, why: "No recruit pods" };
+    S.pods -= 1;
+    let roll = rand(S) * 100, rarity = "common";
+    for (const [k, r] of Object.entries(RARITY)) { if (roll < r.weight) { rarity = k; break; } roll -= r.weight; }
+    const pool = CREW.filter((c) => c.rarity === rarity);
+    const c = pool[Math.floor(rand(S) * pool.length)];
+    const k = S.crew[c.id];
+    if (!k) { S.crew[c.id] = { level: 1, xp: 0, stars: 0 }; return { ok: true, crew: c, isNew: true }; }
+    const promoted = k.stars < CREW_MAX_STARS;
+    if (promoted) k.stars += 1; else S.credits += 2000;
+    return { ok: true, crew: c, isNew: false, promoted };
+  }
+  function assignCrew(S, ci, bi, id) {
+    const b = S.colonies[ci].buildings[bi];
+    Object.keys(S.assign).forEach((key) => { if (S.assign[key] === id) delete S.assign[key]; });
+    if (!id) { delete S.assign[ci + ":" + bi]; return { ok: true }; }
+    const c = crewDef(id);
+    if (!c || !S.crew[id]) return { ok: false, why: "You don't have that crew member" };
+    if (ROLES[c.role].building !== b.type) return { ok: false, why: `${ROLES[c.role].name}s work in a ${BUILDINGS[ROLES[c.role].building].name}` };
+    S.assign[ci + ":" + bi] = id;
+    return { ok: true };
+  }
+  function crewPost(S, id) {
+    const key = Object.keys(S.assign).find((k) => S.assign[k] === id);
+    return key ? key.split(":").map(Number) : null;
   }
 
   // ------------------------------------------------------------ building
@@ -205,12 +347,13 @@
     Object.keys(SHIPS).forEach((k) => { lost[k] = Math.floor(S.fleet[k] / 2); S.fleet[k] -= lost[k]; });
     S.captured.push(p.id);
     S.colonies.push(newColony(p.id));
+    S.pods += 1;
     if (p.id === "core") S.won = true;
     return { ok: true, planet: p, lost, ci: S.colonies.length - 1 };
   }
 
   const api = { BASE_PER_CARD, GOAL, STREAK_MIN, GRID, BUILDINGS, BUILD_ORDER, SHIPS, PLANETS, PLOTS_BY_HQ, TILE_ORDER,
-    newState, planet, colonyIncome, hqLevel, plots, openTiles, tileFree, perCard, builders, jobs, freeBuilders, yardLevel, power,
+    newState, planet, colonyIncome, RARITY, ROLES, CREW, crewDef, crewBonus, crewAt, roleBonus, commanderLevel, cardsForCommander, shieldNeed, resolveRaid, openPod, assignCrew, crewPost, RAID_CARDS, working, hqLevel, plots, openTiles, tileFree, perCard, builders, jobs, freeBuilders, yardLevel, power,
     review, endDay, buildCheck, build, upgradeCheck, upgrade, buyShip, nextTarget, attack, streakMult };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ECON = api;
 })(typeof window !== "undefined" ? window : this);

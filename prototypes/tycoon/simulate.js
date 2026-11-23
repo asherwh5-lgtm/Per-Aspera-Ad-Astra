@@ -24,7 +24,19 @@ function actions(S) {
   return out.sort((a, b) => a.cost - b.cost);
 }
 
+function crewUp(S) {
+  while (S.pods > 0) E.openPod(S);
+  // put the strongest crew member of each role into every matching building
+  S.colonies.forEach((col, ci) => col.buildings.forEach((b, bi) => {
+    if (E.crewAt(S, ci, bi)) return;
+    const free = Object.keys(S.crew).filter((id) => E.ROLES[E.crewDef(id).role].building === b.type && !E.crewPost(S, id))
+      .sort((a, c) => E.crewBonus(S, c) - E.crewBonus(S, a));
+    if (free.length) E.assignCrew(S, ci, bi, free[0]);
+  }));
+}
+
 function act(S, log, day) {
+  crewUp(S);
   for (let guard = 0; guard < 50; guard++) {
     const t = E.nextTarget(S);
     if (t && E.power(S) >= t.def) { E.attack(S); log.push([t.name, day]); continue; }

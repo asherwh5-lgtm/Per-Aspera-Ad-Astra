@@ -4,7 +4,7 @@
   const E = window.ECON;
   const KEY = "paaa-tycoon-v1";
   let S = load() || E.newState();
-  const ui = { view: "colony", ci: 0, sel: null, tile: null };
+  const ui = { view: "colony", ci: 0, sel: null, tile: null, crewSel: null, make: { name: "", suit: "#4dabf7", skin: 1, style: 0, hair: 0 } };
 
   function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.colonies ? s : null; } catch (e) { return null; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -288,10 +288,27 @@
       s += `<g class="bld" data-b="${i}">`;
       s += b.level === 0 ? foundation(x, y) : ART[b.type](x, y, b.level);
       if (b.job) s += scaffold(x, y, ART_H[b.type](L) * (b.level === 0 ? .5 : .8), b.job);
+      if (b.damaged) {
+        const hh = ART_H[b.type](L) * .7;
+        s += `<g opacity=".85"><circle class="hover" cx="${x - 8}" cy="${y - hh}" r="12" fill="#6b6f7a"/><circle class="hover" style="animation-delay:.5s" cx="${x + 8}" cy="${y - hh - 14}" r="9" fill="#878b96"/><circle class="hover" style="animation-delay:1s" cx="${x}" cy="${y - hh - 28}" r="7" fill="#a0a4ae"/></g>` +
+          `<g><rect x="${x - 46}" y="${y - hh - 58}" width="92" height="24" rx="12" fill="#3a0e12" stroke="#ff6b5a" stroke-width="2"/><text x="${x}" y="${y - hh - 41}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="12" fill="#fff">\u{1F527} ${Math.ceil(b.damaged.left)} cards</text></g>`;
+      }
+      const cid = E.crewAt(S, ui.ci, i);
+      if (cid) s += `<g class="bob" style="animation-duration:2.4s">${chibi(x + 30, y + 16, crewLook(E.crewDef(cid)), .9)}</g>`;
       if (ui.sel === i) s += `<g class="arrow"><polygon points="${pts([[x - 10, y - ART_H[b.type](L) - 34], [x + 10, y - ART_H[b.type](L) - 34], [x, y - ART_H[b.type](L) - 20]])}" fill="#ffd23f" stroke="#7a4a00" stroke-width="2"/></g>`;
       s += `</g>`;
     });
 
+    // you, walking your rounds
+    if (S.commander) {
+      s += `<g>${chibi(0, 0, cmdLook(), 1.15)}<polygon points="-5,-54 5,-54 0,-47" fill="#ffd23f"/><animateMotion dur="22s" repeatCount="indefinite" path="M0,52 L84,8 L0,-38 L-84,8 Z"/></g>`;
+    }
+    // raiders and your shield
+    if (S.raid) {
+      const frac = Math.min(1, S.raid.charge / S.raid.need);
+      s += `<path d="M-300,40 A300,250 0 0 1 300,40 A300,90 0 0 1 -300,40 Z" fill="#7fe6ff" opacity="${(.05 + .18 * frac).toFixed(2)}" stroke="#bff6ff" stroke-width="${1 + 3 * frac}" stroke-opacity="${(.25 + .7 * frac).toFixed(2)}"/>`;
+      for (let i = 0; i < 3; i++) s += `<g class="hover" style="animation-delay:${i * .6}s"><g transform="translate(${-175 + i * 50} ${-230 + (i % 2) * 28}) scale(-1 1)">${shipArt(0, 0, .9, "cruiser").replace(/#eef2fb/g, "#ff6b5a").replace(/#b9c3da/g, "#a8323a").replace(/#7fe6ff/g, "#ffb36b")}</g></g>`;
+    }
     // your fleet circling the island
     const shown = Math.min(8, S.fleet.frigate + S.fleet.cruiser + S.fleet.dread);
     if (shown) {
@@ -361,11 +378,197 @@
     return `<svg viewBox="-56 -${hh} 112 ${hh + 30}"><ellipse cx="0" cy="8" rx="50" ry="18" fill="#000" opacity=".15"/>${ART[type](0, 0, L)}</svg>`;
   }
 
+
+  // ------------------------------------------------------------------ people
+  const SKINS = ["#f5d0b5", "#e0ac8a", "#c68a62", "#8d5a3b", "#5c3a24"];
+  const HAIRS = ["#2b1d14", "#6b4226", "#c9a15a", "#d9d9d9", "#a33b2a", "#1f2a44"];
+  const SUITS = ["#4dabf7", "#e03131", "#ffb21e", "#9b5de5"];
+  function hashStr(str) { let h = 7; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) % 100003; return h; }
+  function crewLook(c) {
+    const h = hashStr(c.id);
+    return { skin: h % SKINS.length, hair: (h >> 3) % HAIRS.length, style: c.role === "pilot" ? 3 : (h >> 5) % 3, suit: E.ROLES[c.role].color };
+  }
+  const cmdLook = () => S.commander || { suit: ui.make.suit, skin: ui.make.skin, style: ui.make.style, hair: ui.make.hair };
+
+  function hairSVG(style, col, cx, cy, r) {
+    switch (style) {
+      case 0: return `<path d="M${cx - r},${cy} A${r},${r} 0 0 1 ${cx + r},${cy} Q${cx + r * .3},${cy - r * .55} ${cx - r},${cy} Z" fill="${col}"/>`;
+      case 1: return `<path d="M${cx - r - 1},${cy + r * .9} L${cx - r - 1},${cy} A${r + 1},${r + 1} 0 0 1 ${cx + r + 1},${cy} L${cx + r + 1},${cy + r * .9} L${cx + r * .6},${cy + r * .9} L${cx + r * .6},${cy - r * .1} Q${cx},${cy - r * .5} ${cx - r * .6},${cy - r * .1} L${cx - r * .6},${cy + r * .9} Z" fill="${col}"/>`;
+      case 2: return `<path d="M${cx - r},${cy} A${r},${r} 0 0 1 ${cx + r},${cy} Q${cx},${cy - r * .4} ${cx - r},${cy} Z" fill="${col}"/><circle cx="${cx}" cy="${cy - r * 1.05}" r="${r * .42}" fill="${col}"/>`;
+      default: return `<circle cx="${cx}" cy="${cy + 4}" r="${r + 3}" fill="none" stroke="#dfe8f7" stroke-width="3"/><path d="M${cx - r - 3},${cy + 4} A${r + 3},${r + 3} 0 0 1 ${cx + r + 3},${cy + 4}" fill="none" stroke="#ffffff" stroke-width="2" opacity=".7"/>`;
+    }
+  }
+  function portrait(look, ring, size, dim) {
+    const skin = SKINS[look.skin], hair = HAIRS[look.hair];
+    const body = dim
+      ? `<g fill="#0f1733"><circle cx="32" cy="28" r="12"/><path d="M12,60 Q14,42 32,42 Q50,42 52,60 Z"/></g><text x="32" y="33" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="14" fill="#4a5a9a">?</text>`
+      : `<path d="M12,62 Q13,44 32,44 Q51,44 52,62 Z" fill="${look.suit}"/><path d="M26,44 L32,52 L38,44 Z" fill="#fff" opacity=".85"/>
+        <rect x="28" y="36" width="8" height="9" fill="${skin}"/>
+        <circle cx="32" cy="28" r="12" fill="${skin}"/>
+        <circle cx="27.5" cy="29" r="1.8" fill="#1b1b2b"/><circle cx="36.5" cy="29" r="1.8" fill="#1b1b2b"/>
+        <path d="M28.5,33.5 Q32,36.5 35.5,33.5" stroke="#1b1b2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <circle cx="25" cy="32.5" r="2" fill="#ff8a8a" opacity=".35"/><circle cx="39" cy="32.5" r="2" fill="#ff8a8a" opacity=".35"/>
+        ${hairSVG(look.style, hair, 32, 24, 12)}`;
+    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="${ring}"/><circle cx="32" cy="32" r="27" fill="${dim ? "#1a2450" : "#253a7a"}"/>${body}</svg>`;
+  }
+  // a little person standing on the island
+  function chibi(x, y, look, sc) {
+    sc = sc || 1;
+    const skin = SKINS[look.skin], hair = HAIRS[look.hair];
+    return `<g transform="translate(${x} ${y}) scale(${sc})"><ellipse cx="0" cy="1" rx="9" ry="3.5" fill="#000" opacity=".22"/>
+      <rect x="-5" y="-11" width="4" height="11" rx="2" fill="#2a3350"/><rect x="1" y="-11" width="4" height="11" rx="2" fill="#2a3350"/>
+      <rect x="-7" y="-24" width="14" height="15" rx="5" fill="${look.suit}"/><rect x="-10" y="-22" width="4" height="10" rx="2" fill="${look.suit}"/><rect x="6" y="-22" width="4" height="10" rx="2" fill="${look.suit}"/>
+      <circle cx="0" cy="-31" r="7.5" fill="${skin}"/><circle cx="-2.5" cy="-31" r="1" fill="#1b1b2b"/><circle cx="2.5" cy="-31" r="1" fill="#1b1b2b"/>
+      ${hairSVG(look.style, hair, 0, -33, 7.5)}</g>`;
+  }
+  function stars(n) { return n ? `<span style="color:#ffd23f;letter-spacing:-1px">${"★".repeat(n)}</span>` : ""; }
+  function crewBonusText(id) {
+    const c = E.crewDef(id), b = E.crewBonus(S, id), R = E.ROLES[c.role];
+    return `+${Math.round(b * 100)}% ${R.effect} in a ${E.BUILDINGS[R.building].name}`;
+  }
+  function roleFor(type) { return Object.keys(E.ROLES).find((r) => E.ROLES[r].building === type); }
+
+  // ---- commander creation
+  function commanderOverlay() {
+    const m = ui.make, look = cmdLook();
+    const row = (key, values, bg, label) => values.map((v, i) => {
+      const val = key === "suit" ? v : i, on = m[key] === val;
+      return `<button class="swatch ${on ? "on" : ""}" data-make="${key}" data-val="${val}" style="background:${bg(v, i)}" aria-label="${key} ${i + 1}">${label ? label(i) : ""}</button>`;
+    }).join("");
+    return `<div class="overlay"><div class="modal make">
+      <h2>Take command</h2><p>Every card you review drives your colony forward. Who's in charge?</p>
+      <div class="makegrid"><div class="preview">${portrait(look, "#ffd23f", 150)}</div><div>
+        <label class="fld">Name<input id="cmdName" maxlength="20" placeholder="Commander Asher" value="${esc(m.name)}" autocomplete="off"></label>
+        <div class="fld">Uniform<div class="swatches">${row("suit", SUITS, (v) => v)}</div></div>
+        <div class="fld">Skin<div class="swatches">${row("skin", SKINS, (v) => v)}</div></div>
+        <div class="fld">Hair colour<div class="swatches">${row("hair", HAIRS, (v) => v)}</div></div>
+        <div class="fld">Style<div class="swatches">${row("style", [0, 1, 2, 3], () => "#253a7a", (i) => ["Short", "Long", "Bun", "Helmet"][i])}</div></div>
+      </div></div>
+      <button class="btn" data-mkcmd="1">Begin</button>
+      <p style="font-size:13px;margin-top:10px">You start with one recruit pod. Open it to meet your first crew member.</p>
+    </div></div>`;
+  }
+
+  // ---- recruit pod reveal
+  function openPodOverlay() {
+    const res = E.openPod(S);
+    if (!res.ok) return toast(res.why);
+    save();
+    const c = res.crew, R = E.RARITY[c.rarity], k = S.crew[c.id];
+    $("#overlay").innerHTML = `<div class="overlay"><div class="modal pod">
+      <div class="podstage"><svg class="podsvg shake" viewBox="0 0 120 140" width="150" height="175" aria-hidden="true">
+        <ellipse cx="60" cy="128" rx="40" ry="8" fill="#000" opacity=".25"/>
+        <path d="M20,70 Q20,18 60,14 Q100,18 100,70 L100,96 Q100,120 60,122 Q20,120 20,96 Z" fill="#e8edf7"/>
+        <path d="M20,70 L100,70" stroke="#9aa6c4" stroke-width="4"/>
+        <path d="M36,40 Q60,24 84,40 L84,58 L36,58 Z" fill="${R.color}" opacity=".9"/>
+        <circle cx="60" cy="94" r="9" fill="${R.color}"/><circle class="blink" cx="60" cy="94" r="4" fill="#fff"/></svg></div>
+      <p class="podhint">Opening recruit pod…</p></div></div>`;
+    render();
+    setTimeout(() => {
+      const box = document.querySelector(".modal.pod");
+      if (!box) return;
+      box.style.borderColor = R.color;
+      box.innerHTML = `<div class="burst" style="--c:${R.color}"></div>
+        <div class="reveal">${portrait(crewLook(c), R.color, 140)}
+        <div class="rarity" style="color:${R.color}">${R.name} ${E.ROLES[c.role].name}</div>
+        <h2>${esc(c.name)}</h2>
+        <p>${res.isNew ? `<b class="newtag">NEW!</b> ` : res.promoted ? `<b class="newtag">Promoted ${stars(k.stars)}</b> ` : "Already at max stars: +2,000 credits. "}${crewBonusText(c.id)}</p>
+        <div class="row-actions" style="justify-content:center">
+          ${S.pods > 0 ? `<button class="btn blue" data-openpod="1">Open another (${S.pods})</button>` : ""}
+          <button class="btn" data-crewsel="${c.id}">Put to work</button>
+          <button class="btn grey" data-dismiss="1">Done</button>
+        </div></div>`;
+    }, 1300);
+  }
+
+  // ---- raids
+  function raidBar() {
+    if (!S.raid) return "";
+    const R = S.raid, frac = Math.min(1, R.charge / R.need), full = frac >= 1;
+    return `<div class="raidbar ${full ? "safe" : ""}"><b>${full ? "\u{1F6E1} Shields full" : "⚠ Raid tonight"}</b>
+      <span>${esc(R.faction)} raiders arrive at the end of today. ${full ? "Your colony is safe." : `Review ${R.need - R.charge} more cards to block them completely.`}</span>
+      <span class="meter"><i style="width:${Math.round(frac * 100)}%;background:${full ? "linear-gradient(180deg,#8af0ff,#3bc4e0)" : "linear-gradient(180deg,#ffb3a8,#ff5a4a)"}"></i></span><b>${R.charge}/${R.need}</b></div>`;
+  }
+  function raidResultOverlay(r) {
+    const name = (d) => `${E.planet(d.planet).name} ${E.BUILDINGS[d.type].name}`;
+    const title = r.frac >= 1 ? "Raid repelled!" : r.frac >= .5 ? "Raid partly blocked" : "You were raided!";
+    const col = r.frac >= 1 ? "#6fe39a" : r.frac >= .5 ? "#ffd23f" : "#ff7a7a";
+    $("#overlay").innerHTML = `<div class="overlay"><div class="modal" style="border-color:${col}">
+      <h2 style="color:${col}">${title}</h2>
+      <p>The ${esc(r.faction)} hit your shields at ${Math.round(r.frac * 100)}% charge.</p>
+      <div class="loot">${r.frac >= 1 ? `<span style="color:#6fe39a">+${fmt(r.bounty)} credits bounty</span><span>+1 recruit pod</span>` : `<span style="color:#ff8a7a">Stolen: ${fmt(r.stolen)} credits</span>${r.damaged ? `<span style="color:#ff8a7a">Damaged: ${esc(name(r.damaged))}</span>` : ""}`}</div>
+      ${r.damaged ? `<p>Damaged buildings stop working until you review 30 cards to repair them.</p>` : ""}
+      ${r.frac < 1 ? `<p>Next time, review ${E.RAID_CARDS} cards on raid day to block it completely.</p>` : ""}
+      <button class="btn" data-dismiss="1">${r.frac >= 1 ? "Collect" : "Rebuild"}</button></div></div>`;
+  }
+
+  // ---- crew roster
+  function panelCrew() {
+    const owned = Object.keys(S.crew).length;
+    let h = `<button class="close" data-close="1" aria-label="Close">×</button><h2>Your crew</h2><p>${owned} of ${E.CREW.length} recruited. Each crew member works in one kind of building and levels up as you review.</p>`;
+    if (S.pods > 0) h += `<div class="row-actions"><button class="btn blue" data-openpod="1">\u{1F381} Open recruit pod (${S.pods})</button></div>`;
+    if (ui.crewSel && S.crew[ui.crewSel]) {
+      const id = ui.crewSel, c = E.crewDef(id), k = S.crew[id], R = E.RARITY[c.rarity], role = E.ROLES[c.role];
+      const post = E.crewPost(S, id);
+      h += `<div class="crewdetail" style="border-color:${R.color}"><div style="display:flex;gap:12px;align-items:center">${portrait(crewLook(c), R.color, 84)}<div>
+        <div class="rarity" style="color:${R.color}">${R.name} ${role.name}</div><div class="nm">${esc(c.name)} ${stars(k.stars)}</div>
+        <p>Level ${k.level}${k.level < 10 ? ` (${k.xp}/${40 * k.level} XP)` : " (max)"}</p></div></div>
+        <div class="bar" style="margin:6px 0"><i style="width:${k.level < 10 ? Math.round(k.xp / (40 * k.level) * 100) : 100}%;background:linear-gradient(180deg,#8af0b0,#39c46e)"></i></div>
+        <p>${crewBonusText(id)}.</p>
+        <p><b style="color:#fff">${post ? `On duty at ${esc(E.planet(S.colonies[post[0]].planet).name)} ${E.BUILDINGS[role.building].name}.` : "Off duty. Put them to work to earn the bonus and XP."}</b></p>
+        <div class="assignlist">`;
+      let any = false;
+      S.colonies.forEach((col, ci) => col.buildings.forEach((b, bi) => {
+        if (b.type !== role.building || b.level < 1) return;
+        any = true;
+        const here = post && post[0] === ci && post[1] === bi, other = E.crewAt(S, ci, bi);
+        h += `<button class="btn small ${here ? "" : "blue"}" data-assign="${id}" data-ci="${ci}" data-bi="${bi}" ${here ? "disabled" : ""}>${here ? "✓ " : ""}${esc(E.planet(col.planet).name)} ${E.BUILDINGS[b.type].name} Lv${b.level}${other && !here ? " (swap)" : ""}</button>`;
+      }));
+      if (!any) h += `<p>You need a ${E.BUILDINGS[role.building].name} for them to work in.</p>`;
+      if (post) h += `<button class="btn small red" data-assign="" data-ci="${post[0]}" data-bi="${post[1]}">Send off duty</button>`;
+      h += `</div></div>`;
+    }
+    h += `<div class="crewgrid">`;
+    E.CREW.forEach((c) => {
+      const k = S.crew[c.id], R = E.RARITY[c.rarity], post = k && E.crewPost(S, c.id);
+      h += `<button class="crewtile ${ui.crewSel === c.id ? "on" : ""}" ${k ? `data-crewsel="${c.id}"` : "disabled"} style="border-color:${k ? R.color : "#2b3f7d"}">
+        ${portrait(k ? crewLook(c) : { skin: 0, hair: 0, style: 0, suit: "#000" }, k ? R.color : "#2b3f7d", 52, !k)}
+        <span class="cn">${k ? esc(c.name.split(" ").slice(-1)[0]) : "???"}</span>
+        <span class="cl">${k ? `Lv${k.level} ${stars(k.stars)}` : esc(E.ROLES[c.role].name)}</span>${post ? '<span class="onduty" title="On duty"></span>' : ""}</button>`;
+    });
+    return h + `</div>`;
+  }
+
+  function crewSlot(ci, bi, b) {
+    const role = roleFor(b.type);
+    if (!role || b.level < 1) return "";
+    const R = E.ROLES[role], id = E.crewAt(S, ci, bi);
+    let h = `<h3>Crew slot: ${R.name}</h3>`;
+    if (id) {
+      const c = E.crewDef(id), k = S.crew[id], RR = E.RARITY[c.rarity];
+      return h + `<div class="crewdetail" style="border-color:${RR.color}"><div style="display:flex;gap:10px;align-items:center">${portrait(crewLook(c), RR.color, 56)}<div style="flex:1">
+        <div class="nm">${esc(c.name)} ${stars(k.stars)}</div><p>Lv ${k.level}. ${crewBonusText(id)}.</p></div></div>
+        <div class="row-actions"><button class="btn small blue" data-crewsel="${id}">Details</button><button class="btn small red" data-assign="" data-ci="${ci}" data-bi="${bi}">Off duty</button></div></div>`;
+    }
+    const free = Object.keys(S.crew).filter((cid) => E.crewDef(cid).role === role).sort((a, c) => E.crewBonus(S, c) - E.crewBonus(S, a));
+    if (!free.length) return h + `<p>No ${R.name}s yet. Recruit pods can contain them.</p>`;
+    h += `<div class="assignlist">`;
+    free.forEach((cid) => {
+      const c = E.crewDef(cid), RR = E.RARITY[c.rarity], busy = E.crewPost(S, cid);
+      h += `<button class="assignbtn" data-assign="${cid}" data-ci="${ci}" data-bi="${bi}" style="border-color:${RR.color}">${portrait(crewLook(c), RR.color, 36)}<span><b>${esc(c.name)}</b><br><small>+${Math.round(E.crewBonus(S, cid) * 100)}% ${R.effect}${busy ? " (move here)" : ""}</small></span></button>`;
+    });
+    return h + `</div>`;
+  }
+
+
   // ------------------------------------------------------------------ HUD, tabs, panels
   function hud() {
     const pc = E.perCard(S), busy = E.jobs(S).length, total = E.builders(S);
     const pct = Math.min(100, Math.round(S.today / E.GOAL * 100));
-    return `<div class="chip coins" id="coinchip"><span class="ico">${ICON.coin}</span><div><div class="big">${fmt(S.credits)}</div><div class="small">+${fmt(pc)} per card</div></div></div>` +
+    const cl = E.commanderLevel(S), lo = E.cardsForCommander(cl), hi = E.cardsForCommander(cl + 1);
+    const me = S.commander ? `<button class="chip me" data-crew="1" title="Commander ${esc(S.commander.name)}">${portrait(cmdLook(), "#ffd23f", 40)}<div><div class="nm">${esc(S.commander.name)}</div><div class="small">Commander Lv ${cl}</div><div class="meter thin"><i style="width:${Math.round((S.cards - lo) / (hi - lo) * 100)}%;background:linear-gradient(180deg,#ffe07a,#ffb21e)"></i></div></div></button>` : "";
+    const pods = `<button class="chip podchip ${S.pods ? "has" : ""}" data-openpod="1" ${S.pods ? "" : "disabled"}><span class="ico podico">\u{1F381}</span><div><div class="big">${S.pods}</div><div class="small">recruit pod${S.pods === 1 ? "" : "s"}</div></div></button>`;
+    return me + pods + `<div class="chip coins" id="coinchip"><span class="ico">${ICON.coin}</span><div><div class="big">${fmt(S.credits)}</div><div class="small">+${fmt(pc)} per card</div></div></div>` +
       `<div class="chip"><span class="ico">${ICON.fleet}</span><div><div class="big">${fmt(E.power(S))}</div><div class="small">fleet power</div></div></div>` +
       `<div class="chip"><span class="ico">${ICON.drone}</span><div><div class="big">${busy}/${total}</div><div class="small">builders busy</div></div></div>` +
       `<div class="chip today"><span class="ico">${ICON.card}</span><div><div class="small">Day ${S.day}: ${S.today} / ${E.GOAL} cards ${S.goalPaid ? "(supply drop claimed)" : ""}</div><div class="meter"><i style="width:${pct}%"></i></div></div>` +
@@ -374,7 +577,8 @@
   function tabs() {
     const owned = S.colonies.map((c, i) => `<button class="colbtn ${ui.view === "colony" && ui.ci === i ? "on" : ""}" data-col="${i}">${planetIcon(c.planet)}${esc(E.planet(c.planet).name)}${c.buildings.some((b) => b.job) ? '<span class="dot" title="Construction under way"></span>' : ""}</button>`).join("");
     const next = E.nextTarget(S);
-    return `<button class="colbtn galaxy ${ui.view === "galaxy" ? "on" : ""}" data-galaxy="1">✨ Galaxy map${next && E.power(S) >= next.def ? '<span class="dot"></span>' : ""}</button>` + owned;
+    return `<button class="colbtn crew ${ui.view === "crew" ? "on" : ""}" data-crew="1">\u{1F465} Crew ${Object.keys(S.crew).length}/${E.CREW.length}</button>` +
+      `<button class="colbtn galaxy ${ui.view === "galaxy" ? "on" : ""}" data-galaxy="1">✨ Galaxy map${next && E.power(S) >= next.def ? '<span class="dot"></span>' : ""}</button>` + owned;
   }
 
   function effectLines(type, L) {
@@ -394,7 +598,7 @@
   function panelColony() {
     const col = S.colonies[ui.ci], pl = E.planet(col.planet);
     const used = col.buildings.length - 1, plots = E.plots(col);
-    let h = `<h2>${esc(pl.name)}</h2><p>${col.planet === "earth" ? "Your homeworld." : `Taken from the ${esc(pl.holder)}.`} This colony earns <b style="color:#ffd23f">${fmt(E.colonyIncome(col))}</b> credits per card${pl.bonus ? `, with a +${Math.round(pl.bonus * 100)}% planet bonus` : ""}.</p>`;
+    let h = `<h2>${esc(pl.name)}</h2><p>${col.planet === "earth" ? "Your homeworld." : `Taken from the ${esc(pl.holder)}.`} This colony earns <b style="color:#ffd23f">${fmt(E.colonyIncome(col, S, ui.ci))}</b> credits per card${pl.bonus ? `, with a +${Math.round(pl.bonus * 100)}% planet bonus` : ""}.</p>`;
     h += `<div class="stat"><span>Land used</span><span>${used} / ${plots}</span></div>`;
     h += `<h3>${ui.tile ? "Build on this plot" : "Build"}</h3><div class="cards">`;
     E.BUILD_ORDER.forEach((type) => {
@@ -410,6 +614,8 @@
     let h = `<button class="close" data-close="1" aria-label="Close">×</button><h2>${B.name}<span class="lvl">Lv ${b.level}</span></h2><p>${B.blurb}</p>`;
     h += `<div class="thumb">${buildingThumb(b.type, Math.max(1, b.level), 130)}</div>`;
     effectLines(b.type, Math.max(1, b.level)).forEach(([k, v]) => { h += `<div class="stat"><span>${k}</span><span>${v}</span></div>`; });
+    if (b.damaged) h += `<div class="why" style="font-size:14px">\u{1F527} Damaged in a raid. Not working until repaired: ${Math.ceil(b.damaged.left)} more cards.</div>`;
+    h += crewSlot(ui.ci, ui.sel, b);
     if (b.job) {
       const frac = 1 - b.job.left / b.job.total;
       h += `<h3>Under construction: level ${b.job.to}</h3><div class="bar"><i style="width:${Math.round(frac * 100)}%"></i></div><p>${Math.ceil(b.job.left)} more cards to finish. Keep reviewing.</p>`;
@@ -456,7 +662,11 @@
     $("#hud").innerHTML = hud();
     $("#colonies").innerHTML = tabs();
     $("#world").innerHTML = ui.view === "galaxy" ? galaxySVG() : colonySVG();
-    $("#panel").innerHTML = ui.view === "galaxy" ? panelGalaxy() : ui.sel !== null ? panelBuilding() : panelColony();
+    $("#panel").innerHTML = ui.view === "galaxy" ? panelGalaxy() : ui.view === "crew" ? panelCrew() : ui.sel !== null ? panelBuilding() : panelColony();
+    let rb = $("#raidbar");
+    if (!rb) { rb = document.createElement("div"); rb.id = "raidbar"; document.body.appendChild(rb); }
+    rb.innerHTML = raidBar();
+    if (!S.commander && !document.querySelector(".modal.make")) $("#overlay").innerHTML = commanderOverlay();
   }
 
   function toast(msg) {
@@ -501,6 +711,13 @@
     render();
     floatGains(res.gained - res.drop);
     if (res.drop) setTimeout(() => supplyDrop(res.drop), 150);
+    const notes = [];
+    if (res.announced) notes.push(`⚠ ${res.announced.faction} raiders are coming tonight! Review ${res.announced.need} cards to charge your shields.`);
+    if (res.commanderLevel) notes.push(`Commander level ${res.commanderLevel}! +1 recruit pod`);
+    if (res.levelled && res.levelled.length) { const lid = res.levelled[res.levelled.length - 1]; notes.push(`${E.crewDef(lid).name} reached level ${S.crew[lid].level}!`); }
+    if (res.repaired && res.repaired.length) notes.push(`${E.BUILDINGS[res.repaired[0].type].name} repaired.`);
+    if (res.pods && !res.commanderLevel) notes.push(`+${res.pods} recruit pod${res.pods > 1 ? "s" : ""}!`);
+    notes.forEach((n, i) => setTimeout(() => toast(n), (res.drop ? 2700 : 200) + 2700 * (i + (res.done.length ? 1 : 0))));
     if (res.done.length) {
       const d = res.done[res.done.length - 1];
       const nm = E.BUILDINGS[d.type].name;
@@ -511,17 +728,24 @@
 
   function proto(kind) {
     if (kind === "cards") { afterReview(E.review(S, 20)); return; }
-    if (kind === "reset") { S = E.newState(); ui.ci = 0; ui.sel = null; ui.tile = null; ui.view = "colony"; save(); render(); toast("A fresh start on Earth."); return; }
+    if (kind === "reset") { S = E.newState(); ui.ci = 0; ui.sel = null; ui.tile = null; ui.view = "colony"; ui.crewSel = null; save(); $("#overlay").innerHTML = ""; render(); return; }
+    if (kind === "skip") {
+      const r = E.endDay(S); save(); render();
+      if (r.raid) raidResultOverlay(r.raid); else toast("A day without study. Your streak is broken.");
+      return;
+    }
     const days = kind === "week" ? 7 : 1;
-    let gained = 0, done = 0, drop = 0;
+    let gained = 0, done = 0, drop = 0, pods = 0, raid = null, raids = 0;
     for (let i = 0; i < days; i++) {
       const r = E.review(S, Math.max(0, 150 - S.today));
-      gained += r.gained; done += r.done.length; drop += r.drop;
-      if (i < days - 1 || kind === "day") E.endDay(S);
+      gained += r.gained; done += r.done.length; drop += r.drop; pods += r.pods;
+      const e = E.endDay(S);
+      if (e.raid) { raid = e.raid; raids += 1; pods += e.raid.pod ? 1 : 0; }
     }
-    if (kind === "week") E.endDay(S);
     render(); floatGains(gained - drop); save();
-    toast(days === 1 ? `Day finished: +${fmt(gained)} credits${done ? `, ${done} build${done > 1 ? "s" : ""} done` : ""}` : `A week of study: +${fmt(gained)} credits, ${done} builds finished`);
+    const msg = days === 1 ? `Day finished: +${fmt(gained)} credits${done ? `, ${done} build${done > 1 ? "s" : ""} done` : ""}` : `A week of study: +${fmt(gained)} credits, ${done} builds finished${raids ? `, ${raids} raid${raids > 1 ? "s" : ""} repelled` : ""}`;
+    toast(msg + (pods ? `. +${pods} recruit pod${pods > 1 ? "s" : ""}` : ""));
+    if (raid && days === 1) raidResultOverlay(raid);
   }
 
   function doAttack() {
@@ -561,9 +785,30 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],.bld,.tile,.gnode");
+    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],.bld,.tile,.gnode");
     if (!t) return;
     const d = t.dataset;
+    if (d.make) {
+      ui.make.name = ($("#cmdName") || {}).value || ui.make.name;
+      ui.make[d.make] = d.make === "suit" ? d.val : +d.val;
+      $("#overlay").innerHTML = commanderOverlay().replace('class="modal make"', 'class="modal make still"'); return;
+    }
+    if (d.mkcmd) {
+      const name = (($("#cmdName") || {}).value || "").trim() || "Commander";
+      S.commander = { name, suit: ui.make.suit, skin: ui.make.skin, style: ui.make.style, hair: ui.make.hair };
+      save(); $("#overlay").innerHTML = ""; render();
+      return setTimeout(openPodOverlay, 400);
+    }
+    if (d.openpod) return openPodOverlay();
+    if (d.dismiss) { $("#overlay").innerHTML = ""; return render(); }
+    if (d.crewsel) { $("#overlay").innerHTML = ""; ui.view = "crew"; ui.crewSel = d.crewsel; return render(); }
+    if (d.crew) { ui.view = "crew"; return render(); }
+    if (d.assign !== undefined) {
+      const r = E.assignCrew(S, +d.ci, +d.bi, d.assign || null);
+      if (!r.ok) return toast(r.why);
+      save(); render();
+      return toast(d.assign ? `${E.crewDef(d.assign).name} is on duty.` : "Sent off duty.");
+    }
     if (d.proto) return proto(d.proto);
     if (d.col !== undefined) { ui.view = "colony"; ui.ci = +d.col; ui.sel = null; ui.tile = null; return render(); }
     if (d.galaxy) { ui.view = "galaxy"; ui.sel = null; ui.tile = null; return render(); }
@@ -588,13 +833,13 @@
       return toast(`${r.n} ${E.SHIPS[d.ship].name}${r.n > 1 ? "s" : ""} launched. Fleet power ${fmt(E.power(S))}.`);
     }
     if (d.attack) return doAttack();
-    if (d.close) { ui.sel = null; return render(); }
+    if (d.close) { ui.sel = null; if (ui.view === "crew") ui.view = "colony"; return render(); }
     if (d.visit !== undefined) { $("#overlay").innerHTML = ""; ui.view = "colony"; ui.ci = +d.visit; ui.sel = null; return render(); }
-    if (t.classList.contains("bld")) { ui.sel = +d.b; ui.tile = null; return render(); }
+    if (t.classList.contains("bld")) { ui.view = "colony"; ui.sel = +d.b; ui.tile = null; return render(); }
     if (t.classList.contains("tile")) {
       const [q, r] = d.tile.split(",").map(Number);
       const col = S.colonies[ui.ci];
-      if (d.open === "1" && E.tileFree(col, q, r)) { ui.tile = [q, r]; ui.sel = null; render(); }
+      if (d.open === "1" && E.tileFree(col, q, r)) { ui.view = "colony"; ui.tile = [q, r]; ui.sel = null; render(); }
       else if (d.open !== "1") toast("Upgrade the Command Centre to clear more land.");
       return;
     }
@@ -604,7 +849,7 @@
     }
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { ui.sel = null; ui.tile = null; $("#overlay").innerHTML = ""; render(); }
+    if (e.key === "Escape" && S.commander) { ui.sel = null; ui.tile = null; $("#overlay").innerHTML = ""; render(); }
   });
 
   render();

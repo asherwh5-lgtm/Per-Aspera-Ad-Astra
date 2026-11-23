@@ -108,7 +108,7 @@ button { font-family: var(--display); cursor: pointer; }
 .proto button:hover { border-color: var(--coin); }
 
 /* toast */
-.toast { position: fixed; top: 84px; left: 50%; transform: translate(-50%, -8px); z-index: 20; background: #fff; color: var(--ink);
+.toast { position: fixed; top: 168px; left: 50%; transform: translate(-50%, -8px); z-index: 20; background: #fff; color: var(--ink);
   font-family: var(--display); font-weight: 700; font-size: 17px; border-radius: 14px; padding: 10px 18px; box-shadow: 0 6px 0 rgba(0,0,0,.25);
   opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -150,6 +150,70 @@ button { font-family: var(--display); cursor: pointer; }
 .modal p { color: var(--muted); font-size: 16px; }
 .modal .loot { display: flex; justify-content: center; gap: 22px; margin: 14px 0; font-family: var(--display); font-weight: 700; font-size: 18px; }
 
+/* commander, crew, pods, raids */
+button.chip { color: var(--text); font-family: var(--body); text-align: left; cursor: pointer; }
+.chip.me { padding: 4px 12px 4px 4px; }
+.chip.me svg { flex: none; }
+.chip.me .nm { font-family: var(--display); font-weight: 700; font-size: 15px; line-height: 1.1; }
+.meter.thin { height: 7px; width: 90px; margin-top: 3px; }
+.podchip:disabled { opacity: .55; cursor: default; }
+.podchip.has { border-color: var(--coin); animation: podglow 1.6s ease-in-out infinite; }
+.podchip .podico { font-size: 26px; display: grid; place-items: center; }
+@keyframes podglow { 50% { box-shadow: 0 4px 0 rgba(0,0,0,.25), 0 0 22px rgba(255,210,63,.65); } }
+.colbtn.crew { background: linear-gradient(180deg, #ff8fb1, #e0497a); border-color: #ffc2d6; }
+
+.raidbar:empty { display: none; }
+#raidbar { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 6; width: min(640px, calc(100% - 420px)); }
+.raidbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: rgba(70, 10, 18, .92); border: 2px solid #ff6b5a; border-radius: 16px;
+  padding: 8px 14px; box-shadow: 0 4px 0 rgba(0,0,0,.3); font-size: 13px; animation: alarm 1.4s ease-in-out infinite; }
+.raidbar b { font-family: var(--display); font-size: 15px; }
+.raidbar span:not(.meter) { flex: 1; min-width: 180px; color: #ffd6d0; }
+.raidbar .meter { width: 110px; }
+.raidbar.safe { background: rgba(10, 50, 70, .92); border-color: #7fe6ff; animation: none; }
+.raidbar.safe span:not(.meter) { color: #cff6ff; }
+@keyframes alarm { 50% { box-shadow: 0 4px 0 rgba(0,0,0,.3), 0 0 24px rgba(255,90,74,.6); } }
+
+.modal.make { max-width: 640px; text-align: left; }
+.modal.still { animation: none; }
+.modal.make h2, .modal.make > p { text-align: center; }
+.makegrid { display: grid; grid-template-columns: 170px 1fr; gap: 18px; align-items: center; margin: 16px 0; }
+.preview { display: grid; place-items: center; }
+.fld { display: block; font-family: var(--display); font-weight: 600; color: var(--muted); margin-bottom: 10px; }
+.fld input { display: block; width: 100%; margin-top: 4px; padding: 9px 12px; border-radius: 10px; border: 2px solid var(--panel-edge); background: #0b1230; color: #fff; font-family: var(--display); font-size: 18px; }
+.swatches { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.swatch { min-width: 32px; height: 32px; border-radius: 10px; border: 3px solid transparent; color: #fff; font-size: 12px; font-weight: 600; padding: 0 8px; box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.swatch.on { border-color: #fff; box-shadow: 0 0 0 2px var(--coin); }
+.modal.make .btn { display: flex; margin: 6px auto 0; }
+
+.modal.pod { min-width: 340px; position: relative; overflow: hidden; }
+.podstage { height: 190px; display: grid; place-items: center; }
+.shake { animation: shake .5s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes shake { 20% { transform: rotate(-6deg); } 40% { transform: rotate(5deg); } 60% { transform: rotate(-4deg) scale(1.03); } 80% { transform: rotate(3deg); } }
+.podhint { font-family: var(--display); font-weight: 600; }
+.burst { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg, var(--c) 0deg 10deg, transparent 10deg 30deg); opacity: .22; animation: spin 14s linear infinite; pointer-events: none; }
+.reveal { position: relative; animation: pop .45s cubic-bezier(.2,1.5,.4,1); }
+.reveal svg { filter: drop-shadow(0 6px 14px rgba(0,0,0,.4)); }
+.rarity { font-family: var(--display); font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; margin-top: 6px; }
+.newtag { color: #3a2100; background: var(--coin); border-radius: 6px; padding: 0 6px; font-family: var(--display); }
+.btn.grey { background: #44507a; color: #fff; box-shadow: 0 4px 0 #2b3456; }
+
+.crewgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.crewtile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; background: var(--panel-hi); border: 2px solid; border-radius: 14px; color: var(--text); }
+.crewtile:disabled { opacity: .7; cursor: default; }
+.crewtile.on { box-shadow: 0 0 0 2px #fff; }
+.crewtile .cn { font-family: var(--display); font-weight: 700; font-size: 13px; }
+.crewtile .cl { font-size: 11px; color: var(--muted); }
+.onduty { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--good); box-shadow: 0 0 6px var(--good); }
+.crewdetail { background: var(--panel-hi); border: 2px solid; border-radius: 16px; padding: 12px; margin-top: 12px; }
+.crewdetail .nm { font-family: var(--display); font-size: 18px; font-weight: 700; }
+.assignlist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.assignbtn { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: #13214a; color: var(--text); border: 2px solid; border-radius: 12px; padding: 6px 8px; font-family: var(--body); }
+.assignbtn:hover { background: #1c2d63; }
+.assignbtn small { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .shake, .burst, .podchip.has, .raidbar { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .bob, .hover, .glow, .blink, .spin, .orbiter, .arrow, .pulse { animation: none; }
 }
