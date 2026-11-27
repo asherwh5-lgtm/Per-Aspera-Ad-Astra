@@ -64,10 +64,10 @@
 
   // ------------------------------------------------------------ crew
   const RARITY = {
-    common: { name: "Common", weight: 60, base: 0.03, color: "#9aa6c4" },
-    rare: { name: "Rare", weight: 28, base: 0.06, color: "#4dabf7" },
-    epic: { name: "Epic", weight: 10, base: 0.10, color: "#b46bff" },
-    legendary: { name: "Legendary", weight: 2, base: 0.18, color: "#ffb21e" }
+    common: { name: "Bronze", weight: 60, base: 0.03, color: "#a8794c" },
+    rare: { name: "Silver", weight: 28, base: 0.06, color: "#8c96a3" },
+    epic: { name: "Gold", weight: 10, base: 0.10, color: "#b8913f" },
+    legendary: { name: "Imperial", weight: 2, base: 0.18, color: "#9a5a8a" }
   };
   // Each role works in one kind of building.
   const ROLES = {
