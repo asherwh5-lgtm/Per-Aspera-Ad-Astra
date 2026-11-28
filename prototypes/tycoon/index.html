@@ -6,10 +6,17 @@
 <title>Per Aspera ad Astra: Galactic Tycoon (prototype)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=VT323&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- terminal look: map every colour to one phosphor green by its brightness -->
+  <filter id="phos" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values=".07 .14 .03 0 0  .36 .72 .14 0 .01  .14 .28 .055 0 0  0 0 0 1 0"/>
+    <feComponentTransfer><feFuncG type="gamma" amplitude="1.15" exponent=".8"/><feFuncR type="gamma" amplitude="1.1" exponent=".85"/><feFuncB type="gamma" amplitude="1.1" exponent=".85"/></feComponentTransfer>
+  </filter>
+</svg>
 <div id="world" class="world"></div>
 <header class="hud" id="hud"></header>
 <nav class="colonies" id="colonies" aria-label="Your colonies"></nav>

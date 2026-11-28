@@ -43,8 +43,9 @@
   // ==================================================================
   // ART — two looks: "day" (architectural model) and "night" (cinematic)
   // ==================================================================
-  let LOOK = (() => { try { return localStorage.getItem("paaa-look") || "day"; } catch (e) { return "day"; } })();
-  function setLook(l) { LOOK = l; try { localStorage.setItem("paaa-look", l); } catch (e) {} document.body.classList.toggle("look-night", l === "night"); document.body.classList.toggle("look-day", l !== "night"); }
+  const LOOK_ORDER = ["term", "day", "night"], LOOK_NAME = { term: "Terminal", day: "Day", night: "Night" };
+  let LOOK = (() => { try { const l = localStorage.getItem("paaa-look-v2"); return LOOK_ORDER.includes(l) ? l : "term"; } catch (e) { return "term"; } })();
+  function setLook(l) { LOOK = l; try { localStorage.setItem("paaa-look-v2", l); } catch (e) {} LOOK_ORDER.forEach((k) => document.body.classList.toggle("look-" + k, k === l)); }
 
   const LOOKS = {
     day: {
@@ -64,7 +65,17 @@
       person: "#1b1d26", cape: "#6a2a30", night: true, grain: .2
     }
   };
+  LOOKS.term = {
+    marble: ["#163322", "#0e2416", "#08170e"], stone: ["#11291a", "#0b1d12", "#06120b"], dark: ["#0a1d11", "#07150c", "#040d07"],
+    roof: ["#143020", "#0d2216", "#08150d"], lead: ["#12301e", "#0b2114", "#06140c"],
+    gold: "#86ffb4", goldHi: "#d2ffe0", goldDk: "#3fb36e", steel: "#55e08f",
+    glass: "#0b2717", glassHi: "#5dff9a", glow: "#a8ffcb", win: "#a8ffcb", winGlow: true,
+    shadow: "#000", shadowA: .55, edge: -.18, tree: "#174a2a", cypress: "#123d22", water: "#082214",
+    person: "#a8ffcb", cape: "#3fb36e", night: true, grain: .18,
+    line: "#3be37c", pave: ["#08160d", "#07130b"], grid: "#1c5c34", term: true
+  };
   const A = () => LOOKS[LOOK];
+  const ed = (c) => A().line || shade(c, A().edge);
 
   // ------------------------------------------------------------------ planet themes (raw colours, adjusted per look)
   const THEMES = {
@@ -85,6 +96,7 @@
   // planet colours toned to the current look
   function T(th) {
     const a = A();
+    if (a.term) return { sky: ["#000000", th.space ? "#010402" : "#020a05"], ground: "#06120a", side: "#04100a", stars: true };
     if (!a.night) return {
       sky: [mix(th.sky[0], "#e8e6e0", th.space ? .15 : .45), mix(th.sky[1], "#f1efe9", .5)],
       ground: mix(th.ground, "#b9b6a6", .45), side: mix(th.side, "#9d968a", .35), stars: th.space
@@ -110,6 +122,8 @@
         <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${a.grain} 0"/><feComposite operator="in" in2="SourceGraphic"/></filter>
       <filter id="mottle" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="9" result="n"/>
         <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${a.night ? .35 : .22} 0"/><feComposite operator="in" in2="SourceGraphic"/></filter>
+      <pattern id="dith" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="${a.line || "#fff"}" opacity=".55"/><rect x="1.5" y="1.5" width="1" height="1" fill="${a.line || "#fff"}" opacity=".3"/></pattern>
+      <pattern id="dith2" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="${a.line || "#fff"}" opacity=".35"/></pattern>
       <radialGradient id="lightPool"><stop offset="0" stop-color="#ffcf86" stop-opacity=".38"/><stop offset="1" stop-color="#ffcf86" stop-opacity="0"/></radialGradient>
       <radialGradient id="cyanPool"><stop offset="0" stop-color="${a.glow}" stop-opacity=".55"/><stop offset="1" stop-color="${a.glow}" stop-opacity="0"/></radialGradient>
       <linearGradient id="dome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${a.lead[0]}"/><stop offset=".55" stop-color="${a.lead[1]}"/><stop offset="1" stop-color="${a.lead[2]}"/></linearGradient>
@@ -121,10 +135,11 @@
   // box with three shaded faces and crisp model edges
   function box3(x, y, s, h, cols, lift, sy) {
     lift = lift || 0; sy = sy || s;
-    const a = A(), hx = s * TW / 2, hy = sy * TH / 2, b = y - lift, t = b - h, e = (c) => shade(c, a.edge);
+    const a = A(), hx = s * TW / 2, hy = sy * TH / 2, b = y - lift, t = b - h, e = ed;
     return `<polygon points="${pts([[x - hx, t], [x, t + hy], [x, b + hy], [x - hx, b]])}" fill="${cols[1]}" stroke="${e(cols[1])}" stroke-width=".5"/>` +
       `<polygon points="${pts([[x, t + hy], [x + hx, t], [x + hx, b], [x, b + hy]])}" fill="${cols[2]}" stroke="${e(cols[2])}" stroke-width=".5"/>` +
-      `<polygon points="${pts([[x, t - hy], [x + hx, t], [x, t + hy], [x - hx, t]])}" fill="${cols[0]}" stroke="${e(cols[0])}" stroke-width=".5"/>`;
+      `<polygon points="${pts([[x, t - hy], [x + hx, t], [x, t + hy], [x - hx, t]])}" fill="${cols[0]}" stroke="${e(cols[0])}" stroke-width=".5"/>` +
+      (a.term ? `<polygon points="${pts([[x, t - hy], [x + hx, t], [x, t + hy], [x - hx, t]])}" fill="url(#dith)"/><polygon points="${pts([[x - hx, t], [x, t + hy], [x, b + hy], [x - hx, b]])}" fill="url(#dith2)"/>` : "");
   }
   // point on a box face: side l/r, u across 0..1 (back to front), v up 0..1
   function facePt(x, y, s, h, lift, side, u, v) {
@@ -140,13 +155,13 @@
     const a = A(), ry = rx * (ryf || .5), b = y - lift, t = b - h;
     return `<path d="M${f1(x - rx)},${f1(t)} L${f1(x - rx)},${f1(b)} A${rx},${ry} 0 0 0 ${f1(x)},${f1(b + ry)} L${f1(x)},${f1(t + ry)} A${rx},${ry} 0 0 1 ${f1(x - rx)},${f1(t)} Z" fill="${cols[1]}"/>` +
       `<path d="M${f1(x)},${f1(t + ry)} L${f1(x)},${f1(b + ry)} A${rx},${ry} 0 0 0 ${f1(x + rx)},${f1(b)} L${f1(x + rx)},${f1(t)} A${rx},${ry} 0 0 1 ${f1(x)},${f1(t + ry)} Z" fill="${cols[2]}"/>` +
-      `<ellipse cx="${f1(x)}" cy="${f1(t)}" rx="${rx}" ry="${ry}" fill="${cols[0]}" stroke="${shade(cols[0], a.edge)}" stroke-width=".5"/>`;
+      `<ellipse cx="${f1(x)}" cy="${f1(t)}" rx="${rx}" ry="${ry}" fill="${cols[0]}" stroke="${ed(cols[0])}" stroke-width=".5"/>`;
   }
   // a slender column in front of a face, drawn in that face's perspective
   function faceColumn(x, y, s, h, lift, side, u, colW, out) {
     const a = A(), p = (uu, v) => { const q = facePt(x, y, s, h, lift, side, uu, v); return [q[0] + (side === "l" ? -out : out), q[1] + out * .5]; };
     const w = colW / (s * TW);   // width in u units
-    return `<polygon points="${pts([p(u - w, 0), p(u + w, 0), p(u + w, 1), p(u - w, 1)])}" fill="${side === "l" ? a.marble[0] : a.marble[1]}" stroke="${shade(a.marble[1], a.edge)}" stroke-width=".4"/>` +
+    return `<polygon points="${pts([p(u - w, 0), p(u + w, 0), p(u + w, 1), p(u - w, 1)])}" fill="${side === "l" ? a.marble[0] : a.marble[1]}" stroke="${ed(a.marble[1])}" stroke-width=".4"/>` +
       `<polygon points="${pts([p(u - w * 1.7, .96), p(u + w * 1.7, .96), p(u + w * 1.7, 1.02), p(u - w * 1.7, 1.02)])}" fill="${a.marble[0]}"/>`;
   }
   // a pitched roof with a pediment on the left face: s = footprint, at height top (from ground), ridge rh
@@ -154,11 +169,11 @@
     const a = A(), hx = s * TW / 2, hy = s * TH / 2, t = y - top;
     const L = [x - hx, t], F = [x, t + hy], R = [x + hx, t], B = [x, t - hy];
     const r1 = [(L[0] + F[0]) / 2, (L[1] + F[1]) / 2 - rh], r2 = [(B[0] + R[0]) / 2, (B[1] + R[1]) / 2 - rh];
-    return `<polygon points="${pts([L, r1, r2, B])}" fill="${cols[0]}" stroke="${shade(cols[0], a.edge)}" stroke-width=".5"/>` +
-      `<polygon points="${pts([F, r1, r2, R])}" fill="${cols[2]}" stroke="${shade(cols[2], a.edge)}" stroke-width=".5"/>` +
+    return `<polygon points="${pts([L, r1, r2, B])}" fill="${cols[0]}" stroke="${ed(cols[0])}" stroke-width=".5"/>` +
+      `<polygon points="${pts([F, r1, r2, R])}" fill="${cols[2]}" stroke="${ed(cols[2])}" stroke-width=".5"/>` +
       // roof tile lines
       [.25, .5, .75].map((k) => `<line x1="${f1(F[0] + (R[0] - F[0]) * k)}" y1="${f1(F[1] + (R[1] - F[1]) * k)}" x2="${f1(r1[0] + (r2[0] - r1[0]) * k)}" y2="${f1(r1[1] + (r2[1] - r1[1]) * k)}" stroke="${shade(cols[2], -.15)}" stroke-width=".5"/>`).join("") +
-      `<polygon points="${pts([L, F, r1])}" fill="${a.marble[1]}" stroke="${shade(a.marble[1], a.edge)}" stroke-width=".5"/>` +
+      `<polygon points="${pts([L, F, r1])}" fill="${a.marble[1]}" stroke="${ed(a.marble[1])}" stroke-width=".5"/>` +
       `<polyline points="${pts([L, r1, F])}" fill="none" stroke="${a.marble[0]}" stroke-width="1.4"/>` +
       `<polygon points="${pts([[L[0] + (F[0] - L[0]) * .3, L[1] + (F[1] - L[1]) * .3 - 1.5], [L[0] + (F[0] - L[0]) * .7, L[1] + (F[1] - L[1]) * .7 - 1.5], [r1[0], r1[1] + rh * .45]])}" fill="none" stroke="${a.gold}" stroke-width=".7" opacity=".8"/>`;
   }
@@ -243,12 +258,12 @@
       s += cyl3(x, y, 34, 2.5, a.stone) + cyl3(x, y, 30, 2.5, a.marble, 2.5);
       const R = 22, ry = R * .5, h = 18 + 2 * L, b = y - 5, n = 12;
       const cols = Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2; return [x + R * Math.cos(t), b + ry * Math.sin(t), Math.sin(t), Math.cos(t)]; });
-      const col = ([cx, cy, , c]) => `<rect x="${f1(cx - 1.3)}" y="${f1(cy - h)}" width="2.6" height="${h}" fill="${c < 0 ? a.marble[0] : a.marble[1]}" stroke="${shade(a.marble[1], a.edge)}" stroke-width=".3"/><rect x="${f1(cx - 2)}" y="${f1(cy - h - 1)}" width="4" height="1.4" fill="${a.marble[0]}"/>`;
+      const col = ([cx, cy, , c]) => `<rect x="${f1(cx - 1.3)}" y="${f1(cy - h)}" width="2.6" height="${h}" fill="${c < 0 ? a.marble[0] : a.marble[1]}" stroke="${ed(a.marble[1])}" stroke-width=".3"/><rect x="${f1(cx - 2)}" y="${f1(cy - h - 1)}" width="4" height="1.4" fill="${a.marble[0]}"/>`;
       cols.filter((c) => c[2] < 0).forEach((c) => { s += col(c); });
       s += cyl3(x, y, R - 6, h, a.dark, 5);
       if (a.night) s += `<ellipse cx="${x}" cy="${b - h * .4}" rx="10" ry="${h * .3}" fill="${a.win}" opacity=".45" filter="url(#bloom)"/>`;
       cols.filter((c) => c[2] >= 0).forEach((c) => { s += col(c); });
-      s += `<ellipse cx="${x}" cy="${f1(b - h - 1)}" rx="${R + 3}" ry="${ry + 1.5}" fill="${a.marble[0]}" stroke="${shade(a.marble[1], a.edge)}" stroke-width=".5"/>`;
+      s += `<ellipse cx="${x}" cy="${f1(b - h - 1)}" rx="${R + 3}" ry="${ry + 1.5}" fill="${a.marble[0]}" stroke="${ed(a.marble[1])}" stroke-width=".5"/>`;
       s += `<ellipse cx="${x}" cy="${f1(b - h - 1)}" rx="${R + 3}" ry="${ry + 1.5}" fill="none" stroke="${a.gold}" stroke-width=".6" transform="translate(0 1.5)"/>`;
       s += domeShape(x, y, R + 1, 5 + h + 2, L >= 5 ? "url(#goldDome)" : "url(#dome)", true);
       // viewing slit and telescope
@@ -272,7 +287,7 @@
       if (a.night) s += `<polyline points="${pts([[x - 30, y - 6], [x + 10, y + 13]])}" fill="none" stroke="${a.glow}" stroke-width=".8" filter="url(#bloom)"/>`;
       if (L >= 3) {   // covered slipway: a long roof on columns behind the dock
         for (let i = 0; i < 4; i++) s += `<rect x="${f1(x - 30 + i * 13)}" y="${f1(y - 34 - i * 6.5 + 6)}" width="2.2" height="22" fill="${a.marble[1]}"/>`;
-        s += `<polygon points="${pts([[x - 34, y - 34 + 4], [x + 14, y - 58 + 4], [x + 22, y - 54 + 4], [x - 26, y - 30 + 4]])}" fill="${a.roof[2]}" stroke="${shade(a.roof[2], a.edge)}" stroke-width=".5"/>`;
+        s += `<polygon points="${pts([[x - 34, y - 34 + 4], [x + 14, y - 58 + 4], [x + 22, y - 54 + 4], [x - 26, y - 30 + 4]])}" fill="${a.roof[2]}" stroke="${ed(a.roof[2])}" stroke-width=".5"/>`;
       }
       s += shipArt(x + 2, y - 5, .5 + .08 * L, L >= 5 ? "dread" : L >= 3 ? "cruiser" : "frigate");
       // gantry crane
@@ -405,12 +420,12 @@
   function deco(kinds, x, y, seed) {
     if (seed % 3 !== 0) return "";
     const a = A();
-    if (seed % 7 === 0) return `<g opacity=".9">${box3(x - 4, y, .08, 13, a.marble)}<polygon points="${pts([[x + 2, y + 1], [x + 16, y - 4], [x + 17, y - 1], [x + 3, y + 4]])}" fill="${a.marble[1]}" stroke="${shade(a.marble[1], a.edge)}" stroke-width=".4"/></g>`;
+    if (seed % 7 === 0) return `<g opacity=".9">${box3(x - 4, y, .08, 13, a.marble)}<polygon points="${pts([[x + 2, y + 1], [x + 16, y - 4], [x + 17, y - 1], [x + 3, y + 4]])}" fill="${a.marble[1]}" stroke="${ed(a.marble[1])}" stroke-width=".4"/></g>`;
     const kind = kinds[seed % kinds.length], v = seed % 2;
     switch (kind) {
       case "cypress": { const hh = 20 + v * 5; return `<ellipse cx="${x + 4}" cy="${y + 1}" rx="5" ry="2" fill="${a.shadow}" opacity=".2"/><path d="M${x},${y} Q${x - 4},${y - hh * .45} ${x},${y - hh} Q${x + 4},${y - hh * .45} ${x},${y} Z" fill="${a.cypress}"/><path d="M${x},${y} Q${x + 4},${y - hh * .45} ${x},${y - hh}" fill="${shade(a.cypress, -.28)}"/>`; }
       case "olive": return `<ellipse cx="${x + 5}" cy="${y + 1}" rx="9" ry="3" fill="${a.shadow}" opacity=".18"/><path d="M${x},${y} l-1,-7 m1,7 l2,-6" stroke="${shade(a.tree, -.4)}" stroke-width="1.2"/><ellipse cx="${x}" cy="${y - 11}" rx="9" ry="6" fill="${a.tree}"/><ellipse cx="${x + 3}" cy="${y - 10}" rx="6" ry="4.5" fill="${shade(a.tree, -.18)}"/>`;
-      case "rock": return `<polygon points="${pts([[x - 9, y + 1], [x - 4, y - 7 - v * 3], [x + 4, y - 6], [x + 9, y + 1]])}" fill="${a.dark[0]}" stroke="${shade(a.dark[0], a.edge)}" stroke-width=".4"/><polygon points="${pts([[x + 4, y - 6], [x + 9, y + 1], [x + 1, y + 2]])}" fill="${a.dark[2]}"/>`;
+      case "rock": return `<polygon points="${pts([[x - 9, y + 1], [x - 4, y - 7 - v * 3], [x + 4, y - 6], [x + 9, y + 1]])}" fill="${a.dark[0]}" stroke="${ed(a.dark[0])}" stroke-width=".4"/><polygon points="${pts([[x + 4, y - 6], [x + 9, y + 1], [x + 1, y + 2]])}" fill="${a.dark[2]}"/>`;
       case "crystal": return `<polygon points="${pts([[x - 4, y], [x - 1, y - 16 - v * 3], [x + 2, y]])}" fill="${a.night ? "#6a5a9a" : "#b9aed0"}"/><polygon points="${pts([[x - 1, y - 16 - v * 3], [x + 2, y], [x, y + 1]])}" fill="${a.night ? "#463a6a" : "#9488ae"}"/>`;
       case "ice": return `<polygon points="${pts([[x - 6, y], [x - 2, y - 14 - v * 3], [x + 2, y]])}" fill="${a.marble[0]}"/><polygon points="${pts([[x - 2, y - 14 - v * 3], [x + 2, y], [x, y + 1]])}" fill="${a.marble[2]}"/>`;
       case "frond": return `<path d="M${x},${y} q-5,-10 -2,-20 M${x},${y} q5,-8 4,-18" stroke="${a.night ? "#4a3a6a" : "#7a6a92"}" stroke-width="2.4" fill="none" stroke-linecap="round"/>${a.night ? `<circle cx="${x - 2}" cy="${y - 20}" r="1.4" fill="#e6a8ff" filter="url(#bloom)"/>` : ""}`;
@@ -436,7 +451,7 @@
     const open = E.openTiles(col), openSet = new Set(open.map(([q, r]) => q + "," + r));
     let s = `<svg viewBox="-400 -292 900 572" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Your colony on ${esc(pl.name)}">` + defs();
     s += `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tt.sky[0]}"/><stop offset="1" stop-color="${tt.sky[1]}"/></linearGradient>` +
-      `<radialGradient id="haze" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="${a.night ? "#2a3150" : "#ffffff"}" stop-opacity="${a.night ? .5 : .55}"/><stop offset="1" stop-color="${a.night ? "#2a3150" : "#ffffff"}" stop-opacity="0"/></radialGradient></defs>`;
+      `<radialGradient id="haze" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="${a.term ? "#0a2a16" : a.night ? "#2a3150" : "#ffffff"}" stop-opacity="${a.term ? .6 : a.night ? .5 : .55}"/><stop offset="1" stop-color="${a.night ? "#2a3150" : "#ffffff"}" stop-opacity="0"/></radialGradient></defs>`;
     s += `<rect x="-800" y="-700" width="2000" height="1600" fill="url(#sky)"/>`;
     if (tt.stars) s += starfield(11, a.night ? 220 : 120, -600, -500, 1400, 700);
     s += skyObject(th.obj);
@@ -468,16 +483,16 @@
     const order = [];
     for (let q = 0; q <= N; q++) for (let r = 0; r <= N; r++) order.push([q, r]);
     order.sort((p1, p2) => p1[0] + p1[1] - (p2[0] + p2[1]));
-    const pave = a.night ? ["#4f5365", "#4a4e60"] : ["#ece7dc", "#e5dfd2"];
+    const pave = a.pave || (a.night ? ["#4f5365", "#4a4e60"] : ["#ece7dc", "#e5dfd2"]);
     order.forEach(([q, r]) => {
       const [x, y] = P(q, r), isOpen = openSet.has(q + "," + r) || (q === N / 2 && r === N / 2);
-      const g = shade(tt.ground, (q * 3 + r * 5) % 4 * -.02);
+      const g = a.term ? ["#061009", "#050e08", "#071209", "#050d07"][(q * 3 + r * 5) % 4] : shade(tt.ground, (q * 3 + r * 5) % 4 * -.02);
       const dia = pts([[x, y - TH / 2], [x + TW / 2, y], [x, y + TH / 2], [x - TW / 2, y]]);
       const free = isOpen && E.tileFree(col, q, r);
       const sel = ui.tile && ui.tile[0] === q && ui.tile[1] === r;
       s += `<g class="tile" data-tile="${q},${r}" data-open="${isOpen ? 1 : 0}">` +
-        `<polygon points="${dia}" fill="${isOpen ? pave[(q + r) % 2] : g}" stroke="${isOpen ? shade(pave[0], -.1) : shade(g, -.06)}" stroke-width=".6"/>`;
-      if (isOpen) s += `<path d="M${x - TW / 4},${y - TH / 4} L${x + TW / 4},${y + TH / 4} M${x + TW / 4},${y - TH / 4} L${x - TW / 4},${y + TH / 4}" stroke="${shade(pave[0], -.07)}" stroke-width=".4"/>`;
+        `<polygon points="${dia}" fill="${isOpen ? pave[(q + r) % 2] : g}" stroke="${a.grid || (isOpen ? shade(pave[0], -.1) : shade(g, -.06))}" stroke-width="${a.grid ? .8 : .6}"/>`;
+      if (isOpen) s += `<path d="M${x - TW / 4},${y - TH / 4} L${x + TW / 4},${y + TH / 4} M${x + TW / 4},${y - TH / 4} L${x - TW / 4},${y + TH / 4}" stroke="${a.grid || shade(pave[0], -.07)}" stroke-width=".4" ${a.grid ? 'stroke-dasharray="1 3"' : ""}/>`;
       s += `<polygon class="hl" points="${dia}" fill="${a.night ? a.glow : "#fff"}" fill-opacity=".18" stroke="${a.gold}" stroke-width="1.2" style="${sel ? "opacity:1" : ""}"/>`;
       if (!isOpen) s += deco(th.deco, x, y + 4, q * 7 + r * 3);
       else if (free) s += `<g opacity="${sel ? .95 : .35}" stroke="${a.gold}" stroke-width=".8"><line x1="${x - 4}" y1="${y}" x2="${x + 4}" y2="${y}"/><line x1="${x}" y1="${y - 2}" x2="${x}" y2="${y + 2}"/></g>`;
@@ -509,7 +524,7 @@
     // raiders and your shield
     if (S.raid) {
       const frac = Math.min(1, S.raid.charge / S.raid.need);
-      s += `<path pointer-events="none" d="M-290,40 A290,240 0 0 1 290,40 A290,86 0 0 1 -290,40 Z" fill="${a.glow}" opacity="${f1(.03 + .08 * frac)}" stroke="${a.glow}" stroke-width=".8" stroke-opacity="${f1(.2 + .6 * frac)}"/>`;
+      s += `<path pointer-events="none" d="M-290,40 A290,240 0 0 1 290,40 A290,86 0 0 1 -290,40 Z" fill="${a.glow}" opacity="${f1((a.term ? .3 : 1) * (.03 + .08 * frac))}" stroke="${a.glow}" stroke-width=".8" stroke-opacity="${f1(.2 + .6 * frac)}"/>`;
       for (let i = 0; i < 3; i++) s += `<g class="hover" pointer-events="none" style="animation-delay:${i * .6}s"><g transform="translate(${-300 + i * 44} ${10 + (i % 2) * 30}) scale(-1 1)">${shipArt(0, 0, .9, "cruiser", true)}</g></g>`;
     }
     // a few of your ships on patrol
@@ -577,12 +592,13 @@
     shield: svgI(`<path d="M12 3.5 L19 6.2 V11.5 Q19 17 12 20.5 Q5 17 5 11.5 V6.2 Z"/>`),
     sword: svgI(`<path d="M5 19 L15.5 8.5 L17.5 4.5 L19.5 6.5 L15.5 8.5 M8 13.5 L10.5 16 M6 17.5 L4.5 19"/>`),
     sun: svgI(`<circle cx="12" cy="12" r="4"/><path d="M12 3 V5 M12 19 V21 M3 12 H5 M19 12 H21 M5.6 5.6 L7 7 M17 17 L18.4 18.4 M5.6 18.4 L7 17 M17 7 L18.4 5.6"/>`),
+    term: svgI(`<rect x="3.5" y="4.5" width="17" height="12" rx="1.5"/><path d="M7 9 L9.5 11 L7 13 M11 13 H14 M9 20 H15 M12 16.5 V20"/>`),
     moon: svgI(`<path d="M18.5 14.5 A7.5 7.5 0 1 1 9.5 5.5 A6 6 0 0 0 18.5 14.5 Z"/>`)
   };
   const coinSmall = () => ICON.coin.replace("<svg ", '<svg width="14" height="14" class="coin" ');
   const priceHTML = (n) => `<span class="price">${coinSmall()}${fmt(n)}</span>`;
   function planetIcon(id) {
-    const th = THEMES[E.planet(id).theme], c = mix(th.ground, LOOK === "night" ? "#20202c" : "#d8cdb8", .3);
+    const th = THEMES[E.planet(id).theme], c = mix(th.ground, LOOK === "day" ? "#d8cdb8" : "#20202c", .3);
     return `<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="9" fill="${c}"/><path d="M15 4 A9 9 0 0 1 15 22 A6.5 9 0 0 0 15 4 Z" fill="#000" opacity=".22"/><circle cx="13" cy="13" r="9" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width=".8"/></svg>`;
   }
   function buildingThumb(type, L, h) {
@@ -727,7 +743,7 @@
     const R = S.raid, frac = Math.min(1, R.charge / R.need), full = frac >= 1;
     return `<div class="raidbar ${full ? "safe" : ""}"><span class="ico">${full ? ICON.shield : ICON.alert}</span><b>${full ? "Shields full" : "Raid tonight"}</b>
       <span>${esc(R.faction)} raiders arrive at the end of today. ${full ? "Your colony is safe." : `Review ${R.need - R.charge} more cards to block them completely.`}</span>
-      <span class="meter"><i style="width:${Math.round(frac * 100)}%;background:${full ? "linear-gradient(180deg,#8af0ff,#3bc4e0)" : "linear-gradient(180deg,#ffb3a8,#ff5a4a)"}"></i></span><b>${R.charge}/${R.need}</b></div>`;
+      <span class="meter"><i style="width:${Math.round(frac * 100)}%"></i></span><b>${R.charge}/${R.need}</b></div>`;
   }
   function raidResultOverlay(r) {
     const name = (d) => `${E.planet(d.planet).name} ${E.BUILDINGS[d.type].name}`;
@@ -811,7 +827,7 @@
     return me + pods + `<div class="chip coins" id="coinchip"><span class="ico">${ICON.coin}</span><div><div class="big">${fmt(S.credits)}</div><div class="small">+${fmt(pc)} per card</div></div></div>` +
       `<div class="chip"><span class="ico">${ICON.fleet}</span><div><div class="big">${fmt(E.power(S))}</div><div class="small">fleet power</div></div></div>` +
       `<div class="chip"><span class="ico">${ICON.drone}</span><div><div class="big">${busy}/${total}</div><div class="small">builders busy</div></div></div>` +
-      `<button class="chip lookbtn" data-look="1" title="Switch between Day and Night"><span class="ico">${LOOK === "night" ? ICON.moon : ICON.sun}</span><div><div class="big">${LOOK === "night" ? "Night" : "Day"}</div><div class="small">look</div></div></button><div class="chip today"><span class="ico">${ICON.card}</span><div><div class="small">Day ${S.day}: ${S.today} / ${E.GOAL} cards ${S.goalPaid ? "(supply drop claimed)" : ""}</div><div class="meter"><i style="width:${pct}%"></i></div></div>` +
+      `<button class="chip lookbtn" data-look="1" title="Switch look: Terminal, Day, Night"><span class="ico">${LOOK === "night" ? ICON.moon : LOOK === "day" ? ICON.sun : ICON.term}</span><div><div class="big">${LOOK_NAME[LOOK]}</div><div class="small">look</div></div></button><div class="chip today"><span class="ico">${ICON.card}</span><div><div class="small">Day ${S.day}: ${S.today} / ${E.GOAL} cards ${S.goalPaid ? "(supply drop claimed)" : ""}</div><div class="meter"><i style="width:${pct}%"></i></div></div>` +
       `<span class="ico" style="margin-left:6px">${ICON.flame}</span><div><div class="big">${S.streak}</div><div class="small">day streak</div></div></div>`;
   }
   function tabs() {
@@ -1039,7 +1055,7 @@
       save(); $("#overlay").innerHTML = ""; render();
       return setTimeout(openPodOverlay, 400);
     }
-    if (d.look) { setLook(LOOK === "night" ? "day" : "night"); return render(); }
+    if (d.look) { setLook(LOOK_ORDER[(LOOK_ORDER.indexOf(LOOK) + 1) % LOOK_ORDER.length]); return render(); }
     if (d.openpod) return openPodOverlay();
     if (d.dismiss) { $("#overlay").innerHTML = ""; return render(); }
     if (d.crewsel) { $("#overlay").innerHTML = ""; ui.view = "crew"; ui.crewSel = d.crewsel; return render(); }

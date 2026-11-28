@@ -8,7 +8,7 @@
   --body: "Inter", "Segoe UI", system-ui, sans-serif;
   --r: 6px;
 }
-body.look-day, body:not(.look-night) {
+body.look-day, body:not(.look-night):not(.look-term) {
   --bg: #e9e6df;
   --panel: rgba(250, 248, 243, .93);
   --panel-2: rgba(120, 104, 74, .06);
@@ -48,6 +48,31 @@ body.look-night {
   --crimson: #96363d;
   --shadow: 0 10px 30px rgba(0, 0, 0, .45);
   --overlay: rgba(4, 5, 10, .7);
+  color-scheme: dark;
+}
+
+body.look-term {
+  --display: "VT323", "IBM Plex Mono", ui-monospace, monospace;
+  --body: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Menlo, monospace;
+  --r: 2px;
+  --bg: #020804;
+  --panel: rgba(3, 12, 7, .9);
+  --panel-2: rgba(90, 255, 160, .05);
+  --edge: rgba(90, 255, 160, .22);
+  --edge-strong: rgba(90, 255, 160, .6);
+  --text: #9dffc4;
+  --muted: #4fbf7e;
+  --gold: #d2ffe0;
+  --gold-soft: #86ffb4;
+  --good: #9dffc4;
+  --bad: #e6fff0;
+  --cyan: #d2ffe0;
+  --btn: transparent;
+  --btn-text: #b8ffd2;
+  --lapis: transparent;
+  --crimson: transparent;
+  --shadow: 0 0 0 1px rgba(0,0,0,.6), 0 0 24px rgba(40, 255, 120, .06);
+  --overlay: rgba(1, 6, 3, .8);
   color-scheme: dark;
 }
 
@@ -213,7 +238,8 @@ button.chip:hover { border-color: var(--edge-strong); }
 .raidbar b { font-family: var(--display); font-size: 13.5px; letter-spacing: .05em; }
 .raidbar span:not(.meter):not(.ico) { flex: 1; min-width: 180px; color: var(--muted); }
 .raidbar .meter { width: 110px; margin-top: 0; }
-.raidbar .meter i { background: var(--cyan); }
+.raidbar .meter i { background: var(--bad); }
+.raidbar.safe .meter i { background: var(--cyan); }
 .raidbar.safe { border-left-color: var(--cyan); }
 .raidbar.safe .ico { color: var(--cyan); }
 
@@ -258,7 +284,38 @@ button.chip:hover { border-color: var(--edge-strong); }
 .assignbtn:hover { background: var(--panel-2); border-color: var(--edge-strong) !important; }
 .assignbtn small { color: var(--muted); }
 
+/* ---------- terminal look: one phosphor green, scanlines, glow ---------- */
+.look-term { text-shadow: 0 0 6px rgba(80, 255, 150, .35); font-size: 13px; }
+.look-term .world svg, .look-term .chip svg, .look-term .panel svg, .look-term .modal svg, .look-term .colbtn svg, .look-term .raidbar svg { filter: url(#phos); }
+.look-term .world text { font-family: "VT323", "IBM Plex Mono", monospace !important; font-size: 13px; letter-spacing: .06em; }
+.look-term::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .28) 0 1px, transparent 1px 3px),
+              radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .55) 100%); }
+.look-term .chip, .look-term .colbtn, .look-term .panel, .look-term .proto, .look-term .toast, .look-term .raidbar, .look-term .modal { backdrop-filter: none; }
+.look-term .chip .big, .look-term .versus .num { font-family: var(--display); font-size: 24px; font-weight: 400; letter-spacing: .02em; }
+.look-term .panel h2, .look-term .modal h2 { font-size: 30px; font-weight: 400; letter-spacing: .04em; }
+.look-term .panel h3 { font-size: 18px; font-weight: 400; }
+.look-term .panel h2::before, .look-term .modal h2::before { content: "> "; color: var(--muted); }
+.look-term .card .nm, .look-term .ship .nm, .look-term .crewdetail .nm, .look-term .chip.me .nm, .look-term .crewtile .cn, .look-term .raidbar b, .look-term .maxed, .look-term .podhint { font-size: 18px; font-weight: 400; letter-spacing: .04em; }
+.look-term .btn { border: 1px solid var(--edge-strong); color: var(--btn-text); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+.look-term .btn:hover:not(:disabled) { opacity: 1; background: var(--text); color: var(--bg); text-shadow: none; }
+.look-term .btn.red { border-color: var(--gold); color: var(--gold); }
+.look-term .btn:disabled { border-style: dashed; }
+.look-term .colbtn.on { background: var(--text); color: var(--bg); text-shadow: none; box-shadow: none; }
+.look-term .colbtn.on .ico { color: var(--bg); }
+.look-term .meter, .look-term .bar { height: 6px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--edge) 0 3px, transparent 3px 4px); }
+.look-term .meter i, .look-term .bar i, .look-term .raidbar .meter i { background: repeating-linear-gradient(90deg, var(--text) 0 3px, transparent 3px 4px); box-shadow: 0 0 6px rgba(80,255,150,.5); }
+.look-term .meter.thin { height: 4px; }
+.look-term .raidbar { border-left: 1px solid var(--edge-strong); border-color: var(--edge-strong); }
+.look-term .raidbar b::after { content: "_"; animation: blinkk 1.1s steps(1) infinite; }
+.look-term .stars { color: var(--gold); }
+.look-term .rarity { color: var(--gold) !important; }
+.look-term .crewtile, .look-term .crewdetail { border-color: var(--edge) !important; }
+.look-term .crewtile.on { background: var(--panel-2); }
+.look-term .num-them { text-decoration: underline; text-underline-offset: 4px; }
+
 @media (prefers-reduced-motion: reduce) {
+  .look-term .raidbar b::after { animation: none; }
   .shake, .hover, .blink, .spin, .orbiter, .arrow, .pulse, .float, .drop, .overlay, .reveal { animation: none; }
 }
 @media (max-width: 860px) {
