@@ -1,0 +1,27 @@
+name: tests and package
+
+on:
+  push:
+    branches: [main, tycoon-addon]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install pytest
+      - run: python -m pytest -q
+      - run: node tools/simulate.js 100 150 200
+      - run: python tools/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: per_aspera_ad_astra.ankiaddon
+          path: dist/per_aspera_ad_astra.ankiaddon

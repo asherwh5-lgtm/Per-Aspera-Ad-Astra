@@ -5,7 +5,7 @@ from aqt.qt import QDialog, QVBoxLayout
 from aqt.utils import restoreGeom, saveGeom
 from aqt.webview import AnkiWebView
 
-from .page import FONTS, game_body, to_js
+from .page import game_body, to_js
 
 GEOM_KEY = "per_aspera_ad_astra_window"
 
@@ -23,7 +23,7 @@ class GameWindow(QDialog):
         self.web.set_bridge_command(self._on_bridge_cmd, self)
         layout.addWidget(self.web)
         base = controller.web_base()
-        self.web.stdHtml(game_body(base, controller.boot()), css=[f"{base}/style.css"], head=FONTS, context=self)
+        self.web.stdHtml(game_body(base, controller.boot()), css=[f"{base}/style.css"], context=self)
 
     def push_counts(self, today: int, counts) -> None:
         """Send review counts per Anki day; the page pays out only what is new."""

@@ -27,9 +27,21 @@ Needs Anki 2.1.50 or newer on desktop. The game window is desktop only; your pho
 
 Restart Anki after each change.
 
+## Safety and privacy
+
+- Only **reads** your review log to count cards. It never changes your cards, notes, decks or scheduling.
+- Stores one game save (a few kilobytes) in your collection's settings, so it syncs with AnkiWeb.
+- Makes no network requests: fonts are bundled.
+- If a game error ever happens while you review, it is logged instead of interrupting you.
+- Uninstalling (Tools → Add-ons → Delete) removes it.
+
 ## Settings
 
 Tools → Add-ons → Per Aspera ad Astra → Config: tooltips while you review and the deck-list band. See `config.md`.
+
+## Licence
+
+AGPL-3.0-or-later (the same licence as Anki). Fonts: VT323 and IBM Plex Mono, SIL Open Font License (`ui/web/fonts`).
 
 ## Development
 

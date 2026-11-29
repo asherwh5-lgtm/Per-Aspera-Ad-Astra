@@ -747,7 +747,7 @@
         <button class="btn ${confirmReset ? "danger" : "grey"}" data-reset="${confirmReset ? 2 : 1}">${confirmReset ? "Erase everything and start over" : "Start over"}</button>
       </div>
       ${confirmReset ? `<p class="alert">This deletes your colonies, fleet and crew. Your Anki cards are not touched.</p>` : ""}
-      <p class="fine">Per Aspera ad Astra${ANKI ? "" : " (browser preview)"}</p>
+      <p class="fine">Per Aspera ad Astra${ANKI ? (BOOT.version ? " v" + esc(BOOT.version) : "") : " (browser preview)"}</p>
     </div></div>`;
   }
   const GUIDE = [

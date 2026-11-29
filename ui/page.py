@@ -12,8 +12,6 @@ import re
 from typing import Any, Dict, Optional
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
-FONTS = ('<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600'
-         '&family=VT323&display=swap" rel="stylesheet">')
 
 
 def to_js(data: Any) -> str:

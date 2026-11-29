@@ -17,7 +17,10 @@ How reviews are counted
 The save lives in the collection config, so it syncs with your collection.
 """
 
+import functools
 import json
+import os
+import traceback
 from typing import Any, Dict, Optional
 
 from aqt import gui_hooks, mw
@@ -30,6 +33,27 @@ from .ui.page import strip_html
 SAVE_KEY = "per_aspera_tycoon"
 RECOUNT_DAYS = 30
 DEFAULT_CONFIG = {"tooltip_every": 20, "show_deck_strip": True}
+
+
+def _version() -> str:
+    try:
+        with open(os.path.join(os.path.dirname(__file__), "manifest.json"), encoding="utf-8") as f:
+            return str(json.load(f).get("human_version", ""))
+    except (OSError, ValueError):
+        return ""
+
+
+def safe(fn):
+    """A game bug must never interrupt studying: hooks that run while you review
+    log errors to the console instead of raising Anki's error window."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except Exception:  # noqa: BLE001
+            print("Per Aspera ad Astra:", traceback.format_exc())
+            return None
+    return wrapper
 
 
 class Controller:
@@ -78,7 +102,7 @@ class Controller:
 
     # ---------------------------------------------------------------- the page
     def boot(self) -> Dict[str, Any]:
-        return {"state": self.game(), "today": self.today(),
+        return {"state": self.game(), "today": self.today(), "version": _version(),
                 "counts": {str(k): v for k, v in self.counts().items()}}
 
     def save_from_page(self, payload: str) -> None:
@@ -119,9 +143,11 @@ class Controller:
             mw.deckBrowser.refresh()
 
     # ---------------------------------------------------------------- hooks
+    @safe
     def on_profile_open(self) -> None:
         self.load()
 
+    @safe
     def on_sync_finish(self) -> None:
         if mw.col is None:
             return
@@ -131,12 +157,14 @@ class Controller:
             self.load()  # pick up a save made on another computer
         self.refresh_strip()
 
+    @safe
     def on_profile_close(self) -> None:
         if self.window is not None:
             self.window.close()
             self.window = None
         self.save_data = None
 
+    @safe
     def on_answer(self, reviewer, card, ease) -> None:
         if mw.col is None:
             return
@@ -163,6 +191,7 @@ class Controller:
             text += " Shields full." if left == 0 else f" Raid tonight: {left} more cards for full shields."
         return text
 
+    @safe
     def on_deck_browser(self, deck_browser, content) -> None:
         if mw.col is None or not self.config().get("show_deck_strip", True):
             return
@@ -172,7 +201,7 @@ class Controller:
 
     def on_js_message(self, handled, message, context):
         if message == "paaa:open":
-            self.open_window()
+            safe(self.open_window)()
             return True, None
         return handled
 
@@ -181,7 +210,7 @@ controller = Controller()
 
 
 def _setup() -> None:
-    mw.addonManager.setWebExports(__name__, r"ui/web/.*\.(css|js)")
+    mw.addonManager.setWebExports(__name__, r"ui/web/.*\.(css|js|ttf)")
     action = QAction("Per Aspera ad Astra", mw)
     qconnect(action.triggered, controller.open_window)
     mw.form.menuTools.addAction(action)
