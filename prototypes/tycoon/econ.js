@@ -15,26 +15,26 @@
   const BUILDINGS = {
     hq: { name: "Command Centre", unique: true, max: 5,
       cost: [0, 3000, 12000, 36000, 90000], cards: [0, 40, 90, 160, 260],
-      blurb: "Unlocks more land and higher building levels." },
+      blurb: "More land, higher levels." },
     mine: { name: "Credit Mine", max: 5,
       cost: [400, 1400, 4000, 10000, 24000], cards: [15, 30, 55, 90, 140],
       perCard: [3, 6, 10, 15, 21], limit: (hq) => hq + 1,
-      blurb: "Every card you review earns more credits." },
+      blurb: "More credits per card." },
     lab: { name: "Research Lab", unique: true, max: 5,
       cost: [1000, 3200, 9000, 22000, 52000], cards: [20, 40, 70, 110, 170],
       pct: [0.05, 0.10, 0.16, 0.23, 0.32],
-      blurb: "Boosts the income of this colony's mines." },
+      blurb: "Boosts this colony's income." },
     yard: { name: "Shipyard", unique: true, max: 5,
       cost: [1200, 4000, 11000, 26000, 60000], cards: [25, 45, 80, 130, 200],
-      blurb: "Builds warships. Higher levels unlock bigger ships." },
+      blurb: "Builds warships." },
     drones: { name: "Drone Bay", unique: true, max: 5,
       cost: [1800, 6000, 16000, 36000, 80000], cards: [30, 55, 90, 140, 210],
       builders: [1, 1, 2, 2, 3],
-      blurb: "Construction drones: build more things at once." },
+      blurb: "Build more at once." },
     garden: { name: "Biodome", max: 3,
       cost: [700, 2400, 7000], cards: [10, 20, 40],
       pct: [0.02, 0.04, 0.07], limit: () => 2,
-      blurb: "A garden under glass. Happy colonists, a little more income." }
+      blurb: "A little more income." }
   };
   const BUILD_ORDER = ["mine", "lab", "yard", "drones", "garden"];
 
@@ -295,8 +295,8 @@
     const col = S.colonies[ci], B = BUILDINGS[type];
     if (B.unique && col.buildings.some((b) => b.type === type)) return { ok: false, why: "One per colony" };
     if (B.limit && col.buildings.filter((b) => b.type === type).length >= B.limit(hqLevel(col)))
-      return { ok: false, why: `Limit ${B.limit(hqLevel(col))} per colony at this Command Centre level` };
-    if (!openTiles(col).some(([q, r]) => tileFree(col, q, r))) return { ok: false, why: "No free land: upgrade the Command Centre" };
+      return { ok: false, why: `Max ${B.limit(hqLevel(col))}: upgrade the Command Centre` };
+    if (!openTiles(col).some(([q, r]) => tileFree(col, q, r))) return { ok: false, why: "No free land" };
     if (freeBuilders(S) < 1) return { ok: false, why: "All builders busy" };
     if (S.credits < B.cost[0]) return { ok: false, why: "Not enough credits" };
     return { ok: true };

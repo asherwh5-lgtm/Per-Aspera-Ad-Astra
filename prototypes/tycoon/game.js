@@ -43,35 +43,16 @@
   // ==================================================================
   // ART — two looks: "day" (architectural model) and "night" (cinematic)
   // ==================================================================
-  const LOOK_ORDER = ["term", "day", "night"], LOOK_NAME = { term: "Terminal", day: "Day", night: "Night" };
-  let LOOK = (() => { try { const l = localStorage.getItem("paaa-look-v2"); return LOOK_ORDER.includes(l) ? l : "term"; } catch (e) { return "term"; } })();
-  function setLook(l) { LOOK = l; try { localStorage.setItem("paaa-look-v2", l); } catch (e) {} LOOK_ORDER.forEach((k) => document.body.classList.toggle("look-" + k, k === l)); }
+  const LOOK = "term";
 
-  const LOOKS = {
-    day: {
-      marble: ["#f4f1ea", "#dedad1", "#c3bdb1"], stone: ["#ddd6c8", "#c5bcab", "#a69c8a"], dark: ["#b8af9f", "#9d9383", "#7f766a"],
-      roof: ["#c99a7c", "#b48466", "#946a51"], lead: ["#a9b1ac", "#8f9893", "#727b77"],
-      gold: "#b89a5c", goldHi: "#d8c18c", goldDk: "#866d3d", steel: "#6d6a66",
-      glass: "#a7b7ba", glassHi: "#dfe8e9", glow: "#7fc8d8", win: "#6f7a80", winGlow: false,
-      shadow: "#3b3328", shadowA: .22, edge: -.13, tree: "#6f7c5e", cypress: "#4b5944", water: "#9fb8bd",
-      person: "#4a4540", cape: "#7c3b3b", night: false, grain: .14
-    },
-    night: {
-      marble: ["#8d91a3", "#61657a", "#46495b"], stone: ["#71748a", "#525568", "#3b3d4d"], dark: ["#4f5263", "#3a3c4a", "#2b2c37"],
-      roof: ["#7a5e57", "#5d4641", "#45332f"], lead: ["#56606a", "#434b54", "#333941"],
-      gold: "#e0be6c", goldHi: "#ffe3a2", goldDk: "#9a7a3c", steel: "#8a8fa0",
-      glass: "#2b4152", glassHi: "#6fa8c0", glow: "#64d8ff", win: "#ffc56f", winGlow: true,
-      shadow: "#04050b", shadowA: .45, edge: -.18, tree: "#2f3d36", cypress: "#25322c", water: "#2c4a5e",
-      person: "#1b1d26", cape: "#6a2a30", night: true, grain: .2
-    }
-  };
+  const LOOKS = {};
   LOOKS.term = {
     marble: ["#163322", "#0e2416", "#08170e"], stone: ["#11291a", "#0b1d12", "#06120b"], dark: ["#0a1d11", "#07150c", "#040d07"],
     roof: ["#143020", "#0d2216", "#08150d"], lead: ["#12301e", "#0b2114", "#06140c"],
     gold: "#86ffb4", goldHi: "#d2ffe0", goldDk: "#3fb36e", steel: "#55e08f",
     glass: "#0b2717", glassHi: "#5dff9a", glow: "#a8ffcb", win: "#a8ffcb", winGlow: true,
     shadow: "#000", shadowA: .55, edge: -.18, tree: "#174a2a", cypress: "#123d22", water: "#082214",
-    person: "#a8ffcb", cape: "#3fb36e", night: true, grain: .18,
+    person: "#a8ffcb", cape: "#d6463a", night: true, grain: .18,
     line: "#3be37c", pave: ["#08160d", "#07130b"], grid: "#1c5c34", term: true
   };
   const A = () => LOOKS[LOOK];
@@ -346,8 +327,8 @@
   function shipArt(x, y, sc, kind, enemy) {
     const a = A(), k = kind || "frigate";
     const len = { frigate: 46, cruiser: 62, dread: 82 }[k] * sc, h = len * .12;
-    const hull = enemy ? (a.night ? "#2a1a20" : "#4a3036") : a.marble[0], lower = enemy ? (a.night ? "#1a1015" : "#33222a") : a.marble[2];
-    const trim = enemy ? "#a8453a" : a.gold, light = enemy ? "#ff5a4a" : a.glow;
+    const hull = enemy ? "#2a0c09" : a.marble[0], lower = enemy ? "#170605" : a.marble[2];
+    const trim = enemy ? "#ff5a4a" : a.gold, light = enemy ? "#ff6a50" : a.glow;
     let s = `<g>`;
     s += `<ellipse cx="${f1(x - len * .55)}" cy="${f1(y - h * .2)}" rx="${f1(len * .07)}" ry="${f1(h * .35)}" fill="${light}" opacity="${a.night ? .95 : .6}"${a.night ? ` filter="url(#bloom)"` : ""}/>`;
     // upper hull, superstructure, lower hull
@@ -452,7 +433,7 @@
     let s = `<svg viewBox="-400 -292 900 572" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Your colony on ${esc(pl.name)}">` + defs();
     s += `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tt.sky[0]}"/><stop offset="1" stop-color="${tt.sky[1]}"/></linearGradient>` +
       `<radialGradient id="haze" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="${a.term ? "#0a2a16" : a.night ? "#2a3150" : "#ffffff"}" stop-opacity="${a.term ? .6 : a.night ? .5 : .55}"/><stop offset="1" stop-color="${a.night ? "#2a3150" : "#ffffff"}" stop-opacity="0"/></radialGradient></defs>`;
-    s += `<rect x="-800" y="-700" width="2000" height="1600" fill="url(#sky)"/>`;
+    s += `<g filter="url(#phos)"><rect x="-800" y="-700" width="2000" height="1600" fill="url(#sky)"/>`;
     if (tt.stars) s += starfield(11, a.night ? 220 : 120, -600, -500, 1400, 700);
     s += skyObject(th.obj);
     s += `<ellipse cx="0" cy="40" rx="430" ry="260" fill="url(#haze)"/>`;
@@ -501,6 +482,7 @@
     s += `<polygon points="${pts([top, right, bottom, left])}" fill="#fff" filter="url(#grain)" pointer-events="none"/>`;
 
     // buildings, back to front
+    let alerts = "";
     const bl = col.buildings.map((b, i) => ({ b, i })).sort((p1, p2) => (p1.b.tile[0] + p1.b.tile[1]) - (p2.b.tile[0] + p2.b.tile[1]));
     bl.forEach(({ b, i }) => {
       const [x, y] = P(b.tile[0], b.tile[1]);
@@ -510,8 +492,8 @@
       if (b.job) s += scaffold(x, y, H * (b.level === 0 ? .45 : .75), b.job);
       if (b.damaged) {
         const hh = H * .7;
-        s += `<g opacity=".7" fill="${a.night ? "#5a5e6e" : "#8a8680"}"><ellipse class="hover" cx="${x - 6}" cy="${y - hh}" rx="9" ry="6"/><ellipse class="hover" style="animation-delay:.6s" cx="${x + 4}" cy="${y - hh - 12}" rx="7" ry="5"/><ellipse class="hover" style="animation-delay:1.2s" cx="${x - 2}" cy="${y - hh - 23}" rx="5" ry="3.5"/></g>` +
-          `<g><rect x="${x - 40}" y="${y - hh - 50}" width="80" height="18" rx="3" fill="${a.night ? "#1a0c10" : "#f6efe8"}" stroke="#a8453a" stroke-width=".8"/><text x="${x}" y="${y - hh - 38}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="9" letter-spacing=".04em" fill="${a.night ? "#ffb3a6" : "#8a2f26"}">REPAIR ${Math.ceil(b.damaged.left)} CARDS</text></g>`;
+        s += `<g opacity=".7" fill="${a.night ? "#5a5e6e" : "#8a8680"}"><ellipse class="hover" cx="${x - 6}" cy="${y - hh}" rx="9" ry="6"/><ellipse class="hover" style="animation-delay:.6s" cx="${x + 4}" cy="${y - hh - 12}" rx="7" ry="5"/><ellipse class="hover" style="animation-delay:1.2s" cx="${x - 2}" cy="${y - hh - 23}" rx="5" ry="3.5"/></g>`;
+        alerts += `<g><rect x="${x - 30}" y="${y - hh - 50}" width="60" height="18" rx="2" fill="#1a0604" stroke="#ff5a4a" stroke-width=".8"/><text x="${x}" y="${y - hh - 38}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="9" letter-spacing=".04em" fill="#ff8a7a">REPAIR ${Math.ceil(b.damaged.left)}</text></g>`;
       }
       const cid = E.crewAt(S, ui.ci, i);
       if (cid) s += `<g pointer-events="none">${figure(x + 30, y + 14, 1.05, false)}</g>`;
@@ -519,6 +501,7 @@
       s += `</g>`;
     });
 
+    s += `</g>` + alerts;
     // you, walking your rounds
     if (S.commander) s += `<g pointer-events="none">${figure(0, 0, 1.3, true)}<animateMotion dur="26s" repeatCount="indefinite" path="M0,52 L84,8 L0,-38 L-84,8 Z"/></g>`;
     // raiders and your shield
@@ -530,12 +513,12 @@
     // a few of your ships on patrol
     const shown = Math.min(3, S.fleet.frigate + S.fleet.cruiser + S.fleet.dread);
     if (shown) {
-      s += `<g transform="translate(0 -30) scale(1 .4)" pointer-events="none">`;
+      s += `<g filter="url(#phos)"><g transform="translate(0 -30) scale(1 .4)" pointer-events="none">`;
       for (let i = 0; i < shown; i++) {
         const kind = i < S.fleet.dread ? "dread" : i < S.fleet.dread + S.fleet.cruiser ? "cruiser" : "frigate";
         s += `<g class="orbiter" style="animation-duration:${30 + i * 4}s;animation-delay:-${i * 6}s"><g transform="translate(${300 + i * 14} 0) scale(1 2.5)">${shipArt(0, 0, .32, kind)}</g></g>`;
       }
-      s += `</g>`;
+      s += `</g></g>`;
     }
     s += `<g id="fx"></g></svg>`;
     return s;
@@ -550,7 +533,8 @@
     const a = A(), next = E.nextTarget(S), day = !a.night;
     const ink = day ? "#5a4e3c" : "#d6c08a", bg = day ? "#efe8da" : "#0c0d18", faint = day ? .16 : .1;
     let s = `<svg viewBox="-450 -300 1320 600" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Galaxy map">` + defs();
-    s += `<rect x="-900" y="-700" width="2200" height="1600" fill="${bg}"/>`;
+    let alerts = "";
+    s += `<g filter="url(#phos)"><rect x="-900" y="-700" width="2200" height="1600" fill="${bg}"/>`;
     s += `<rect x="-900" y="-700" width="2200" height="1600" fill="#fff" filter="url(#mottle)" opacity="${day ? .16 : .12}"/>`;
     s += starfield(7, day ? 160 : 300, -700, -500, 1600, 1000, day ? "#5a4e3c" : "#fff");
     [160, 320, 480, 640, 800].forEach((r) => { s += `<circle cx="-380" cy="40" r="${r}" fill="none" stroke="${ink}" stroke-opacity="${faint}" stroke-width=".8"/>`; });
@@ -566,14 +550,14 @@
       const [x, y] = GPOS[p.id], th = THEMES[p.theme], owned = S.captured.includes(p.id), isNext = next && next.id === p.id;
       const r = p.id === "core" ? 18 : p.id === "earth" ? 10 : 8, known = owned || isNext;
       s += `<g class="gnode" data-planet="${p.id}" style="cursor:${owned ? "pointer" : "default"}">`;
-      if (isNext) s += `<circle class="pulse" cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#a8453a" stroke-width="1"/>`;
+      if (isNext) alerts += `<circle class="pulse" cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#ff5a4a" stroke-width="1.2"/>`;
       if (owned) s += `<circle cx="${x}" cy="${y}" r="${r + 4}" fill="none" stroke="${a.gold}" stroke-width="1.2"/>`;
       s += known ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${mix(th.ground, day ? "#d8cdb8" : "#20202c", .35)}" stroke="${ink}" stroke-width=".8"/><path d="M${x + r * .2},${y - r} A${r},${r} 0 0 1 ${x + r * .2},${y + r} A${r * .7},${r} 0 0 0 ${x + r * .2},${y - r} Z" fill="#000" opacity=".22"/>`
         : `<circle cx="${x}" cy="${y}" r="${r * .6}" fill="none" stroke="${ink}" stroke-width=".8" opacity=".5"/>`;
-      if (isNext) s += `<g transform="translate(${x} ${y - r - 16})"><rect x="-34" y="-9" width="68" height="16" rx="2" fill="${day ? "#f6efe3" : "#1a0d12"}" stroke="#a8453a" stroke-width=".8"/><text y="2.6" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="9" letter-spacing=".05em" fill="${day ? "#8a2f26" : "#ffb3a6"}">DEFENCE ${fmt(p.def)}</text></g>`;
+      if (isNext) alerts += `<g transform="translate(${x} ${y - r - 16})"><rect x="-26" y="-9" width="52" height="16" rx="2" fill="#1a0604" stroke="#ff5a4a" stroke-width=".8"/><text y="3" text-anchor="middle" font-family="VT323, monospace" font-size="13" fill="#ff8a7a">${fmt(p.def)}</text></g>`;
       s += `<text x="${x}" y="${y + r + 15}" text-anchor="middle" font-family="Cinzel, serif" font-size="10.5" letter-spacing=".08em" stroke="${bg}" stroke-width="4" paint-order="stroke" fill="${owned ? a.gold : ink}" opacity="${known ? 1 : .45}">${known ? esc(p.name.toUpperCase()) : "UNCHARTED"}</text></g>`;
     });
-    s += `<g id="fx"></g></svg>`;
+    s += `</g>` + alerts + `<g id="fx"></g></svg>`;
     return s;
   }
 
@@ -666,7 +650,7 @@
         hair + (look.style === 3 ? "" : `<path d="M28.6,30.4 C26.4,29.4 25.2,32.2 26.4,34.4 C27.2,35.8 28.8,35.6 29,34.4" fill="${ivory}" stroke="${ivoryDeep}" stroke-width=".55"/>`) +
         `<path d="M40.2,38.5 L42.3,38.3 M43,35.9 L41.8,35.6" stroke="${ivoryDeep}" stroke-width=".5" fill="none"/>` + (look.laurel || look.rarity === "legendary" ? laurel(31.5, 24.5, "#c9a24f", "#8a6a28") : "");
     }
-    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
+    return `<svg class="cameo" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
       <defs><radialGradient id="${id}r" cx=".3" cy=".25" r=".9"><stop offset="0" stop-color="${m[0]}"/><stop offset=".55" stop-color="${m[1]}"/><stop offset="1" stop-color="${m[2]}"/></radialGradient>
       <radialGradient id="${id}f" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${shade(field, .18)}"/><stop offset="1" stop-color="${shade(field, -.25)}"/></radialGradient>
       <clipPath id="${id}c"><ellipse cx="32" cy="32" rx="25.5" ry="27.5"/></clipPath></defs>
@@ -691,14 +675,13 @@
     const styles = ["Curls", "Long", "Gathered", "Galea"];
     const fields = [["porphyry", "Porphyry"], ["lapis", "Lapis"], ["onyx", "Onyx"], ["carnelian", "Carnelian"]];
     return `<div class="overlay"><div class="modal make">
-      <h2>Take command</h2><p>Every card you review drives your colony forward. Your likeness will be carved on the imperial seal.</p>
+      <h2>Take command</h2><p>Every card you review builds your empire.</p>
       <div class="makegrid"><div class="preview">${portrait(look, null, 168)}</div><div>
         <label class="fld">Name<input id="cmdName" maxlength="20" placeholder="Commander Asher" value="${esc(m.name)}" autocomplete="off"></label>
         <div class="fld">Profile<div class="swatches">${styles.map((n, i) => `<button class="swatch txt ${m.style === i ? "on" : ""}" data-make="style" data-val="${i}">${n}</button>`).join("")}</div></div>
         <div class="fld">Stone<div class="swatches">${fields.map(([k, n]) => `<button class="swatch stone ${m.field === k ? "on" : ""}" data-make="field" data-val="${k}" title="${n}" style="background:${FIELDS[k]}" aria-label="${n}"></button>`).join("")}</div></div>
       </div></div>
       <button class="btn" data-mkcmd="1">Begin</button>
-      <p class="fine">You start with one recruit pod. Open it to meet your first crew member.</p>
     </div></div>`;
   }
 
@@ -728,7 +711,7 @@
         <div class="reveal">${portrait(crewLook(c), R.color, 140)}
         <div class="rarity" style="color:${R.color}">${R.name} ${E.ROLES[c.role].name}</div>
         <h2>${esc(c.name)}</h2>
-        <p>${res.isNew ? `<b class="newtag">NEW!</b> ` : res.promoted ? `<b class="newtag">Promoted ${stars(k.stars)}</b> ` : "Already at max stars: +2,000 credits. "}${crewBonusText(c.id)}</p>
+        <p>${res.isNew ? `<b class="newtag">NEW</b> ` : res.promoted ? `<b class="newtag">Promoted ${stars(k.stars)}</b> ` : "Max stars: +2,000 credits. "}${crewBonusText(c.id)}</p>
         <div class="row-actions" style="justify-content:center">
           ${S.pods > 0 ? `<button class="btn blue" data-openpod="1">Open another (${S.pods})</button>` : ""}
           <button class="btn" data-crewsel="${c.id}">Put to work</button>
@@ -741,37 +724,33 @@
   function raidBar() {
     if (!S.raid) return "";
     const R = S.raid, frac = Math.min(1, R.charge / R.need), full = frac >= 1;
-    return `<div class="raidbar ${full ? "safe" : ""}"><span class="ico">${full ? ICON.shield : ICON.alert}</span><b>${full ? "Shields full" : "Raid tonight"}</b>
-      <span>${esc(R.faction)} raiders arrive at the end of today. ${full ? "Your colony is safe." : `Review ${R.need - R.charge} more cards to block them completely.`}</span>
-      <span class="meter"><i style="width:${Math.round(frac * 100)}%"></i></span><b>${R.charge}/${R.need}</b></div>`;
+    return `<div class="raidbar ${full ? "safe" : ""}" title="${full ? "Shields full. Your colony is safe tonight." : `Review ${R.need - R.charge} more cards today to block the raid.`}"><span class="ico">${full ? ICON.shield : ICON.alert}</span><b>${full ? "Shields full" : "Raid tonight"}</b>
+      <span class="who">${esc(R.faction)}</span><span class="meter"><i style="width:${Math.round(frac * 100)}%"></i></span><b class="cnt">${R.charge}/${R.need}</b></div>`;
   }
   function raidResultOverlay(r) {
     const name = (d) => `${E.planet(d.planet).name} ${E.BUILDINGS[d.type].name}`;
-    const title = r.frac >= 1 ? "Raid repelled!" : r.frac >= .5 ? "Raid partly blocked" : "You were raided!";
-    const col = r.frac >= 1 ? "var(--good)" : r.frac >= .5 ? "var(--gold)" : "var(--bad)";
+    const title = r.frac >= 1 ? "Raid repelled" : r.frac >= .5 ? "Raid partly blocked" : "You were raided";
+    const col = r.frac >= 1 ? "var(--edge-strong)" : "var(--alert)";
     $("#overlay").innerHTML = `<div class="overlay"><div class="modal" style="border-color:${col}">
       <h2 style="color:${col}">${title}</h2>
-      <p>The ${esc(r.faction)} hit your shields at ${Math.round(r.frac * 100)}% charge.</p>
-      <div class="loot">${r.frac >= 1 ? `<span class="good">+${fmt(r.bounty)} credits bounty</span><span>+1 recruit pod</span>` : `<span class="bad">Stolen: ${fmt(r.stolen)} credits</span>${r.damaged ? `<span class="bad">Damaged: ${esc(name(r.damaged))}</span>` : ""}`}</div>
-      ${r.damaged ? `<p>Damaged buildings stop working until you review 30 cards to repair them.</p>` : ""}
-      ${r.frac < 1 ? `<p>Next time, review ${E.RAID_CARDS} cards on raid day to block it completely.</p>` : ""}
+      <p>Shields at ${Math.round(r.frac * 100)}%</p>
+      <div class="loot">${r.frac >= 1 ? `<span class="good">+${fmt(r.bounty)} credits</span><span>+1 recruit pod</span>` : `<span class="alert">\u2212${fmt(r.stolen)} credits</span>${r.damaged ? `<span class="alert">${esc(name(r.damaged))} damaged</span>` : ""}`}</div>
       <button class="btn" data-dismiss="1">${r.frac >= 1 ? "Collect" : "Rebuild"}</button></div></div>`;
   }
 
   // ---- crew roster
   function panelCrew() {
     const owned = Object.keys(S.crew).length;
-    let h = `<button class="close" data-close="1" aria-label="Close">×</button><h2>Your crew</h2><p>${owned} of ${E.CREW.length} recruited. Each crew member works in one kind of building and levels up as you review.</p>`;
-    if (S.pods > 0) h += `<div class="row-actions"><button class="btn blue" data-openpod="1"><span class="ico">${ICON.pod}</span>Open recruit pod (${S.pods})</button></div>`;
+    let h = `<button class="close" data-close="1" aria-label="Close">×</button><h2>Your crew</h2><p>${owned} of ${E.CREW.length} recruited</p>`;
+    if (S.pods > 0) h += `<div class="row-actions"><button class="btn blue" data-openpod="1"><span class="ico">${ICON.pod}</span>Open pod (${S.pods})</button></div>`;
     if (ui.crewSel && S.crew[ui.crewSel]) {
       const id = ui.crewSel, c = E.crewDef(id), k = S.crew[id], R = E.RARITY[c.rarity], role = E.ROLES[c.role];
       const post = E.crewPost(S, id);
       h += `<div class="crewdetail" style="border-color:${R.color}"><div style="display:flex;gap:12px;align-items:center">${portrait(crewLook(c), R.color, 84)}<div>
         <div class="rarity" style="color:${R.color}">${R.name} ${role.name}</div><div class="nm">${esc(c.name)} ${stars(k.stars)}</div>
-        <p>Level ${k.level}${k.level < 10 ? ` (${k.xp}/${40 * k.level} XP)` : " (max)"}</p></div></div>
-        <div class="bar" style="margin:6px 0"><i style="width:${k.level < 10 ? Math.round(k.xp / (40 * k.level) * 100) : 100}%;background:linear-gradient(180deg,#8af0b0,#39c46e)"></i></div>
-        <p>${crewBonusText(id)}.</p>
-        <p><b>${post ? `On duty at ${esc(E.planet(S.colonies[post[0]].planet).name)} ${E.BUILDINGS[role.building].name}.` : "Off duty. Put them to work to earn the bonus and XP."}</b></p>
+        <p>Level ${k.level}${k.level < 10 ? "" : " (max)"}</p></div></div>
+        <div class="bar" style="margin:6px 0"><i style="width:${k.level < 10 ? Math.round(k.xp / (40 * k.level) * 100) : 100}%"></i></div>
+        <p>${crewBonusText(id)}${post ? "" : " <b>(off duty)</b>"}</p>
         <div class="assignlist">`;
       let any = false;
       S.colonies.forEach((col, ci) => col.buildings.forEach((b, bi) => {
@@ -780,7 +759,7 @@
         const here = post && post[0] === ci && post[1] === bi, other = E.crewAt(S, ci, bi);
         h += `<button class="btn small ${here ? "" : "blue"}" data-assign="${id}" data-ci="${ci}" data-bi="${bi}" ${here ? "disabled" : ""}>${here ? "✓ " : ""}${esc(E.planet(col.planet).name)} ${E.BUILDINGS[b.type].name} Lv${b.level}${other && !here ? " (swap)" : ""}</button>`;
       }));
-      if (!any) h += `<p>You need a ${E.BUILDINGS[role.building].name} for them to work in.</p>`;
+      if (!any) h += `<p>Needs a ${E.BUILDINGS[role.building].name}</p>`;
       if (post) h += `<button class="btn small red" data-assign="" data-ci="${post[0]}" data-bi="${post[1]}">Send off duty</button>`;
       h += `</div></div>`;
     }
@@ -799,15 +778,15 @@
     const role = roleFor(b.type);
     if (!role || b.level < 1) return "";
     const R = E.ROLES[role], id = E.crewAt(S, ci, bi);
-    let h = `<h3>Crew slot: ${R.name}</h3>`;
+    let h = `<h3>${R.name}</h3>`;
     if (id) {
       const c = E.crewDef(id), k = S.crew[id], RR = E.RARITY[c.rarity];
       return h + `<div class="crewdetail" style="border-color:${RR.color}"><div style="display:flex;gap:10px;align-items:center">${portrait(crewLook(c), RR.color, 56)}<div style="flex:1">
-        <div class="nm">${esc(c.name)} ${stars(k.stars)}</div><p>Lv ${k.level}. ${crewBonusText(id)}.</p></div></div>
+        <div class="nm">${esc(c.name)} ${stars(k.stars)}</div><p>${crewBonusText(id)}</p></div></div>
         <div class="row-actions"><button class="btn small blue" data-crewsel="${id}">Details</button><button class="btn small red" data-assign="" data-ci="${ci}" data-bi="${bi}">Off duty</button></div></div>`;
     }
     const free = Object.keys(S.crew).filter((cid) => E.crewDef(cid).role === role).sort((a, c) => E.crewBonus(S, c) - E.crewBonus(S, a));
-    if (!free.length) return h + `<p>No ${R.name}s yet. Recruit pods can contain them.</p>`;
+    if (!free.length) return h + `<p>None yet</p>`;
     h += `<div class="assignlist">`;
     free.forEach((cid) => {
       const c = E.crewDef(cid), RR = E.RARITY[c.rarity], busy = E.crewPost(S, cid);
@@ -822,19 +801,19 @@
     const pc = E.perCard(S), busy = E.jobs(S).length, total = E.builders(S);
     const pct = Math.min(100, Math.round(S.today / E.GOAL * 100));
     const cl = E.commanderLevel(S), lo = E.cardsForCommander(cl), hi = E.cardsForCommander(cl + 1);
-    const me = S.commander ? `<button class="chip me" data-crew="1" title="Commander ${esc(S.commander.name)}">${portrait(cmdLook(), null, 38)}<div><div class="nm">${esc(S.commander.name)}</div><div class="small">Commander Lv ${cl}</div><div class="meter thin"><i style="width:${Math.round((S.cards - lo) / (hi - lo) * 100)}%"></i></div></div></button>` : "";
+    const me = S.commander ? `<button class="chip me" data-crew="1" title="Commander ${esc(S.commander.name)}">${portrait(cmdLook(), null, 38)}<div><div class="nm">${esc(S.commander.name)}</div><div class="small">Lv ${cl}</div><div class="meter thin"><i style="width:${Math.round((S.cards - lo) / (hi - lo) * 100)}%"></i></div></div></button>` : "";
     const pods = `<button class="chip podchip ${S.pods ? "has" : ""}" data-openpod="1" ${S.pods ? "" : "disabled"}><span class="ico">${ICON.pod}</span><div><div class="big">${S.pods}</div><div class="small">recruit pod${S.pods === 1 ? "" : "s"}</div></div></button>`;
-    return me + pods + `<div class="chip coins" id="coinchip"><span class="ico">${ICON.coin}</span><div><div class="big">${fmt(S.credits)}</div><div class="small">+${fmt(pc)} per card</div></div></div>` +
+    return me + pods + `<div class="chip coins" id="coinchip"><span class="ico">${ICON.coin}</span><div><div class="big">${fmt(S.credits)}</div><div class="small">+${fmt(pc)}/card</div></div></div>` +
       `<div class="chip"><span class="ico">${ICON.fleet}</span><div><div class="big">${fmt(E.power(S))}</div><div class="small">fleet power</div></div></div>` +
-      `<div class="chip"><span class="ico">${ICON.drone}</span><div><div class="big">${busy}/${total}</div><div class="small">builders busy</div></div></div>` +
-      `<button class="chip lookbtn" data-look="1" title="Switch look: Terminal, Day, Night"><span class="ico">${LOOK === "night" ? ICON.moon : LOOK === "day" ? ICON.sun : ICON.term}</span><div><div class="big">${LOOK_NAME[LOOK]}</div><div class="small">look</div></div></button><div class="chip today"><span class="ico">${ICON.card}</span><div><div class="small">Day ${S.day}: ${S.today} / ${E.GOAL} cards ${S.goalPaid ? "(supply drop claimed)" : ""}</div><div class="meter"><i style="width:${pct}%"></i></div></div>` +
-      `<span class="ico" style="margin-left:6px">${ICON.flame}</span><div><div class="big">${S.streak}</div><div class="small">day streak</div></div></div>`;
+      `<div class="chip"><span class="ico">${ICON.drone}</span><div><div class="big">${busy}/${total}</div><div class="small">builders</div></div></div>` +
+      `<div class="chip today"><span class="ico">${ICON.card}</span><div><div class="small">${S.today} / ${E.GOAL} today</div><div class="meter"><i style="width:${pct}%"></i></div></div>` +
+      `<span class="ico" style="margin-left:6px">${ICON.flame}</span><div><div class="big">${S.streak}</div><div class="small">streak</div></div></div>`;
   }
   function tabs() {
     const owned = S.colonies.map((c, i) => `<button class="colbtn ${ui.view === "colony" && ui.ci === i ? "on" : ""}" data-col="${i}">${planetIcon(c.planet)}${esc(E.planet(c.planet).name)}${c.buildings.some((b) => b.job) ? '<span class="dot" title="Construction under way"></span>' : ""}</button>`).join("");
     const next = E.nextTarget(S);
     return `<button class="colbtn crew ${ui.view === "crew" ? "on" : ""}" data-crew="1"><span class="ico">${ICON.crew}</span>Crew ${Object.keys(S.crew).length}/${E.CREW.length}</button>` +
-      `<button class="colbtn galaxy ${ui.view === "galaxy" ? "on" : ""}" data-galaxy="1"><span class="ico">${ICON.galaxy}</span>Galaxy map${next && E.power(S) >= next.def ? '<span class="dot"></span>' : ""}</button>` + owned;
+      `<button class="colbtn galaxy ${ui.view === "galaxy" ? "on" : ""}" data-galaxy="1"><span class="ico">${ICON.galaxy}</span>Galaxy${next && E.power(S) >= next.def ? '<span class="dot"></span>' : ""}</button>` + owned;
   }
 
   function effectLines(type, L) {
@@ -854,13 +833,13 @@
   function panelColony() {
     const col = S.colonies[ui.ci], pl = E.planet(col.planet);
     const used = col.buildings.length - 1, plots = E.plots(col);
-    let h = `<h2>${esc(pl.name)}</h2><p>${col.planet === "earth" ? "Your homeworld." : `Taken from the ${esc(pl.holder)}.`} This colony earns <b class="gold">${fmt(E.colonyIncome(col, S, ui.ci))}</b> credits per card${pl.bonus ? `, with a +${Math.round(pl.bonus * 100)}% planet bonus` : ""}.</p>`;
-    h += `<div class="stat"><span>Land used</span><span>${used} / ${plots}</span></div>`;
-    h += `<h3>${ui.tile ? "Build on this plot" : "Build"}</h3><div class="cards">`;
+    let h = `<h2>${esc(pl.name)}</h2><p><b class="gold">${fmt(E.colonyIncome(col, S, ui.ci))}</b> credits per card${pl.bonus ? ` (+${Math.round(pl.bonus * 100)}% world bonus)` : ""}</p>`;
+    h += `<div class="stat"><span>Land</span><span>${used} / ${plots}</span></div>`;
+    h += `<h3>Build</h3><div class="cards">`;
     E.BUILD_ORDER.forEach((type) => {
       const B = E.BUILDINGS[type], chk = E.buildCheck(S, ui.ci, type);
       h += `<button class="card" data-build="${type}" ${chk.ok ? "" : "disabled"}>${buildingThumb(type, 1, 90)}<div><div class="nm">${B.name}</div><div class="bl">${B.blurb}</div>` +
-        `<div class="meta">${priceHTML(B.cost[0])}<span class="cardsneeded">${B.cards[0]} cards to build</span></div>${chk.ok ? "" : `<div class="why">${esc(chk.why)}</div>`}</div></button>`;
+        `<div class="meta">${priceHTML(B.cost[0])}<span class="cardsneeded">${B.cards[0]} cards</span></div>${chk.ok || chk.why === "Not enough credits" ? "" : `<div class="why">${esc(chk.why)}</div>`}</div></button>`;
     });
     return h + `</div>`;
   }
@@ -870,22 +849,21 @@
     let h = `<button class="close" data-close="1" aria-label="Close">×</button><h2>${B.name}<span class="lvl">Lv ${b.level}</span></h2><p>${B.blurb}</p>`;
     h += `<div class="thumb">${buildingThumb(b.type, Math.max(1, b.level), 130)}</div>`;
     effectLines(b.type, Math.max(1, b.level)).forEach(([k, v]) => { h += `<div class="stat"><span>${k}</span><span>${v}</span></div>`; });
-    if (b.damaged) h += `<div class="why">Damaged in a raid. Not working until repaired: ${Math.ceil(b.damaged.left)} more cards.</div>`;
+    if (b.damaged) h += `<div class="why alert">Damaged: ${Math.ceil(b.damaged.left)} cards to repair</div>`;
     h += crewSlot(ui.ci, ui.sel, b);
     if (b.job) {
       const frac = 1 - b.job.left / b.job.total;
-      h += `<h3>Under construction: level ${b.job.to}</h3><div class="bar"><i style="width:${Math.round(frac * 100)}%"></i></div><p>${Math.ceil(b.job.left)} more cards to finish. Keep reviewing.</p>`;
+      h += `<h3>Building Lv ${b.job.to}</h3><div class="bar"><i style="width:${Math.round(frac * 100)}%"></i></div><p>${Math.ceil(b.job.left)} cards to go</p>`;
     } else if (b.level < B.max) {
       const chk = E.upgradeCheck(S, ui.ci, ui.sel);
-      h += `<div class="row-actions"><button class="btn" data-upgrade="1" ${chk.ok ? "" : "disabled"}>Upgrade to Lv ${b.level + 1}: ${priceHTML(B.cost[b.level])}</button></div>`;
-      h += `<p style="margin-top:8px">Takes <b class="num-you">${B.cards[b.level]} cards</b> to build.</p>`;
-      if (!chk.ok) h += `<div class="why">${esc(chk.why)}</div>`;
+      h += `<div class="row-actions"><button class="btn" data-upgrade="1" ${chk.ok ? "" : "disabled"}>Upgrade to Lv ${b.level + 1}: ${priceHTML(B.cost[b.level])}</button><span class="cardsneeded">${B.cards[b.level]} cards</span></div>`;
+      if (!chk.ok && chk.why !== "Not enough credits") h += `<div class="why">${esc(chk.why)}</div>`;
     } else h += `<p class="maxed">Maximum level</p>`;
     if (b.type === "yard" && b.level > 0) {
       h += `<h3>Build warships</h3><div class="ships">`;
       Object.entries(E.SHIPS).forEach(([k, sh]) => {
         const locked = E.yardLevel(S) < sh.yard;
-        h += `<div class="ship"><svg viewBox="-40 -20 84 34">${defs()}${shipArt(0, 0, .85, k)}</svg><div><div class="nm">${sh.name}</div><div class="bl">${locked ? `Needs Shipyard Lv ${sh.yard}` : `Power ${sh.power}. You have ${S.fleet[k]}.`}</div></div>` +
+        h += `<div class="ship"><svg viewBox="-40 -20 84 34">${defs()}${shipArt(0, 0, .85, k)}</svg><div><div class="nm">${sh.name}</div><div class="bl">${locked ? `Needs Shipyard Lv ${sh.yard}` : `Power ${sh.power}, own ${S.fleet[k]}`}</div></div>` +
           `<div style="display:flex;gap:4px;flex-direction:column"><button class="btn small" data-ship="${k}" data-n="1" ${locked || S.credits < sh.cost ? "disabled" : ""}>${priceHTML(sh.cost)}</button>` +
           `<button class="btn small blue" data-ship="${k}" data-n="10" ${locked || S.credits < sh.cost * 10 ? "disabled" : ""}>×10</button></div></div>`;
       });
@@ -896,20 +874,20 @@
 
   function panelGalaxy() {
     const next = E.nextTarget(S), pow = E.power(S);
-    let h = `<h2>Galaxy map</h2><p>${S.captured.length} of ${E.PLANETS.length} worlds are yours.</p>`;
+    let h = `<h2>Galaxy</h2><p>${S.captured.length} of ${E.PLANETS.length} worlds</p>`;
     if (next) {
       const frac = Math.min(1, pow / next.def);
-      h += `<h3>Next target</h3><div style="display:flex;gap:12px;align-items:center"><svg viewBox="0 0 26 26" width="54" height="54">${planetIcon(next.id).replace(/<\/?svg[^>]*>/g, "")}</svg><div><div class="nm" style="font-family:var(--display);font-size:20px;font-weight:700">${esc(next.name)}</div><p>${esc(next.sys)}. Held by the ${esc(next.holder)}.</p></div></div>`;
-      h += `<div class="versus"><div><div class="num num-you">${fmt(pow)}</div><div class="lbl">your fleet</div></div><div class="vs">vs</div><div><div class="num num-them">${fmt(next.def)}</div><div class="lbl">their defences</div></div></div>`;
+      h += `<h3>Next target</h3><div style="display:flex;gap:12px;align-items:center"><svg viewBox="0 0 26 26" width="54" height="54">${planetIcon(next.id).replace(/<\/?svg[^>]*>/g, "")}</svg><div><div class="nm" style="font-family:var(--display);font-size:20px;font-weight:700">${esc(next.name)}</div><p>${esc(next.holder)}</p></div></div>`;
+      h += `<div class="versus"><div><div class="num num-you">${fmt(pow)}</div><div class="lbl">you</div></div><div class="vs">vs</div><div><div class="num num-them">${fmt(next.def)}</div><div class="lbl">them</div></div></div>`;
       h += `<div class="bar"><i style="width:${Math.round(frac * 100)}%"></i></div>`;
-      h += `<div class="row-actions"><button class="btn red" data-attack="1" ${pow >= next.def ? "" : "disabled"}>⚔ Launch the attack</button></div>`;
+      h += `<div class="row-actions"><button class="btn red" data-attack="1" ${pow >= next.def ? "" : "disabled"}>Attack</button></div>`;
       if (pow < next.def) {
         const need = next.def - pow;
-        h += `<p style="margin-top:8px">You need <b>${fmt(need)}</b> more fleet power. Build warships at a Shipyard.</p>`;
-      } else h += `<p style="margin-top:8px">Half your fleet will be lost in the battle. Capturing it gives you a new colony and +${Math.round(next.bonus * 100)}% income there.</p>`;
+        h += `<p style="margin-top:8px"><b>${fmt(need)}</b> more power needed</p>`;
+      } else h += `<p style="margin-top:8px">Costs half your fleet</p>`;
     } else h += `<p class="maxed">The whole galaxy is yours</p>`;
     h += `<h3>Your fleet</h3>`;
-    Object.entries(E.SHIPS).forEach(([k, sh]) => { h += `<div class="stat"><span>${sh.name}s (power ${sh.power})</span><span>${S.fleet[k]}</span></div>`; });
+    Object.entries(E.SHIPS).forEach(([k, sh]) => { h += `<div class="stat"><span>${sh.name}s</span><span>${S.fleet[k]}</span></div>`; });
     return h;
   }
 
@@ -943,7 +921,7 @@
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.setAttribute("class", "float");
       g.style.animationDelay = (i * 0.08) + "s";
-      g.innerHTML = `<text x="${x}" y="${y - 66}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="11" letter-spacing=".04em" fill="${A().night ? "#ffe3a2" : "#6d5526"}" stroke="${A().night ? "#0c0d16" : "#f6f2ea"}" stroke-width="2.5" paint-order="stroke">+${fmt(per)}</text>`;
+      g.innerHTML = `<text x="${x}" y="${y - 66}" text-anchor="middle" font-family="VT323, monospace" font-size="15" fill="${A().gold}" stroke="#020804" stroke-width="2.5" paint-order="stroke">+${fmt(per)}</text>`;
       fx.appendChild(g);
       setTimeout(() => g.remove(), 1600);
     });
@@ -955,12 +933,12 @@
     if (fx && ui.view === "colony") {
       const [x, y] = P(1, 3);
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-      g.innerHTML = `<g class="drop"><path d="M${x - 22},${y - 56} Q${x},${y - 86} ${x + 22},${y - 56}" fill="${A().night ? "#6a2a30" : "#8e4a42"}"/><line x1="${x - 21}" y1="${y - 56}" x2="${x - 7}" y2="${y - 24}" stroke="${A().steel}" stroke-width=".6"/><line x1="${x + 21}" y1="${y - 56}" x2="${x + 7}" y2="${y - 24}" stroke="${A().steel}" stroke-width=".6"/>` +
+      g.innerHTML = `<g class="drop"><path d="M${x - 22},${y - 56} Q${x},${y - 86} ${x + 22},${y - 56}" fill="${A().marble[0]}" stroke="${A().line}" stroke-width=".6"/><line x1="${x - 21}" y1="${y - 56}" x2="${x - 7}" y2="${y - 24}" stroke="${A().steel}" stroke-width=".6"/><line x1="${x + 21}" y1="${y - 56}" x2="${x + 7}" y2="${y - 24}" stroke="${A().steel}" stroke-width=".6"/>` +
         box3(x, y, .28, 16, A().stone) + `<polyline points="${pts([[x - 13, y - 16], [x, y - 16 + 7], [x + 13, y - 16]])}" fill="none" stroke="${A().gold}" stroke-width="1"/></g>`;
       fx.appendChild(g);
       setTimeout(() => g.remove(), 2600);
     }
-    toast(`Daily goal reached! Supply drop: +${fmt(amount)} credits`);
+    toast(`Daily goal: +${fmt(amount)} credits`);
   }
 
   function afterReview(res) {
@@ -987,7 +965,7 @@
     if (kind === "reset") { S = E.newState(); ui.ci = 0; ui.sel = null; ui.tile = null; ui.view = "colony"; ui.crewSel = null; save(); $("#overlay").innerHTML = ""; render(); return; }
     if (kind === "skip") {
       const r = E.endDay(S); save(); render();
-      if (r.raid) raidResultOverlay(r.raid); else toast("A day without study. Your streak is broken.");
+      if (r.raid) raidResultOverlay(r.raid); else toast("Streak broken");
       return;
     }
     const days = kind === "week" ? 7 : 1;
@@ -1041,7 +1019,7 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-look],.bld,.tile,.gnode");
+    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],.bld,.tile,.gnode");
     if (!t) return;
     const d = t.dataset;
     if (d.make) {
@@ -1055,7 +1033,6 @@
       save(); $("#overlay").innerHTML = ""; render();
       return setTimeout(openPodOverlay, 400);
     }
-    if (d.look) { setLook(LOOK_ORDER[(LOOK_ORDER.indexOf(LOOK) + 1) % LOOK_ORDER.length]); return render(); }
     if (d.openpod) return openPodOverlay();
     if (d.dismiss) { $("#overlay").innerHTML = ""; return render(); }
     if (d.crewsel) { $("#overlay").innerHTML = ""; ui.view = "crew"; ui.crewSel = d.crewsel; return render(); }
@@ -1064,7 +1041,7 @@
       const r = E.assignCrew(S, +d.ci, +d.bi, d.assign || null);
       if (!r.ok) return toast(r.why);
       save(); render();
-      return toast(d.assign ? `${E.crewDef(d.assign).name} is on duty.` : "Sent off duty.");
+      return toast(d.assign ? `${E.crewDef(d.assign).name} on duty` : "Off duty");
     }
     if (d.proto) return proto(d.proto);
     if (d.col !== undefined) { ui.view = "colony"; ui.ci = +d.col; ui.sel = null; ui.tile = null; return render(); }
@@ -1074,20 +1051,20 @@
       if (!r.ok) return toast(r.why);
       const col = S.colonies[ui.ci];
       ui.sel = col.buildings.length - 1; ui.tile = null; save(); render();
-      return toast(`Construction started: ${E.BUILDINGS[d.build].name}. Review ${E.BUILDINGS[d.build].cards[0]} cards to finish it.`);
+      return toast(`${E.BUILDINGS[d.build].name}: ${E.BUILDINGS[d.build].cards[0]} cards to build`);
     }
     if (d.upgrade) {
       const r = E.upgrade(S, ui.ci, ui.sel);
       if (!r.ok) return toast(r.why);
       save(); render();
       const b = S.colonies[ui.ci].buildings[ui.sel];
-      return toast(`Upgrade started. ${b.job.total} cards to finish.`);
+      return toast(`Upgrade: ${b.job.total} cards to build`);
     }
     if (d.ship) {
       const r = E.buyShip(S, d.ship, +d.n);
       if (!r.ok) return toast(r.why);
       save(); render();
-      return toast(`${r.n} ${E.SHIPS[d.ship].name}${r.n > 1 ? "s" : ""} launched. Fleet power ${fmt(E.power(S))}.`);
+      return toast(`+${r.n} ${E.SHIPS[d.ship].name}${r.n > 1 ? "s" : ""}`);
     }
     if (d.attack) return doAttack();
     if (d.close) { ui.sel = null; if (ui.view === "crew") ui.view = "colony"; return render(); }
@@ -1097,7 +1074,7 @@
       const [q, r] = d.tile.split(",").map(Number);
       const col = S.colonies[ui.ci];
       if (d.open === "1" && E.tileFree(col, q, r)) { ui.view = "colony"; ui.tile = [q, r]; ui.sel = null; render(); }
-      else if (d.open !== "1") toast("Upgrade the Command Centre to clear more land.");
+      else if (d.open !== "1") toast("Upgrade the Command Centre for more land");
       return;
     }
     if (t.classList.contains("gnode")) {
@@ -1109,6 +1086,5 @@
     if (e.key === "Escape" && S.commander) { ui.sel = null; ui.tile = null; $("#overlay").innerHTML = ""; render(); }
   });
 
-  setLook(LOOK);
   render();
 })();
