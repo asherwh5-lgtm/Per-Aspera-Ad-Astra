@@ -8,7 +8,7 @@ import os
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INCLUDE_DIRS = ["game", "ui", "data"]
+INCLUDE_DIRS = ["game", "ui"]
 INCLUDE_FILES = ["__init__.py", "addon.py", "manifest.json", "config.json", "config.md"]
 
 

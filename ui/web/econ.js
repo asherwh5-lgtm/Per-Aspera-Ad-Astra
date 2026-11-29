@@ -1,4 +1,4 @@
-/* Per Aspera ad Astra — tycoon prototype: the rules (no drawing here).
+/* Per Aspera ad Astra — the rules (no drawing here).
    Cards earn credits. Credits buy buildings and warships. Construction
    finishes as you review more cards. Fleets capture planets; every planet
    becomes a new colony to build on. Works in the browser (window.ECON)
@@ -67,7 +67,7 @@
     common: { name: "Bronze", weight: 60, base: 0.03, color: "#a8794c" },
     rare: { name: "Silver", weight: 28, base: 0.06, color: "#8c96a3" },
     epic: { name: "Gold", weight: 10, base: 0.10, color: "#b8913f" },
-    legendary: { name: "Imperial", weight: 2, base: 0.18, color: "#9a5a8a" }
+    legendary: { name: "Imperial", weight: 2, base: 0.18, color: "#f08cff" }
   };
   // Each role works in one kind of building.
   const ROLES = {
@@ -112,7 +112,8 @@
     const S = { credits: 600, cards: 0, day: 1, today: 0, goalPaid: false, streak: 0,
       colonies: [newColony("earth")], fleet: { frigate: 0, cruiser: 0, dread: 0 }, captured: ["earth"], won: false,
       commander: null, crew: {}, assign: {}, pods: 1, goalsHit: 0, seed: 20261123,
-      raid: null, nextRaidDay: RAID_FIRST_DAY, lastRaid: null };
+      raid: null, nextRaidDay: RAID_FIRST_DAY, lastRaid: null,
+      ankiDay: null, credited: {} };
     S.colonies[0].buildings.push({ type: "mine", level: 1, tile: TILE_ORDER[0], job: null });
     return S;
   }
@@ -261,6 +262,34 @@
     return { raid };
   }
 
+  // ------------------------------------------------------------ Anki days
+  // counts = {ankiDay: reviews that day} from Anki's review log. The state remembers
+  // how many reviews it has already paid for each day, so only the difference is paid:
+  // re-reading the log is always safe, and phone reviews that sync late still count.
+  // Days that have ended are closed one by one (raids land, streaks update).
+  const KEEP_DAYS = 45;
+  function syncDays(S, today, counts) {
+    if (!S.credited) S.credited = {};
+    const events = [];
+    const days = Object.keys(counts || {}).map(Number).sort((a, b) => a - b);
+    if (S.ankiDay == null) {   // first run: only today's reviews count, not your history
+      S.ankiDay = today;
+      days.forEach((d) => { if (d < today) S.credited[d] = counts[d]; });
+    }
+    const pay = (d) => {
+      const n = (counts[d] || 0) - (S.credited[d] || 0);
+      if (n > 0) { S.credited[d] = counts[d]; events.push({ type: "review", day: d, n, res: review(S, n) }); }
+    };
+    days.filter((d) => d < S.ankiDay).forEach(pay);   // late phone reviews for days already closed
+    while (S.ankiDay < today) {
+      pay(S.ankiDay);
+      events.push({ type: "endDay", day: S.ankiDay, res: endDay(S) });
+      S.ankiDay += 1;
+    }
+    if (S.ankiDay === today) pay(today);
+    Object.keys(S.credited).forEach((d) => { if (+d < today - KEEP_DAYS) delete S.credited[d]; });
+    return events;
+  }
   // ------------------------------------------------------------ crew actions
   function openPod(S) {
     if (S.pods < 1) return { ok: false, why: "No recruit pods" };
@@ -354,6 +383,6 @@
 
   const api = { BASE_PER_CARD, GOAL, STREAK_MIN, GRID, BUILDINGS, BUILD_ORDER, SHIPS, PLANETS, PLOTS_BY_HQ, TILE_ORDER,
     newState, planet, colonyIncome, RARITY, ROLES, CREW, crewDef, crewBonus, crewAt, roleBonus, commanderLevel, cardsForCommander, shieldNeed, resolveRaid, openPod, assignCrew, crewPost, RAID_CARDS, working, hqLevel, plots, openTiles, tileFree, perCard, builders, jobs, freeBuilders, yardLevel, power,
-    review, endDay, buildCheck, build, upgradeCheck, upgrade, buyShip, nextTarget, attack, streakMult };
+    review, endDay, syncDays, buildCheck, build, upgradeCheck, upgrade, buyShip, nextTarget, attack, streakMult };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ECON = api;
 })(typeof window !== "undefined" ? window : this);

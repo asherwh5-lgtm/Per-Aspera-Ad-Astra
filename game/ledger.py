@@ -46,3 +46,11 @@ def window_start_ms(day_cutoff_s: int, days_back: int) -> int:
 
 def today_start_ms(day_cutoff_s: int) -> int:
     return (day_cutoff_s - 86_400) * 1000
+
+
+def waiting(state, counts: Dict[int, int], today: int) -> int:
+    """Reviews in the log that the game has not paid out yet."""
+    if not state or state.get("ankiDay") is None:
+        return int(counts.get(today, 0))
+    credited = state.get("credited") or {}
+    return sum(max(0, int(n) - int(credited.get(str(d), 0))) for d, n in counts.items())

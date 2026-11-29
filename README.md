@@ -1,30 +1,27 @@
 # Per Aspera ad Astra
 
-*Through hardships, to the stars.* An Anki add-on game where your daily reviews power a team that races its rivals to orbit, unites Earth, and conquers the solar system world by world.
+*Through hardships, to the stars.* An Anki add-on game: every card you review earns credits for your galactic empire. Build up colonies, launch warships, recruit a crew and take the galaxy world by world.
 
 ## How it plays
 
-- **Every card you review earns Thrust**, which goes straight into whatever you're building. When a build fills up, the next one starts on its own.
-- **Reaching your daily goal** (100 cards by default) earns bonus Thrust, and each day of your **streak** adds +1% (up to +30%).
-- **Your phone counts too.** Reviews done in AnkiMobile or AnkiDroid are added the next time you sync on desktop. Nothing is ever counted twice.
-- **You only choose at key moments.** At a fork you pick one of two paths (e.g. take Mars by siege or by treaty), and every few days a one-line dilemma gives you Thrust now or a permanent boost.
-- **The board changes as you grow:** your rocket on the launch pad (racing three rival teams), then Earth orbit and the Moon, then the solar system, then the nearest stars.
-- **Act I ends with Dominion of Sol.** At 100–200 cards a day it takes about 3–6 months. **Act II, the Near Stars**, takes about 2–3 months more.
+- **Every card you review earns credits.** Spend them on buildings and warships. Buildings finish as you review more cards.
+- **Conquer worlds.** When your fleet is strong enough, attack the next world. Each one becomes a new colony. Take the Galactic Core to win.
+- **Recruit a crew.** Recruit pods give you crew members to put on duty in your buildings for bonuses. You get pods from levelling up, daily goals, conquests and raids.
+- **Defend against raids.** Every few days raiders come. Review enough cards that day to charge your shields.
+- **Phone reviews count too.** Cards done in AnkiMobile or AnkiDroid are counted after you sync. Nothing is ever counted twice, and which answer button you press makes no difference.
+- At 100–200 cards a day, conquering the galaxy takes about 3–6 months.
 
-Open the game from **Tools → Per Aspera ad Astra**, or from the band on the deck list.
+Open the game from **Tools → Per Aspera ad Astra**, or from the band on the deck list. The gear icon in the game has a full **How to play** guide.
 
-## Install for testing
+## Install
 
-Back up your collection first (File → Export, or make a separate test profile).
+1. Back up your collection first (File → Export → Anki Collection Package), or use a separate test profile.
+2. Download `per_aspera_ad_astra.ankiaddon`, or build it with `python tools/package.py` (it appears in `dist/`).
+3. In Anki: **Tools → Add-ons → Install from file…**, choose the file, then restart Anki.
 
-**Option A: package it**
-```
-python tools/package.py
-```
-Then in Anki go to Tools → Add-ons → Install from file and choose `dist/per_aspera_ad_astra.ankiaddon`.
+Needs Anki 2.1.50 or newer on desktop. The game window is desktop only; your phone just needs to sync.
 
-**Option B: link the repo (best while developing)**
-In Anki go to Tools → Add-ons → View Files to find your `addons21` folder, then link this repo into it:
+**While developing**, link the repo into Anki instead (Tools → Add-ons → View Files shows the `addons21` folder):
 - macOS/Linux: `ln -s "$(pwd)" "<addons21 folder>/per_aspera_ad_astra"`
 - Windows (admin prompt): `mklink /D "<addons21 folder>\per_aspera_ad_astra" "<path to this repo>"`
 
@@ -32,11 +29,11 @@ Restart Anki after each change.
 
 ## Settings
 
-Tools → Add-ons → Per Aspera ad Astra → Config: daily goal, streak minimum, tooltips while reviewing, and the deck-list band. See `config.md`.
+Tools → Add-ons → Per Aspera ad Astra → Config: tooltips while you review and the deck-list band. See `config.md`.
 
 ## Development
 
-- `python -m pytest` runs the rules, review counting and pacing tests.
-- `python tools/simulate.py 100 150 200` shows how many days each era takes at those daily review counts.
-- `python tools/build_preview.py` builds `preview/index.html`, a browser prototype with sample saves.
-- All game content is in `data/`: the build track and forks in `track.json`, dilemmas in `dilemmas.json`.
+- `python -m pytest` runs the review-counting tests and, with Node installed, the rules and pacing tests.
+- `node tools/simulate.js 100 150 200` shows how long conquest takes at those daily review counts.
+- Open `ui/web/index.html` in a browser to play a preview with test buttons (+20 cards, finish day, and so on).
+- All rules are in `ui/web/econ.js`; drawing and interface in `ui/web/game.js`.

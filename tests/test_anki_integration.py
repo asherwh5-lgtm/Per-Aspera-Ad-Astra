@@ -49,13 +49,14 @@ def addon(monkeypatch):
     )
     mw = types.SimpleNamespace(
         col=col, state="review",
-        addonManager=types.SimpleNamespace(getConfig=lambda name: {"daily_goal": 100}),
+        addonManager=types.SimpleNamespace(getConfig=lambda name: {"tooltip_every": 3},
+                                         setWebExports=lambda *a: None, addonFromModule=lambda name: "1234567"),
         form=types.SimpleNamespace(menuTools=types.SimpleNamespace(addAction=lambda a: None)),
     )
     hooks = types.SimpleNamespace(**{n: Hook() for n in [
         "profile_did_open", "profile_will_close", "reviewer_did_answer_card",
         "deck_browser_will_render_content", "webview_did_receive_js_message",
-        "sync_will_start", "sync_did_finish"]})
+        "sync_did_finish"]})
     aqt = types.ModuleType("aqt")
     aqt.mw, aqt.gui_hooks = mw, hooks
     qt = types.ModuleType("aqt.qt")
@@ -81,58 +82,98 @@ def ms_today(offset_s=3600):
     return (CUTOFF - DAY + offset_s) * 1000
 
 
-def test_live_and_phone_reviews_counted_once(addon):
+class FakeWindow:
+    def __init__(self):
+        self.pushed = []
+
+    def push_counts(self, today, counts):
+        self.pushed.append((today, dict(counts)))
+
+    def close(self):
+        pass
+
+
+def saved_game(credited, ankiDay=TODAY, raid=None, perCard=20.0, credits=1000):
+    return {"game": {"ankiDay": ankiDay, "credited": {str(k): v for k, v in credited.items()}, "colonies": []},
+            "summary": {"credits": credits, "perCard": perCard, "raid": raid}}
+
+
+def test_counts_per_day_and_skips_manual_reschedules(addon):
     c = addon.mod.controller
-    # 5 reviews done earlier today, before Anki opened
-    for i in range(5):
-        addon.db.add(ms_today(100 + i))
-    addon.hooks.profile_did_open[0]()
-    assert c.state["credited"][str(TODAY)] == 5
-
-    # live desktop answers
-    for i in range(3):
-        addon.db.add(ms_today(2000 + i))
-        addon.hooks.reviewer_did_answer_card[0](None, None, 3)
-    assert c.state["credited"][str(TODAY)] == 8
-
-    # phone reviews from earlier today arrive by sync (older timestamps)
-    for i in range(10):
-        addon.db.add(ms_today(500 + i))
-    addon.hooks.sync_will_start[0]()
-    addon.hooks.sync_did_finish[0]()
-    assert c.state["credited"][str(TODAY)] == 18
-    assert c.state["lifetime_reviews"] == 18
-
-    # repeating the recount never pays twice
-    before = (c.state["step"], c.state["progress"], c.state["reserve"])
-    c.recount_window()
-    assert (c.state["step"], c.state["progress"], c.state["reserve"]) == before
-
-
-def test_manual_reschedules_not_counted(addon):
-    addon.db.add(ms_today(10), ease=0, typ=4)
+    addon.db.add((CUTOFF - DAY - 10) * 1000)            # 10 s before today's rollover: yesterday
+    addon.db.add((CUTOFF - DAY) * 1000)                 # exactly at rollover: today
+    addon.db.add(ms_today(10), ease=0, typ=4)           # manual reschedule: not a review
     addon.db.add(ms_today(11), ease=3, typ=1)
     addon.hooks.profile_did_open[0]()
-    assert addon.mod.controller.state["credited"][str(TODAY)] == 1
+    assert c.counts() == {TODAY - 1: 1, TODAY: 2}
+    assert c.today_count() == 2
 
 
-def test_yesterday_bucketed_correctly(addon):
-    addon.db.add((CUTOFF - DAY - 10) * 1000)  # 10 s before today's rollover = yesterday
-    addon.db.add((CUTOFF - DAY) * 1000)       # exactly at rollover = today
+def test_waiting_uses_what_the_save_already_paid(addon):
+    c = addon.mod.controller
+    for i in range(12):
+        addon.db.add(ms_today(100 + i))
+    addon.conf["per_aspera_tycoon"] = saved_game({TODAY: 5})
     addon.hooks.profile_did_open[0]()
-    cred = addon.mod.controller.state["credited"]
-    assert cred.get(str(TODAY)) == 1
-    assert str(TODAY - 1) not in cred  # before the game existed, so not paid
+    assert c.waiting(c.counts()) == 7
+    # a phone sync brings 4 more reviews from earlier today
+    for i in range(4):
+        addon.db.add(ms_today(50 + i))
+    addon.hooks.sync_did_finish[0]()
+    assert c.waiting(c.counts()) == 11
 
 
-def test_actions_and_strip(addon):
+def test_page_saves_go_to_the_collection(addon):
     c = addon.mod.controller
     addon.hooks.profile_did_open[0]()
-    ok, _ = c.act({"type": "found", "name": "Test Works", "creed": "iron"})
-    assert ok
-    ok, msg = c.act({"type": "choose", "option": 0})
-    assert not ok and "Nothing to choose" in msg
+    assert c.game() is None
+    c.save_from_page('{"game": {"credits": 5, "ankiDay": 500, "credited": {"500": 3}}, "summary": {"credits": 5}}')
+    assert addon.conf["per_aspera_tycoon"]["game"]["credited"] == {"500": 3}
+    c.save_from_page("not json")
+    c.save_from_page('{"summary": {}}')
+    assert addon.conf["per_aspera_tycoon"]["game"]["credits"] == 5
+
+
+def test_open_window_gets_live_counts(addon):
+    c = addon.mod.controller
+    addon.hooks.profile_did_open[0]()
+    c.window = FakeWindow()
+    addon.db.add(ms_today(5))
+    addon.hooks.reviewer_did_answer_card[0](None, None, 3)
+    assert c.window.pushed[-1] == (TODAY, {TODAY: 1})
+    addon.db.add((CUTOFF - DAY - 100) * 1000)
+    addon.hooks.sync_did_finish[0]()
+    assert c.window.pushed[-1] == (TODAY, {TODAY: 1, TODAY - 1: 1})
+    assert addon.tips == []   # no tooltips while the game is open
+
+
+def test_tooltips_and_strip_while_closed(addon):
+    c = addon.mod.controller
+    addon.conf["per_aspera_tycoon"] = saved_game({TODAY: 0}, raid={"need": 60, "charge": 10})
+    addon.hooks.profile_did_open[0]()
+    for i in range(3):
+        addon.db.add(ms_today(200 + i))
+        addon.hooks.reviewer_did_answer_card[0](None, None, 1)
+    assert len(addon.tips) == 1
+    assert "3 cards waiting" in addon.tips[0] and "+60 credits" in addon.tips[0]
+    assert "47 more cards" in addon.tips[0]
     content = types.SimpleNamespace(stats="")
     addon.hooks.deck_browser_will_render_content[0](None, content)
-    assert "per_aspera_ad_astra" in content.stats
-    assert addon.conf["per_aspera_ad_astra"]["team_name"] == "Test Works"
+    assert "per_aspera_ad_astra" in content.stats and "3 waiting" in content.stats
+    assert "47 cards to full shields" in content.stats
+
+
+def test_new_player_strip(addon):
+    addon.hooks.profile_did_open[0]()
+    content = types.SimpleNamespace(stats="")
+    addon.hooks.deck_browser_will_render_content[0](None, content)
+    assert "[ start ]" in content.stats
+
+
+def test_page_body_for_anki():
+    from ui.page import game_body
+    body = game_body("/_addons/123/ui/web", {"state": None, "today": 7, "counts": {"7": 3}})
+    assert 'class="proto"' not in body
+    assert '<script src="/_addons/123/ui/web/econ.js"></script>' in body
+    assert body.index("PAAA_BOOT") < body.index("econ.js") < body.index("game.js")
+    assert 'id="phos"' in body

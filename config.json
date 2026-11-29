@@ -1,6 +1,4 @@
 {
-    "daily_goal": 100,
-    "streak_min_reviews": 10,
-    "tooltip_every": 10,
+    "tooltip_every": 20,
     "show_deck_strip": true
 }

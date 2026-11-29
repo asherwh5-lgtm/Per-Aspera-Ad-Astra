@@ -292,3 +292,24 @@ button.chip:hover { border-color: var(--edge-strong); }
 .raidbar .who { flex: none !important; min-width: 0 !important; color: inherit !important; opacity: .85; }
 .raidbar .cnt { font-variant-numeric: tabular-nums; }
 .row-actions .cardsneeded { align-self: center; color: var(--muted); font-size: 12px; }
+
+/* settings and the guide */
+.setchip { padding: 7px 10px; }
+.setchip:hover .ico { color: var(--text); }
+.modal { position: relative; }
+.modal .close { position: absolute; top: 12px; right: 14px; }
+.modal.settings { min-width: 340px; }
+.setlist { display: grid; gap: 8px; margin: 18px 0 8px; }
+.modal.guide { max-width: 760px; width: min(760px, 100%); max-height: calc(100vh - 60px); display: flex; flex-direction: column; text-align: left; padding: 24px 28px; }
+.modal.guide h2 { text-align: left; }
+.guidenav { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-bottom: 10px; border-bottom: 1px solid var(--edge); }
+.guidenav a { color: var(--muted); text-decoration: none; font-size: 12.5px; }
+.guidenav a:hover { color: var(--text); text-decoration: underline; }
+.guidebody { overflow-y: auto; padding-right: 8px; margin-top: 4px; scrollbar-width: thin; scrollbar-color: var(--edge-strong) transparent; }
+.guidebody h3 { font-family: var(--display); font-weight: 400; font-size: 22px; color: var(--gold); margin: 18px 0 6px; }
+.guidebody dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 16px; margin: 0; }
+.guidebody dt { color: var(--gold); font-weight: 500; font-size: 12.5px; padding-top: 1px; }
+.guidebody dd { margin: 0; color: var(--text); font-size: 13px; line-height: 1.5; max-width: 62ch; }
+@media (max-width: 640px) { .guidebody dl { grid-template-columns: 1fr; } .guidebody dd { margin-bottom: 8px; } }
+.btn.danger { background: transparent; border: 1px solid var(--alert); color: var(--alert-soft); }
+.look-term .btn.danger:hover { background: var(--alert); color: #1a0604; }

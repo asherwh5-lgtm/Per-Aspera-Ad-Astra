@@ -2,7 +2,7 @@
 // A simple greedy player: builds/upgrades the cheapest useful thing whenever a
 // builder is free, buys the biggest available warships with what's left over,
 // and attacks the next planet as soon as the fleet is strong enough.
-const E = require("./econ.js");
+const E = require("../ui/web/econ.js");
 
 function actions(S) {
   const out = [];

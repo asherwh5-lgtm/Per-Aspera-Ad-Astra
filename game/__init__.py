@@ -1,6 +1,5 @@
-"""Pure-Python game logic for Per Aspera ad Astra.
+"""Review counting for Per Aspera ad Astra (pure Python, no Anki imports).
 
-Nothing in this package imports Anki (aqt/anki), so it can be unit-tested
-with plain pytest. The Anki-facing code lives in the add-on's top-level
-__init__.py and ui/ package.
+The game rules live in ui/web/econ.js; this package only turns Anki's review
+log into per-day counts. The Anki-facing code is in addon.py and ui/.
 """
