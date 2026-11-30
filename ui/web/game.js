@@ -10,7 +10,7 @@
   const BOOT = window.PAAA_BOOT || null;
   const ANKI = !!BOOT;
   let S = load() || E.newState();
-  const ui = { view: "colony", ci: 0, sel: null, tile: null, crewSel: null, make: { name: "", style: 3, field: "porphyry" } };
+  const ui = { view: "colony", ci: 0, sel: null, tile: null, crewSel: null, menus: true, make: { name: "", style: 3, field: "porphyry" } };
 
   // saves from the earlier version of the prototype get the new fields filled in
   function load() {
@@ -75,6 +75,32 @@
     line: "#3be37c", pave: ["#08160d", "#07130b"], grid: "#1c5c34", term: true
   };
   const A = () => LOOKS[LOOK];
+
+  // The phosphor look used to be a live SVG filter over the whole world, which Anki's
+  // web view had to recompute on every frame. Now every colour is turned green once,
+  // when the picture is built: same look, no filter at paint time.
+  const PHOS = new Map();
+  function phos(hex) {
+    let h = hex.slice(1);
+    if (h.length === 3) h = h.replace(/./g, "$&$&");
+    let out = PHOS.get(h);
+    if (out) return out;
+    const r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255;
+    const L = (k) => Math.max(0, Math.min(1, k));
+    const R = 1.1 * Math.pow(L(.07 * r + .14 * g + .03 * b), .85);
+    const G = 1.15 * Math.pow(L(.36 * r + .72 * g + .14 * b + .01), .8);
+    const B = 1.1 * Math.pow(L(.14 * r + .28 * g + .055 * b), .85);
+    const c = (v) => Math.round(L(v) * 255).toString(16).padStart(2, "0");
+    out = "#" + c(R) + c(G) + c(B);
+    PHOS.set(h, out);
+    return out;
+  }
+  // Green everything except parts marked <!--keep-->...<!--/keep--> (enemies and people keep their colours).
+  function green(svg) {
+    return svg.split(/(<!--keep-->[\s\S]*?<!--\/keep-->)/).map((part, i) =>
+      i % 2 ? part : part.replace(/#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g, phos)).join("")
+      .replace(/ filter="url\(#(?:phos|bloom|soft)\)"/g, "");
+  }
   const ed = (c) => A().line || shade(c, A().edge);
 
   // ------------------------------------------------------------------ planet themes (raw colours, adjusted per look)
@@ -113,6 +139,8 @@
   const pts = (a) => a.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
   const f1 = (n) => n.toFixed(1);
 
+  // defs for small pictures: ids must not clash with the world's
+  const thumbDefs = () => defs().replace(/id="(\w+)"/g, 'id="t_$1"').replace(/url\(#(\w+)\)/g, "url(#t_$1)");
   function defs() {
     const a = A();
     return `<defs>
@@ -124,6 +152,7 @@
         <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${a.night ? .35 : .22} 0"/><feComposite operator="in" in2="SourceGraphic"/></filter>
       <pattern id="dith" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="${a.line || "#fff"}" opacity=".55"/><rect x="1.5" y="1.5" width="1" height="1" fill="${a.line || "#fff"}" opacity=".3"/></pattern>
       <pattern id="dith2" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="${a.line || "#fff"}" opacity=".35"/></pattern>
+      <radialGradient id="shadowG"><stop offset=".35" stop-color="${a.shadow}"/><stop offset="1" stop-color="${a.shadow}" stop-opacity="0"/></radialGradient>
       <radialGradient id="lightPool"><stop offset="0" stop-color="#ffcf86" stop-opacity=".38"/><stop offset="1" stop-color="#ffcf86" stop-opacity="0"/></radialGradient>
       <radialGradient id="cyanPool"><stop offset="0" stop-color="${a.glow}" stop-opacity=".55"/><stop offset="1" stop-color="${a.glow}" stop-opacity="0"/></radialGradient>
       <linearGradient id="dome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${a.lead[0]}"/><stop offset=".55" stop-color="${a.lead[1]}"/><stop offset="1" stop-color="${a.lead[2]}"/></linearGradient>
@@ -183,7 +212,7 @@
     if (ribs) for (let i = -2; i <= 2; i++) o += `<path d="M${f1(x + i * rx * .38)},${f1(b + rx * .4 * Math.cos(i * .55))} Q${f1(x + i * rx * .3)},${f1(b - h * .7)} ${f1(x)},${f1(b - h)}" fill="none" stroke="${a.night ? a.goldDk : shade(a.lead[1], -.15)}" stroke-width=".6" opacity=".8"/>`;
     return o + `<ellipse cx="${f1(x)}" cy="${f1(b)}" rx="${rx}" ry="${f1(rx * .42)}" fill="none" stroke="${a.marble[0]}" stroke-width="1"/>`;
   }
-  const shadowAt = (x, y, rx, ry) => { const a = A(); return `<ellipse cx="${f1(x + 4)}" cy="${f1(y + 4)}" rx="${rx}" ry="${ry}" fill="${a.shadow}" opacity="${a.shadowA}" filter="url(#soft)"/>`; };
+  const shadowAt = (x, y, rx, ry) => { const a = A(); return `<ellipse cx="${f1(x + 4)}" cy="${f1(y + 4)}" rx="${rx}" ry="${ry}" fill="url(#shadowG)" opacity="${a.shadowA * 1.4}"/>`; };
   const pool = (x, y, r) => A().night ? `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .5}" fill="url(#lightPool)"/>` : "";
   // a lit (night) or dark-glass (day) window on a face
   function window_(x, y, s, h, lift, side, u, v, w, hh) {
@@ -449,7 +478,7 @@
   function colonySVG() {
     const a = A(), col = S.colonies[ui.ci], pl = E.planet(col.planet), th = THEMES[pl.theme], tt = T(th);
     const open = E.openTiles(col), openSet = new Set(open.map(([q, r]) => q + "," + r));
-    let s = `<svg viewBox="-400 -292 900 572" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Your colony on ${esc(pl.name)}">` + defs();
+    let s = `<svg viewBox="-400 -292 900 572" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Your colony on ${esc(pl.name)}">` + defs();
     s += `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tt.sky[0]}"/><stop offset="1" stop-color="${tt.sky[1]}"/></linearGradient>` +
       `<radialGradient id="haze" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="${a.term ? "#0a2a16" : a.night ? "#2a3150" : "#ffffff"}" stop-opacity="${a.term ? .6 : a.night ? .5 : .55}"/><stop offset="1" stop-color="${a.night ? "#2a3150" : "#ffffff"}" stop-opacity="0"/></radialGradient></defs>`;
     s += `<g filter="url(#phos)"><rect x="-800" y="-700" width="2000" height="1600" fill="url(#sky)"/>`;
@@ -463,13 +492,11 @@
     const RIM = 7, tip = [bottom[0] + 2, bottom[1] + D + 26];
     s += `<polygon points="${pts([[left[0], left[1] + D], [bottom[0], bottom[1] + D], tip])}" fill="${shade(tt.side, -.15)}"/>`;
     s += `<polygon points="${pts([[bottom[0], bottom[1] + D], [right[0], right[1] + D], tip])}" fill="${shade(tt.side, -.38)}"/>`;
-    s += `<polygon points="${pts([[left[0], left[1] + D], [bottom[0], bottom[1] + D], tip, [bottom[0], bottom[1] + D], [right[0], right[1] + D]])}" fill="#fff" filter="url(#mottle)"/>`;
     s += `<ellipse cx="${tip[0]}" cy="${tip[1] + 6}" rx="14" ry="4" fill="none" stroke="${a.gold}" stroke-width="1.2"/>` +
       `<circle cx="${tip[0]}" cy="${tip[1] + 6}" r="3" fill="${a.glow}"${a.night ? ` filter="url(#bloom)"` : ` opacity=".7"`}/>` +
       (a.night ? `<ellipse cx="${tip[0]}" cy="${tip[1] + 6}" rx="40" ry="22" fill="url(#cyanPool)"/>` : "");
     s += `<polygon points="${pts([left, bottom, [bottom[0], bottom[1] + D], [left[0], left[1] + D]])}" fill="${tt.side}"/>`;
     s += `<polygon points="${pts([bottom, right, [right[0], right[1] + D], [bottom[0], bottom[1] + D]])}" fill="${shade(tt.side, -.22)}"/>`;
-    s += `<polygon points="${pts([left, bottom, right, [right[0], right[1] + D], [bottom[0], bottom[1] + D], [left[0], left[1] + D]])}" fill="#fff" filter="url(#mottle)"/>`;
     [.45, .72].forEach((k) => { s += `<polyline points="${pts([[left[0], left[1] + D * k], [bottom[0], bottom[1] + D * k], [right[0], right[1] + D * k]])}" fill="none" stroke="#000" stroke-opacity=".1" stroke-width="1"/>`; });
     // marble cornice
     s += `<polygon points="${pts([left, bottom, [bottom[0], bottom[1] + RIM], [left[0], left[1] + RIM]])}" fill="${a.marble[1]}"/>`;
@@ -498,7 +525,6 @@
       else if (free) s += `<g opacity="${sel ? .95 : .35}" stroke="${a.gold}" stroke-width=".8"><line x1="${x - 4}" y1="${y}" x2="${x + 4}" y2="${y}"/><line x1="${x}" y1="${y - 2}" x2="${x}" y2="${y + 2}"/></g>`;
       s += `</g>`;
     });
-    s += `<polygon points="${pts([top, right, bottom, left])}" fill="#fff" filter="url(#grain)" pointer-events="none"/>`;
 
     // buildings, back to front
     let alerts = "";
@@ -520,7 +546,7 @@
       s += `</g>`;
     });
 
-    s += `</g>` + alerts;
+    s += `</g><!--keep-->` + alerts;
     // you, walking your rounds
     if (S.commander) s += `<g pointer-events="none">${figure(0, 0, 1.3, true)}<animateMotion dur="26s" repeatCount="indefinite" path="M0,52 L84,8 L0,-38 L-84,8 Z"/></g>`;
     // raiders and your shield
@@ -529,6 +555,7 @@
       s += `<path pointer-events="none" d="M-290,40 A290,240 0 0 1 290,40 A290,86 0 0 1 -290,40 Z" fill="${a.glow}" opacity="${f1((a.term ? .3 : 1) * (.03 + .08 * frac))}" stroke="${a.glow}" stroke-width=".8" stroke-opacity="${f1(.2 + .6 * frac)}"/>`;
       for (let i = 0; i < 3; i++) s += `<g class="hover" pointer-events="none" style="animation-delay:${i * .6}s"><g transform="translate(${-300 + i * 44} ${10 + (i % 2) * 30}) scale(-1 1)">${shipArt(0, 0, .9, "cruiser", true)}</g></g>`;
     }
+    s += `<!--/keep-->`;
     // a few of your ships on patrol
     const shown = Math.min(3, S.fleet.frigate + S.fleet.cruiser + S.fleet.dread);
     if (shown) {
@@ -540,7 +567,7 @@
       s += `</g></g>`;
     }
     s += `<g id="fx"></g></svg>`;
-    return s;
+    return green(s);
   }
 
   // ------------------------------------------------------------------ galaxy view (day: an engraved star chart; night: dark sky)
@@ -554,7 +581,6 @@
     let s = `<svg viewBox="-450 -300 1320 600" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Galaxy map">` + defs();
     let alerts = "";
     s += `<g filter="url(#phos)"><rect x="-900" y="-700" width="2200" height="1600" fill="${bg}"/>`;
-    s += `<rect x="-900" y="-700" width="2200" height="1600" fill="#fff" filter="url(#mottle)" opacity="${day ? .16 : .12}"/>`;
     s += starfield(7, day ? 160 : 300, -700, -500, 1600, 1000, day ? "#5a4e3c" : "#fff");
     [160, 320, 480, 640, 800].forEach((r) => { s += `<circle cx="-380" cy="40" r="${r}" fill="none" stroke="${ink}" stroke-opacity="${faint}" stroke-width=".8"/>`; });
     for (let k = 0; k < 24; k++) { const ang = k * Math.PI / 12; s += `<line x1="-380" y1="40" x2="${f1(-380 + 900 * Math.cos(ang))}" y2="${f1(40 + 900 * Math.sin(ang))}" stroke="${ink}" stroke-opacity="${faint * .5}" stroke-width=".6"/>`; }
@@ -576,8 +602,8 @@
       if (isNext) alerts += `<g transform="translate(${x} ${y - r - 16})"><rect x="-26" y="-9" width="52" height="16" rx="2" fill="#1a0604" stroke="#ff5a4a" stroke-width=".8"/><text y="3" text-anchor="middle" font-family="VT323, monospace" font-size="13" fill="#ff8a7a">${fmt(p.def)}</text></g>`;
       s += `<text x="${x}" y="${y + r + 15}" text-anchor="middle" font-family="Cinzel, serif" font-size="10.5" letter-spacing=".08em" stroke="${bg}" stroke-width="4" paint-order="stroke" fill="${owned ? a.gold : ink}" opacity="${known ? 1 : .45}">${known ? esc(p.name.toUpperCase()) : "UNCHARTED"}</text></g>`;
     });
-    s += `</g>` + alerts + `<g id="fx"></g></svg>`;
-    return s;
+    s += `</g><!--keep-->` + alerts + `<!--/keep--><g id="fx"></g></svg>`;
+    return green(s);
   }
 
   // ------------------------------------------------------------------ line icons
@@ -594,17 +620,20 @@
     galaxy: svgI(`<path d="M12 12 m-1.5 0 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0"/><path d="M12 12 C18 12 19 6 14 5 M12 12 C6 12 5 18 10 19 M12 12 C12 18 18 19 19 14 M12 12 C12 6 6 5 5 10"/>`),
     alert: svgI(`<path d="M12 4 L20.5 19 H3.5 Z"/><path d="M12 10 V14 M12 16.6 V16.7"/>`),
     shield: svgI(`<path d="M12 3.5 L19 6.2 V11.5 Q19 17 12 20.5 Q5 17 5 11.5 V6.2 Z"/>`),
+    hide: svgI(`<path d="M4 6 H20 M4 12 H20 M4 18 H20"/><path d="M3 3 L21 21"/>`),
+    show: svgI(`<path d="M4 6 H20 M4 12 H20 M4 18 H20"/>`),
+    centre: svgI(`<circle cx="12" cy="12" r="3"/><path d="M12 2 V6 M12 18 V22 M2 12 H6 M18 12 H22"/>`),
     sword: svgI(`<path d="M5 19 L15.5 8.5 L17.5 4.5 L19.5 6.5 L15.5 8.5 M8 13.5 L10.5 16 M6 17.5 L4.5 19"/>`),
   };
   const coinSmall = () => ICON.coin.replace("<svg ", '<svg width="14" height="14" class="coin" ');
   const priceHTML = (n) => `<span class="price">${coinSmall()}${fmt(n)}</span>`;
   function planetIcon(id) {
     const th = THEMES[E.planet(id).theme], c = mix(th.ground, LOOK === "day" ? "#d8cdb8" : "#20202c", .3);
-    return `<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="9" fill="${c}"/><path d="M15 4 A9 9 0 0 1 15 22 A6.5 9 0 0 0 15 4 Z" fill="#000" opacity=".22"/><circle cx="13" cy="13" r="9" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width=".8"/></svg>`;
+    return green(`<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="9" fill="${c}"/><path d="M15 4 A9 9 0 0 1 15 22 A6.5 9 0 0 0 15 4 Z" fill="#000" opacity=".22"/><circle cx="13" cy="13" r="9" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width=".8"/></svg>`);
   }
   function buildingThumb(type, L, h) {
     const hh = h || 120;
-    return `<svg viewBox="-60 -${hh} 120 ${hh + 34}">${defs()}${ART[type](0, 0, L)}</svg>`;
+    return green(`<svg viewBox="-60 -${hh} 120 ${hh + 34}">${thumbDefs()}${ART[type](0, 0, L)}</svg>`);
   }
 
   // ------------------------------------------------------------------ people: carved cameo portraits
@@ -650,7 +679,7 @@
   function portrait(look, _ring, size, dim) {
     const m = METAL[look.rarity || "common"], field = FIELDS[look.field || "onyx"];
     const ivory = "#efe7d6", ivoryShade = "#cfc4ae", ivoryDeep = "#a99c84";
-    const id = "cm" + Math.random().toString(36).slice(2, 8);
+    const id = "cm" + hashStr(JSON.stringify(look) + "|" + size + "|" + !!dim);
     let fig;
     if (dim) {
       fig = `<path d="${PROFILE}" fill="#000" opacity=".35"/><text x="32" y="38" text-anchor="middle" font-family="Cinzel,serif" font-size="12" fill="${m[1]}" opacity=".5">?</text>`;
@@ -709,7 +738,7 @@
     save();
     const c = res.crew, R = E.RARITY[c.rarity], k = S.crew[c.id];
     $("#overlay").innerHTML = `<div class="overlay"><div class="modal pod">
-      <div class="podstage"><svg class="podsvg shake" viewBox="0 0 120 150" width="140" height="175" aria-hidden="true">${defs()}
+      <div class="podstage">${green(`<svg class="podsvg shake" viewBox="0 0 120 150" width="140" height="175" aria-hidden="true">${thumbDefs()}
         <ellipse cx="60" cy="140" rx="34" ry="5" fill="#000" opacity=".25" filter="url(#soft)"/>
         <rect x="30" y="122" width="60" height="10" fill="${A().stone[1]}"/><rect x="34" y="116" width="52" height="7" fill="${A().stone[0]}"/>
         <path d="M38,116 V52 Q38,20 60,16 Q82,20 82,52 V116 Z" fill="${A().marble[1]}"/>
@@ -717,7 +746,7 @@
         <path d="M38,52 H82 M38,96 H82" stroke="${A().gold}" stroke-width="1.6"/>
         <rect x="59.2" y="18" width="1.6" height="98" fill="${R.color}" ${A().night ? 'filter="url(#bloom)"' : 'opacity=".8"'}/>
         <path d="M44,40 Q60,28 76,40" stroke="${A().gold}" stroke-width="1" fill="none"/>
-        <circle cx="60" cy="76" r="7" fill="none" stroke="${A().gold}" stroke-width="1.2"/><circle class="blink" cx="60" cy="76" r="2.4" fill="${R.color}"/></svg></div>
+        <circle cx="60" cy="76" r="7" fill="none" stroke="${A().gold}" stroke-width="1.2"/><circle class="blink" cx="60" cy="76" r="2.4" fill="${R.color}"/></svg>`)}</div>
       <p class="podhint">Opening recruit pod</p></div></div>`;
     render();
     setTimeout(() => {
@@ -759,6 +788,11 @@
       ["Desktop and phone", "Cards done on desktop count straight away. Cards done on AnkiMobile or AnkiDroid count after you sync. A card is never counted twice."],
       ["Window closed", "You don't need the game open while you study. Cards wait and are paid out when you open it. The deck list shows how many are waiting."],
       ["Days", "A game day is an Anki day, so it rolls over at the time set in Anki's preferences (\"Next day starts at\")."]
+    ]],
+    ["Controls", [
+      ["Move the board", "Drag anywhere on the board to move it. Double-click the sky, or press Centre (bottom right), to put it back."],
+      ["Hide the menus", "Press Hide menus (bottom right) or the H key to see just your board. Clicking a building brings them back."],
+      ["Small windows", "Make the window smaller and everything shrinks to fit."]
     ]],
     ["Credits", [
       ["Per card", `The top bar shows what one card earns. You start at ${E.BASE_PER_CARD} credits per card. Credit Mines add to that and labs, biodomes, crew and world bonuses multiply it.`],
@@ -958,7 +992,7 @@
       h += `<h3>Build warships</h3><div class="ships">`;
       Object.entries(E.SHIPS).forEach(([k, sh]) => {
         const locked = E.yardLevel(S) < sh.yard;
-        h += `<div class="ship"><svg viewBox="-40 -20 84 34">${defs()}${shipArt(0, 0, .85, k)}</svg><div><div class="nm">${sh.name}</div><div class="bl">${locked ? `Needs Shipyard Lv ${sh.yard}` : `Power ${sh.power}, own ${S.fleet[k]}`}</div></div>` +
+        h += `<div class="ship">${green(`<svg viewBox="-40 -20 84 34">${shipArt(0, 0, .85, k)}</svg>`)}<div><div class="nm">${sh.name}</div><div class="bl">${locked ? `Needs Shipyard Lv ${sh.yard}` : `Power ${sh.power}, own ${S.fleet[k]}`}</div></div>` +
           `<div style="display:flex;gap:4px;flex-direction:column"><button class="btn small" data-ship="${k}" data-n="1" ${locked || S.credits < sh.cost ? "disabled" : ""}>${priceHTML(sh.cost)}</button>` +
           `<button class="btn small blue" data-ship="${k}" data-n="10" ${locked || S.credits < sh.cost * 10 ? "disabled" : ""}>×10</button></div></div>`;
       });
@@ -987,15 +1021,21 @@
   }
 
   // ------------------------------------------------------------------ render
+  const shown = {};
+  function put(id, html) {
+    if (shown[id] === html) return false;
+    shown[id] = html;
+    document.getElementById(id).innerHTML = html;
+    return true;
+  }
   function render() {
-    $("#hud").innerHTML = hud();
-    $("#colonies").innerHTML = tabs();
-    $("#world").innerHTML = ui.view === "galaxy" ? galaxySVG() : colonySVG();
-    applyStill();
-    $("#panel").innerHTML = ui.view === "galaxy" ? panelGalaxy() : ui.view === "crew" ? panelCrew() : ui.sel !== null ? panelBuilding() : panelColony();
+    put("hud", hud());
+    put("colonies", tabs());
+    if (put("world", ui.view === "galaxy" ? galaxySVG() : colonySVG())) { applyPan(); applyStill(); }
+    put("panel", ui.view === "galaxy" ? panelGalaxy() : ui.view === "crew" ? panelCrew() : ui.sel !== null ? panelBuilding() : panelColony());
     let rb = $("#raidbar");
     if (!rb) { rb = document.createElement("div"); rb.id = "raidbar"; document.body.appendChild(rb); }
-    rb.innerHTML = raidBar();
+    if (rb.innerHTML !== raidBar()) rb.innerHTML = raidBar();
     if (!S.commander && !document.querySelector(".modal.make")) $("#overlay").innerHTML = commanderOverlay();
   }
 
@@ -1080,6 +1120,56 @@
     else if (broke && !sum.gained) toast("Streak broken");
   }
   window.PAAA = { sync };
+
+  // ---- the board: drag to move it (within limits), hide the menus, fit any window size
+  const pans = { colony: { x: 0, y: 0 }, galaxy: { x: 0, y: 0 } };
+  const panOf = () => pans[ui.view === "galaxy" ? "galaxy" : "colony"];
+  function applyPan() {
+    const svg = $("#world svg"), p = panOf();
+    if (svg) svg.style.transform = p.x || p.y ? `translate3d(${p.x}px, ${p.y}px, 0)` : "";
+  }
+  function recentre() { const p = panOf(); p.x = 0; p.y = 0; applyPan(); }
+  let drag = null, justDragged = false;
+  const world = document.getElementById("world");
+  world.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    drag = { sx: e.clientX, sy: e.clientY, px: panOf().x, py: panOf().y, moving: false, id: e.pointerId };
+  });
+  world.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.moving) {
+      if (Math.abs(dx) + Math.abs(dy) < 6) return;
+      drag.moving = true; world.classList.add("dragging");
+      try { world.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    const lx = innerWidth * .4, ly = innerHeight * .4, p = panOf();
+    p.x = Math.max(-lx, Math.min(lx, drag.px + dx));
+    p.y = Math.max(-ly, Math.min(ly, drag.py + dy));
+    if (!drag.raf) drag.raf = requestAnimationFrame(() => { if (drag) drag.raf = 0; applyPan(); });
+  });
+  const endDrag = () => {
+    if (drag && drag.moving) { justDragged = true; setTimeout(() => { justDragged = false; }, 0); world.classList.remove("dragging"); applyPan(); }
+    drag = null;
+  };
+  world.addEventListener("pointerup", endDrag);
+  world.addEventListener("pointercancel", endDrag);
+  // a drag should not also count as a click on a building or plot
+  document.addEventListener("click", (e) => { if (justDragged) { e.stopPropagation(); e.preventDefault(); justDragged = false; } }, true);
+  world.addEventListener("dblclick", (e) => { if (!e.target.closest(".bld,.tile,.gnode")) recentre(); });
+
+  function setMenus(open) { ui.menus = open; document.body.classList.toggle("clean", !open); put("viewctl", viewCtl()); }
+  function viewCtl() {
+    return `<button class="vbtn" data-menus="1" title="${ui.menus ? "Hide the menus (H)" : "Show the menus (H)"}">${ui.menus ? ICON.hide : ICON.show}<span>${ui.menus ? "Hide menus" : "Menus"}</span></button>` +
+      `<button class="vbtn" data-recentre="1" title="Put the board back in the middle (double-click the sky)">${ICON.centre}<span>Centre</span></button>`;
+  }
+  // shrink everything on the page in a small window
+  function fit() {
+    const k = Math.max(.5, Math.min(1, innerWidth / 1366, innerHeight / 780));
+    document.documentElement.style.setProperty("--ui", k.toFixed(3));
+  }
+  addEventListener("resize", () => { if (!fit.raf) fit.raf = requestAnimationFrame(() => { fit.raf = 0; fit(); }); });
+  fit();
 
   // ---- performance: keep the world still when a window is open or the machine is slow
   let lowfx = false;
@@ -1178,9 +1268,12 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],.bld,.tile,.gnode");
+    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],[data-menus],[data-recentre],.bld,.tile,.gnode");
     if (!t) return;
     const d = t.dataset;
+    if (!ui.menus && t.matches(".bld,.tile,.gnode,[data-crew],[data-openpod]")) setMenus(true);   // picking something brings the menus back
+    if (d.menus) return setMenus(!ui.menus);
+    if (d.recentre) return recentre();
     if (d.settings) return settingsOverlay(false);
     if (d.guide) return guideOverlay();
     if (d.fx) {
@@ -1259,10 +1352,12 @@
     }
   });
   document.addEventListener("keydown", (e) => {
+    if ((e.key === "h" || e.key === "H") && !e.target.closest("input,textarea") && S.commander) return setMenus(!ui.menus);
     if (e.key === "Escape" && S.commander) { ui.sel = null; ui.tile = null; $("#overlay").innerHTML = ""; render(); }
   });
 
   showTestBar();
+  setMenus(true);
   setFx(S.fx || "auto");
   render();
   if (ANKI) sync(BOOT.today, BOOT.counts || {});

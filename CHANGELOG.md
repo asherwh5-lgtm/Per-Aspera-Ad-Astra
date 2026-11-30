@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Much smoother: the green look is now built into the picture instead of a live filter over the whole board, and the slow glow, blur and texture effects are gone. Only the parts of the page that change are redrawn.
+- Drag the board to move it around (within limits). Double-click the sky or press Centre to put it back.
+- Hide menus (bottom right, or the H key) to see just your board.
+- Everything shrinks to fit when the window is small.
+
 ## 1.0.2
 
 - Much faster in Anki: removed the blur effects behind panels and windows (they made every frame redraw the whole screen), and the world stops moving while a window such as commander creation is open.

@@ -189,4 +189,4 @@ def test_page_body_for_anki():
     assert 'class="proto"' in body   # hidden by the page unless test mode is on
     assert '<script src="/_addons/123/ui/web/econ.js"></script>' in body
     assert body.index("PAAA_BOOT") < body.index("econ.js") < body.index("game.js")
-    assert 'id="phos"' in body
+    assert 'id="viewctl"' in body
