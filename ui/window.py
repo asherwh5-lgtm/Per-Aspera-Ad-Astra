@@ -32,6 +32,8 @@ class GameWindow(QDialog):
     def _on_bridge_cmd(self, cmd: str):
         if cmd.startswith("paaa:save:"):
             self.controller.save_from_page(cmd[len("paaa:save:"):])
+        elif cmd.startswith("paaa:testmode:"):
+            self.controller.set_test_mode(cmd.endswith("1"))
         return None
 
     def reject(self) -> None:

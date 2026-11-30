@@ -1,4 +1,5 @@
 {
     "tooltip_every": 20,
-    "show_deck_strip": true
+    "show_deck_strip": true,
+    "test_mode": false
 }

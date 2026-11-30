@@ -744,6 +744,7 @@
       <h2>Settings</h2>
       <div class="setlist">
         <button class="btn" data-guide="1">How to play</button>
+        ${ANKI ? `<button class="btn grey" data-testmode="1">Test mode: ${testMode ? "on" : "off"}</button>` : ""}
         <button class="btn ${confirmReset ? "danger" : "grey"}" data-reset="${confirmReset ? 2 : 1}">${confirmReset ? "Erase everything and start over" : "Start over"}</button>
       </div>
       ${confirmReset ? `<p class="alert">This deletes your colonies, fleet and crew. Your Anki cards are not touched.</p>` : ""}
@@ -797,7 +798,8 @@
     ]],
     ["Your save", [
       ["Where it lives", ANKI ? "In your Anki collection, so it syncs with AnkiWeb along with your cards." : "This preview saves in your browser. Inside Anki the save lives in your collection and syncs."],
-      ["Start over", "Settings → Start over erases the game (never your cards)."]
+      ["Start over", "Settings → Start over erases the game (never your cards)."],
+      ["Test mode", "Settings → Test mode shows controls at the bottom left for trying things out: fake cards, extra days, a raid now. They change only the game, never your Anki reviews."]
     ]]
   ];
   function guideOverlay() {
@@ -924,7 +926,7 @@
   function panelColony() {
     const col = S.colonies[ui.ci], pl = E.planet(col.planet);
     const used = col.buildings.length - 1, plots = E.plots(col);
-    let h = `<h2>${esc(pl.name)}</h2><p><b class="gold">${fmt(E.colonyIncome(col, S, ui.ci))}</b> credits per card${pl.bonus ? ` (+${Math.round(pl.bonus * 100)}% world bonus)` : ""}</p>`;
+    let h = `<h2>${esc(pl.name)}</h2><p>This colony: <b class="gold">+${fmt(E.colonyIncome(col, S, ui.ci))}</b> per card${pl.bonus ? ` (+${Math.round(pl.bonus * 100)}% world bonus)` : ""}</p>`;
     h += `<div class="stat"><span>Land</span><span>${used} / ${plots}</span></div>`;
     h += `<h3>Build</h3><div class="cards">`;
     E.BUILD_ORDER.forEach((type) => {
@@ -1076,8 +1078,18 @@
   }
   window.PAAA = { sync };
 
+  // Test controls: the browser preview always has them; in Anki, Settings → Test mode.
+  // They change the game only (fake cards, extra days); your Anki reviews are untouched.
+  let testMode = ANKI ? !!BOOT.testMode : true;
+  function showTestBar() { const bar = $(".proto"); if (bar) bar.hidden = !testMode; }
   function proto(kind) {
-    if (kind === "cards") { afterReview(E.review(S, 20)); return; }
+    if (kind === "cards" || kind === "cards100") { afterReview(E.review(S, kind === "cards" ? 20 : 100)); return; }
+    if (kind === "raid") {
+      if (S.raid) { toast("A raid is already coming"); return; }
+      S.nextRaidDay = S.day; afterReview(E.review(S, 1)); return;
+    }
+    if (kind === "pod") { S.pods += 1; save(); render(); toast("+1 recruit pod"); return; }
+    if (kind === "credits") { S.credits += 50000; save(); render(); floatGains(50000); return; }
     if (kind === "reset") { S = E.newState(); ui.ci = 0; ui.sel = null; ui.tile = null; ui.view = "colony"; ui.crewSel = null; save(); $("#overlay").innerHTML = ""; render(); return; }
     if (kind === "skip") {
       const r = E.endDay(S); save(); render();
@@ -1135,11 +1147,16 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],.bld,.tile,.gnode");
+    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],.bld,.tile,.gnode");
     if (!t) return;
     const d = t.dataset;
     if (d.settings) return settingsOverlay(false);
     if (d.guide) return guideOverlay();
+    if (d.testmode) {
+      testMode = !testMode; send("paaa:testmode:" + (testMode ? 1 : 0)); showTestBar();
+      toast(testMode ? "Test mode on: controls at the bottom left" : "Test mode off");
+      return settingsOverlay(false);
+    }
     if (d.gjump !== undefined) { e.preventDefault(); const el = $("#g" + d.gjump); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (d.reset === "1") return settingsOverlay(true);
     if (d.reset === "2") { S = E.newState(); if (ANKI) S.ankiDay = null; ui.ci = 0; ui.sel = null; ui.tile = null; ui.view = "colony"; ui.crewSel = null; save(); $("#overlay").innerHTML = ""; render(); return; }
@@ -1207,7 +1224,7 @@
     if (e.key === "Escape" && S.commander) { ui.sel = null; ui.tile = null; $("#overlay").innerHTML = ""; render(); }
   });
 
-  if (ANKI) { const pb = $(".proto"); if (pb) pb.remove(); }
+  showTestBar();
   render();
   if (ANKI) sync(BOOT.today, BOOT.counts || {});
 })();

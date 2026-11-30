@@ -16,6 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DAY = 86_400
 CUTOFF = 1_800_000_000  # next day rollover, in seconds
 TODAY = 500
+CONFIG = {}
 
 
 class Hook(list):
@@ -39,6 +40,8 @@ class FakeDB:
 
 @pytest.fixture
 def addon(monkeypatch):
+    CONFIG.clear()
+    CONFIG.update({"tooltip_every": 3})
     db = FakeDB()
     conf = {}
     col = types.SimpleNamespace(
@@ -49,7 +52,8 @@ def addon(monkeypatch):
     )
     mw = types.SimpleNamespace(
         col=col, state="review",
-        addonManager=types.SimpleNamespace(getConfig=lambda name: {"tooltip_every": 3},
+        addonManager=types.SimpleNamespace(getConfig=lambda name: dict(CONFIG),
+                                         writeConfig=lambda name, cfg: CONFIG.update(cfg),
                                          setWebExports=lambda *a: None, addonFromModule=lambda name: "1234567"),
         form=types.SimpleNamespace(menuTools=types.SimpleNamespace(addAction=lambda a: None)),
     )
@@ -76,6 +80,15 @@ def addon(monkeypatch):
     monkeypatch.setitem(sys.modules, "paaa_test", mod)
     spec.loader.exec_module(mod)
     return types.SimpleNamespace(mod=mod, db=db, conf=conf, hooks=hooks, tips=tips, mw=mw)
+
+
+def test_test_mode_switch(addon):
+    c = addon.mod.controller
+    addon.hooks.profile_did_open[0]()
+    assert c.boot()["testMode"] is False
+    c.set_test_mode(True)
+    assert c.boot()["testMode"] is True
+    c.set_test_mode(False)
 
 
 def ms_today(offset_s=3600):
@@ -173,7 +186,7 @@ def test_new_player_strip(addon):
 def test_page_body_for_anki():
     from ui.page import game_body
     body = game_body("/_addons/123/ui/web", {"state": None, "today": 7, "counts": {"7": 3}})
-    assert 'class="proto"' not in body
+    assert 'class="proto"' in body   # hidden by the page unless test mode is on
     assert '<script src="/_addons/123/ui/web/econ.js"></script>' in body
     assert body.index("PAAA_BOOT") < body.index("econ.js") < body.index("game.js")
     assert 'id="phos"' in body

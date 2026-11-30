@@ -1,4 +1,4 @@
-// Rules tests (run: node --test tests/). Python's test suite runs these too.
+// Rules tests (run: node --test tests/rules.test.js). Python's test suite runs these too.
 const test = require("node:test");
 const assert = require("node:assert");
 const E = require("../ui/web/econ.js");

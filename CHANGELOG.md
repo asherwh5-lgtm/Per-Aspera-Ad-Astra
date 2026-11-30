@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Test mode (gear icon → Test mode): controls for fake cards, finishing days, a raid now, a recruit pod and credits. They change only the game.
+- The colony panel now says what that colony adds per card, so it no longer looks like it disagrees with the top bar.
+
 ## 1.0.0
 
 First public release.

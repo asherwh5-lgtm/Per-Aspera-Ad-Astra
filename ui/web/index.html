@@ -18,13 +18,16 @@
 <header class="hud" id="hud"></header>
 <nav class="colonies" id="colonies" aria-label="Your colonies"></nav>
 <aside class="panel" id="panel"></aside>
-<div class="proto" role="group" aria-label="Prototype controls">
-  <span class="tag">Prototype</span>
-  <button data-proto="cards">+20 cards</button>
-  <button data-proto="day">Finish day</button>
-  <button data-proto="week">+1 week</button>
-  <button data-proto="skip">Skip a day</button>
-  <button data-proto="reset">Reset</button>
+<div class="proto" role="group" aria-label="Test controls">
+  <span class="tag">Test</span>
+  <button data-proto="cards" title="Pretend you reviewed 20 cards">+20 cards</button>
+  <button data-proto="cards100" title="Pretend you reviewed 100 cards">+100</button>
+  <button data-proto="day" title="Review up to 150 cards, then end the day">Finish day</button>
+  <button data-proto="week" title="Seven days of 150 cards">+1 week</button>
+  <button data-proto="skip" title="End the day with no more cards">Skip a day</button>
+  <button data-proto="raid" title="Send a raid now">Raid now</button>
+  <button data-proto="pod" title="Add a recruit pod">+1 pod</button>
+  <button data-proto="credits" title="Add 50,000 credits">+50k</button>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="overlay"></div>

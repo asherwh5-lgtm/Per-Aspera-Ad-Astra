@@ -32,7 +32,7 @@ from .ui.page import strip_html
 
 SAVE_KEY = "per_aspera_tycoon"
 RECOUNT_DAYS = 30
-DEFAULT_CONFIG = {"tooltip_every": 20, "show_deck_strip": True}
+DEFAULT_CONFIG = {"tooltip_every": 20, "show_deck_strip": True, "test_mode": False}
 
 
 def _version() -> str:
@@ -103,6 +103,7 @@ class Controller:
     # ---------------------------------------------------------------- the page
     def boot(self) -> Dict[str, Any]:
         return {"state": self.game(), "today": self.today(), "version": _version(),
+                "testMode": bool(self.config().get("test_mode")),
                 "counts": {str(k): v for k, v in self.counts().items()}}
 
     def save_from_page(self, payload: str) -> None:
@@ -115,6 +116,11 @@ class Controller:
         self.save_data = data
         if mw.col is not None:
             mw.col.set_config(SAVE_KEY, data)
+
+    def set_test_mode(self, on: bool) -> None:
+        cfg = self.config()
+        cfg["test_mode"] = bool(on)
+        mw.addonManager.writeConfig(__name__, cfg)
 
     def open_window(self) -> None:
         if mw.col is None:
