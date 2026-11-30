@@ -9,7 +9,7 @@ Per Aspera ad Astra: a galactic tycoon game for your reviews
 game gamification motivation streak
 
 **Support page**
-https://github.com/asherwh5-lgtm/Star-colonies/issues (the repository has to be public for this link to work)
+https://github.com/asherwh5-lgtm/Per-Aspera-Ad-Astra/issues (the repository has to be public for this link to work)
 
 **Description** (AnkiWeb accepts basic HTML: `<b>`, `<i>`, `<a>`, `<img>`)
 
@@ -37,8 +37,8 @@ The add-on only reads your review counts. It never changes your cards, notes or 
 
 Pacing: at 100–200 reviews a day, conquering the galaxy takes about 3–6 months.
 
-Requires Anki 2.1.50 or newer. Open source (AGPL-3.0): <a href="https://github.com/asherwh5-lgtm/Star-colonies">source code</a>.
+Requires Anki 2.1.50 or newer. Open source (AGPL-3.0): <a href="https://github.com/asherwh5-lgtm/Per-Aspera-Ad-Astra">source code</a>.
 ```
 
 **Screenshots**: AnkiWeb shows images linked from the description. Use `docs/screenshots/*.png` once the repo is public, e.g.
-`<img src="https://raw.githubusercontent.com/asherwh5-lgtm/Star-colonies/main/docs/screenshots/colony.png">`
+`<img src="https://raw.githubusercontent.com/asherwh5-lgtm/Per-Aspera-Ad-Astra/main/docs/screenshots/colony.png">`
