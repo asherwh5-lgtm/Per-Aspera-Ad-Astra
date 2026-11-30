@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+
+- Much faster in Anki: removed the blur effects behind panels and windows (they made every frame redraw the whole screen), and the world stops moving while a window such as commander creation is open.
+- Effects setting (gear icon): auto turns movement off by itself on slower computers; light keeps the world still; full keeps everything moving.
+- Commander creation updates only the preview when you pick a profile or stone, so clicks respond straight away.
+
 ## 1.0.1
 
 - Test mode (gear icon → Test mode): controls for fake cards, finishing days, a raid now, a recruit pod and credits. They change only the game.

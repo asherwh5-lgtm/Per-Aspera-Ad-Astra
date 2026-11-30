@@ -744,6 +744,7 @@
       <h2>Settings</h2>
       <div class="setlist">
         <button class="btn" data-guide="1">How to play</button>
+        <button class="btn grey" data-fx="1" title="Light keeps the world still, for slower computers">Effects: ${S.fx === "auto" ? `auto (${lowfx ? "light" : "full"})` : S.fx}</button>
         ${ANKI ? `<button class="btn grey" data-testmode="1">Test mode: ${testMode ? "on" : "off"}</button>` : ""}
         <button class="btn ${confirmReset ? "danger" : "grey"}" data-reset="${confirmReset ? 2 : 1}">${confirmReset ? "Erase everything and start over" : "Start over"}</button>
       </div>
@@ -799,6 +800,7 @@
     ["Your save", [
       ["Where it lives", ANKI ? "In your Anki collection, so it syncs with AnkiWeb along with your cards." : "This preview saves in your browser. Inside Anki the save lives in your collection and syncs."],
       ["Start over", "Settings → Start over erases the game (never your cards)."],
+      ["Effects", "If the game feels slow, Settings → Effects: light keeps the world still. Auto does this by itself on slower computers."],
       ["Test mode", "Settings → Test mode shows controls at the bottom left for trying things out: fake cards, extra days, a raid now. They change only the game, never your Anki reviews."]
     ]]
   ];
@@ -989,6 +991,7 @@
     $("#hud").innerHTML = hud();
     $("#colonies").innerHTML = tabs();
     $("#world").innerHTML = ui.view === "galaxy" ? galaxySVG() : colonySVG();
+    applyStill();
     $("#panel").innerHTML = ui.view === "galaxy" ? panelGalaxy() : ui.view === "crew" ? panelCrew() : ui.sel !== null ? panelBuilding() : panelColony();
     let rb = $("#raidbar");
     if (!rb) { rb = document.createElement("div"); rb.id = "raidbar"; document.body.appendChild(rb); }
@@ -1078,6 +1081,34 @@
   }
   window.PAAA = { sync };
 
+  // ---- performance: keep the world still when a window is open or the machine is slow
+  let lowfx = false;
+  function applyStill() {
+    const still = lowfx || !!$("#overlay").children.length;
+    document.body.classList.toggle("still", still);
+    document.body.classList.toggle("lowfx", lowfx);
+    const svg = $("#world svg");
+    if (svg && svg.pauseAnimations) { if (still) svg.pauseAnimations(); else svg.unpauseAnimations(); }
+  }
+  function setFx(mode) {
+    S.fx = mode;
+    if (mode === "auto") { lowfx = false; applyStill(); measureFx(); } else { lowfx = mode === "light"; applyStill(); }
+  }
+  // Effects: auto watches the frame rate for two seconds and turns movement off if it is low.
+  let measurePending = false;
+  function measureFx() {
+    if ($("#overlay").children.length) { measurePending = true; return; }   // measure the moving world, not a still one
+    measurePending = false;
+    let n = 0; const t0 = performance.now();
+    const tick = (t) => {
+      n++;
+      if (t - t0 < 2000) return requestAnimationFrame(tick);
+      if (S.fx === "auto" && n * 1000 / (t - t0) < 40) { lowfx = true; applyStill(); }
+    };
+    requestAnimationFrame(tick);
+  }
+  new MutationObserver(() => { applyStill(); if (measurePending && !$("#overlay").children.length) measureFx(); }).observe(document.getElementById("overlay"), { childList: true });
+
   // Test controls: the browser preview always has them; in Anki, Settings → Test mode.
   // They change the game only (fake cards, extra days); your Anki reviews are untouched.
   let testMode = ANKI ? !!BOOT.testMode : true;
@@ -1147,11 +1178,15 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],.bld,.tile,.gnode");
+    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],.bld,.tile,.gnode");
     if (!t) return;
     const d = t.dataset;
     if (d.settings) return settingsOverlay(false);
     if (d.guide) return guideOverlay();
+    if (d.fx) {
+      setFx({ auto: "light", light: "full", full: "auto" }[S.fx || "auto"]); save();
+      return settingsOverlay(false);
+    }
     if (d.testmode) {
       testMode = !testMode; send("paaa:testmode:" + (testMode ? 1 : 0)); showTestBar();
       toast(testMode ? "Test mode on: controls at the bottom left" : "Test mode off");
@@ -1163,7 +1198,10 @@
     if (d.make) {
       ui.make.name = ($("#cmdName") || {}).value || ui.make.name;
       ui.make[d.make] = d.make === "field" ? d.val : +d.val;
-      $("#overlay").innerHTML = commanderOverlay().replace('class="modal make"', 'class="modal make still"'); return;
+      // update only the preview and the selected swatch (rebuilding the window is slow and flickers)
+      document.querySelectorAll(`[data-make="${d.make}"]`).forEach((b) => b.classList.toggle("on", b.dataset.val === String(d.val)));
+      const pv = $(".modal.make .preview"); if (pv) pv.innerHTML = portrait(cmdLook(), null, 168);
+      return;
     }
     if (d.mkcmd) {
       const name = (($("#cmdName") || {}).value || "").trim() || "Commander";
@@ -1225,6 +1263,7 @@
   });
 
   showTestBar();
+  setFx(S.fx || "auto");
   render();
   if (ANKI) sync(BOOT.today, BOOT.counts || {});
 })();
