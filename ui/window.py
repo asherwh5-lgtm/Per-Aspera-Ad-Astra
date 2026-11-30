@@ -44,6 +44,14 @@ class GameWindow(QDialog):
     def _on_bridge_cmd(self, cmd: str):
         if cmd.startswith("paaa:save:"):
             self.controller.save_from_page(cmd[len("paaa:save:"):])
+        elif cmd.startswith("paaa:open:"):
+            url = cmd[len("paaa:open:"):]
+            if url.startswith("mailto:"):
+                from aqt.utils import openLink
+                openLink(url)
+        elif cmd.startswith("paaa:copy:"):
+            from aqt.qt import QApplication
+            QApplication.clipboard().setText(cmd[len("paaa:copy:"):])
         elif cmd.startswith("paaa:testmode:"):
             self.controller.set_test_mode(cmd.endswith("1"))
         return None

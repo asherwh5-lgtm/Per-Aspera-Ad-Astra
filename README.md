@@ -39,6 +39,10 @@ Restart Anki after each change.
 
 Tools → Add-ons → Per Aspera ad Astra → Config: tooltips while you review and the deck-list band. See `config.md`.
 
+## Contact
+
+Finished the galaxy, found a bug or have an idea? Email paaaankiaddon@gmail.com.
+
 ## Licence
 
 AGPL-3.0-or-later (the same licence as Anki). Fonts: VT323 and IBM Plex Mono, SIL Open Font License (`ui/web/fonts`).

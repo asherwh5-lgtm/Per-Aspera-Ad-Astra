@@ -113,7 +113,7 @@
       colonies: [newColony("earth")], fleet: { frigate: 0, cruiser: 0, dread: 0 }, captured: ["earth"], won: false,
       commander: null, crew: {}, assign: {}, pods: 1, goalsHit: 0, seed: 20261123,
       raid: null, nextRaidDay: RAID_FIRST_DAY, lastRaid: null,
-      ankiDay: null, credited: {}, fx: "auto", bright: 1.15, music: true, sound: true };
+      ankiDay: null, credited: {}, fx: "auto", bright: 1.15, music: true, sound: true, raidsBlocked: 0, wonAt: null, bestStreak: 0 };
     S.colonies[0].buildings.push({ type: "mine", level: 1, tile: TILE_ORDER[0], job: null });
     return S;
   }
@@ -248,7 +248,7 @@
         damaged = { ci: t.ci, bi: t.bi, type: t.b.type, planet: S.colonies[t.ci].planet };
       }
     }
-    if (frac >= 1) { bounty = Math.floor(perCard(S) * 20); S.credits += bounty; S.pods += 1; pod = true; }
+    if (frac >= 1) { bounty = Math.floor(perCard(S) * 20); S.credits += bounty; S.pods += 1; pod = true; S.raidsBlocked = (S.raidsBlocked || 0) + 1; }
     S.lastRaid = { faction: R.faction, frac, stolen, damaged, bounty, pod, day: R.day };
     S.raid = null;
     S.nextRaidDay = S.day + 2 + Math.floor(rand(S) * 3);
@@ -258,6 +258,7 @@
     let raid = null;
     if (S.raid) raid = resolveRaid(S);
     S.streak = S.today >= STREAK_MIN ? S.streak + 1 : 0;
+    S.bestStreak = Math.max(S.bestStreak || 0, S.streak);
     S.day += 1; S.today = 0; S.goalPaid = false;
     return { raid };
   }
@@ -377,7 +378,7 @@
     S.captured.push(p.id);
     S.colonies.push(newColony(p.id));
     S.pods += 1;
-    if (p.id === "core") S.won = true;
+    if (p.id === "core") { S.won = true; S.wonAt = { day: S.day, cards: S.cards, bestStreak: Math.max(S.bestStreak || 0, S.streak) }; }
     return { ok: true, planet: p, lost, ci: S.colonies.length - 1 };
   }
 

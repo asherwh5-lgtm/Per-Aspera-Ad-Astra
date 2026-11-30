@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+- A grand finale when you take the Galactic Core: your fleet converges, a flash, the imperial title, your record and awards, with a victory fanfare. Congratulations with awards you can email to paaaankiaddon@gmail.com or copy.
+- The last world is marked as the final battle on the galaxy map.
+- Test mode: Endgame button (takes every world but the Core, with a fleet ready).
+- Deck list: a review calendar (last 52 weeks) with today, streak, daily average, best streak and galaxy control.
+- A thin progress bar along the bottom of Anki on every screen: daily goal, galaxy control, next build, raids. Click it to open the game.
+
 ## 1.2.0
 
 - Brighter by default, with a Brightness slider in Settings.

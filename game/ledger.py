@@ -54,3 +54,25 @@ def waiting(state, counts: Dict[int, int], today: int) -> int:
         return int(counts.get(today, 0))
     credited = state.get("credited") or {}
     return sum(max(0, int(n) - int(credited.get(str(d), 0))) for d, n in counts.items())
+
+
+def study_stats(counts: Dict[int, int], today: int) -> Dict[str, float]:
+    """Heatmap figures from per-day counts: total, days studied, current and longest streak, daily average.
+
+    The current streak still counts if today has no reviews yet (it runs to yesterday)."""
+    days = sorted(d for d, n in counts.items() if n > 0)
+    total = sum(n for n in counts.values() if n > 0)
+    longest = run = 0
+    prev = None
+    for d in days:
+        run = run + 1 if prev is not None and d == prev + 1 else 1
+        longest = max(longest, run)
+        prev = d
+    studied = set(days)
+    current, d = 0, today if today in studied else today - 1
+    while d in studied:
+        current += 1
+        d -= 1
+    span = (today - days[0] + 1) if days else 0
+    return {"total": total, "studied": len(days), "current": current, "longest": longest,
+            "average": round(total / span) if span else 0, "span": span}

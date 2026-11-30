@@ -199,6 +199,51 @@
     });
   }
 
+  // ------------------------------------------------------------------ victory fanfare
+  // Played once when the Galactic Core falls: a drum roll, a great D major chord as the
+  // screen flashes, then a horn call. The march is in D minor, so the ending turns major.
+  let fanNoise = null;
+  function scoreFanfare(c, dest, t0, nb) {
+    // drum roll, faster and louder until the flash at 5.2 s
+    for (let t = 0, step = .42; t < 5.1; t += step, step = Math.max(.07, step * .9)) drum(c, dest, t0 + t, .12 + t * .07, nb);
+    // low strings swelling underneath
+    [38, 45, 50].forEach((m) => voice(c, dest, "sawtooth", mtof(m), t0 + .5, 4.5, .1, .4, .03, 700, 0));
+    // the flash: a huge drum, a cymbal swell, the D major chord
+    const hit = t0 + 5.2;
+    drum(c, dest, hit, .9, nb); drum(c, dest, hit + .02, .6, nb);
+    const n = c.createBufferSource(), hp = c.createBiquadFilter(), ng = c.createGain();
+    n.buffer = nb; hp.type = "highpass"; hp.frequency.value = 5000;
+    ng.gain.setValueAtTime(0, hit - .6); ng.gain.linearRampToValueAtTime(.07, hit); ng.gain.exponentialRampToValueAtTime(.0001, hit + 2.4);
+    n.connect(hp); hp.connect(ng); ng.connect(dest); n.start(hit - .6); n.stop(hit + 2.5);
+    [50, 57, 62, 66, 69, 74].forEach((m, i) => [-6, 6].forEach((det) => voice(c, dest, "sawtooth", mtof(m), hit, .04, 1.4, 1.6, i < 2 ? .035 : .028, 2200, det)));
+    // the horn call, then the last chord
+    const B = .46, call = [[0, 1, 69], [1, .5, 74], [1.5, .5, 78], [2, 2, 81], [4, .5, 79], [4.5, .5, 78], [5, 1, 76], [6, 2.5, 74]];
+    const c0 = hit + 1.2;
+    call.forEach(([b, len, m]) => {
+      voice(c, dest, "sawtooth", mtof(m), c0 + b * B, .05, len * B - .08, .35, .05, 2000, 0);
+      voice(c, dest, "square", mtof(m - 12), c0 + b * B, .05, len * B - .08, .35, .015, 1000, 0);
+    });
+    [0, 2, 4, 6].forEach((b) => drum(c, dest, c0 + b * B, .35, nb));
+    const end = c0 + 8.5 * B;
+    [38, 50, 57, 62, 66, 69].forEach((m) => [-5, 5].forEach((det) => voice(c, dest, "sawtooth", mtof(m), end, .3, 2.2, 2.4, .022, 1600, det)));
+    drum(c, dest, end, .7, nb);
+  }
+  function fanfare() {
+    if (!(want.music || want.sound) || !ready()) return;
+    const t0 = ctx.currentTime + .05, bus = ctx.createGain();
+    bus.gain.value = .55; bus.connect(out);
+    if (src) {   // duck the march underneath
+      musicBus.gain.cancelScheduledValues(t0);
+      musicBus.gain.setValueAtTime(musicBus.gain.value, t0);
+      musicBus.gain.linearRampToValueAtTime(.06, t0 + 1);
+      musicBus.gain.setValueAtTime(.06, t0 + 12);
+      musicBus.gain.linearRampToValueAtTime(.42, t0 + 15);
+    }
+    if (!fanNoise) fanNoise = noise(ctx, 2);
+    scoreFanfare(ctx, bus, t0, fanNoise);
+    setTimeout(() => bus.disconnect(), 16000);
+  }
+
   // browsers only allow sound after a click or key press: unlock on the first one
   const unlock = () => { if (want.music || want.sound) { ready(); if (want.music) startMusic(); } };
   addEventListener("pointerdown", unlock, true);
@@ -210,9 +255,11 @@
 
   window.AUDIO = {
     play,
+    fanfare,
     setMusic(on) { want.music = !!on; if (on) startMusic(); else stopMusic(); },
     setSound(on) { want.sound = !!on; if (on) ready(); },
     available: !!AC,
-    render: renderMusic
+    render: renderMusic,
+    renderFanfare() { const c = new OAC(2, 24000 * 16, 24000); scoreFanfare(c, c.destination, .05, noise(c, 2)); return c.startRendering(); }
   };
 })();

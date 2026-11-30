@@ -336,3 +336,59 @@ body.clean .colonies, body.clean .panel { display: none; }
 .slider { display: grid; gap: 6px; text-align: left; font-size: 12px; color: var(--muted); padding: 4px 2px; }
 .slider input[type=range] { width: 100%; accent-color: var(--text); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ---------- the finale ---------- */
+.finalnote { color: var(--alert-soft) !important; text-shadow: 0 0 6px rgba(255, 90, 74, .35); }
+.finale { position: fixed; inset: 0; z-index: 60; background: #000; overflow: hidden; color: var(--text); animation: finIn .8s ease both; cursor: default; }
+.finale.out { animation: finOut .6s ease both; }
+@keyframes finIn { from { opacity: 0; } }
+@keyframes finOut { to { opacity: 0; } }
+.fin-sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fin-spin { animation: finSpin 14s cubic-bezier(.3, 0, .2, 1) both; }
+@keyframes finSpin { from { transform: rotate(-40deg) scale(.55); opacity: 0; } 20% { opacity: 1; } to { transform: rotate(25deg) scale(1.25); } }
+.fin-core { transform-box: fill-box; transform-origin: center; animation: finCore 7.4s ease-in both; }
+@keyframes finCore { 0% { transform: scale(.2); opacity: .2; } 70% { transform: scale(.9); opacity: .9; } 85% { transform: scale(1.6); opacity: 1; } 100% { transform: scale(1.1); opacity: .55; } }
+.fin-ship { opacity: 0; animation: finFly 2.6s cubic-bezier(.5, 0, .9, .6) both; }
+@keyframes finFly { 0% { transform: translate(var(--sx), var(--sy)); opacity: 0; } 15% { opacity: 1; } 92% { opacity: 1; } 100% { transform: translate(0, 0); opacity: 0; } }
+.fin-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: finRing 2.2s ease-out 5.4s both; }
+.fin-ring.r2 { animation-delay: 5.7s; } .fin-ring.r3 { animation-delay: 6s; }
+@keyframes finRing { 0% { transform: scale(.2); opacity: 1; } 100% { transform: scale(14); opacity: 0; } }
+.fin-flash { position: absolute; inset: 0; background: radial-gradient(circle, #ffffff 0%, #d2ffe0 35%, rgba(59, 227, 124, 0) 75%); opacity: 0; pointer-events: none; animation: finFlash 1.6s ease-out 5.2s both; }
+@keyframes finFlash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+.fin-card { position: absolute; inset: 0; z-index: 1; isolation: isolate; display: grid; place-content: center; justify-items: center; text-align: center; gap: 6px; padding: 24px; zoom: var(--ui, 1); }
+.fin-card > * { opacity: 0; animation: finUp .9s ease both; }
+@keyframes finUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.fin-kicker { font-family: var(--display); font-size: 22px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); animation-delay: 6.4s; }
+.fin-cameo { margin: 2px 0 0; animation-delay: 6.8s; filter: drop-shadow(0 0 24px rgba(255, 220, 140, .35)); }
+.fin-title { font-family: var(--display); font-weight: 400; font-size: clamp(42px, 7vw, 92px); line-height: 1; margin: 0; letter-spacing: .06em; color: #eafff1;
+  text-shadow: 0 0 18px rgba(80, 255, 150, .65), 0 0 2px #fff; animation: finTitle 1.6s cubic-bezier(.2, .8, .2, 1) 7.2s both; }
+@keyframes finTitle { from { opacity: 0; letter-spacing: .5em; filter: blur(6px); } to { opacity: 1; letter-spacing: .06em; filter: none; } }
+.fin-name { font-family: var(--display); font-size: 30px; letter-spacing: .12em; color: #f2d792; text-shadow: 0 0 10px rgba(242, 215, 146, .45); animation-delay: 7.8s; }
+.fin-motto { font-style: italic; color: var(--muted); letter-spacing: .3em; text-transform: lowercase; animation-delay: 8.1s; }
+.fin-stats { display: grid; grid-template-columns: repeat(6, minmax(100px, 1fr)); gap: 10px 20px; margin: 12px 0 4px; opacity: 1; animation: none; }
+.fin-stats > div { opacity: 0; animation: finUp .7s ease both; border-top: 1px solid var(--edge); padding-top: 6px; }
+.fin-stats dt { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.fin-stats dd { margin: 2px 0 0; font-family: var(--display); font-size: 30px; color: #eafff1; }
+.fin-line { max-width: 60ch; color: var(--text); animation-delay: 9.9s; }
+.fin-actions { margin-top: 10px; }
+.fin-skip { position: absolute; right: 18px; bottom: 16px; background: transparent; border: 1px solid var(--edge); color: var(--muted); padding: 5px 12px; font-family: var(--body); font-size: 12px; z-index: 2; }
+.fin-skip:hover { color: var(--text); border-color: var(--edge-strong); }
+/* skip: jump straight to the end card */
+.finale.skip *, .finale.skip { animation-delay: 0s !important; animation-duration: .01s !important; }
+.finale.skip .fin-flash, .finale.skip .fin-ring, .finale.skip .fin-ship { display: none; }
+.finale.done .fin-skip { display: none; }
+@media (prefers-reduced-motion: reduce) { .finale *, .finale { animation-duration: .01s !important; animation-delay: 0s !important; } .fin-flash, .fin-ring, .fin-ship { display: none; } }
+
+.fin-awards { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 900px; margin-top: 6px; opacity: 1 !important; animation: none !important; }
+.award { opacity: 0; animation: finUp .7s ease both; display: grid; grid-template-columns: 28px auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left;
+  border: 1px solid rgba(242, 215, 146, .45); background: rgba(242, 215, 146, .05); padding: 6px 12px 6px 8px; min-width: 170px; }
+.award .medal { grid-row: span 2; width: 28px; height: 28px; color: #f2d792; }
+.award .medal svg { width: 100%; height: 100%; }
+.award b { font-family: var(--display); font-weight: 400; font-size: 19px; color: #f2d792; line-height: 1; }
+.award small { font-size: 11px; color: var(--muted); }
+.fin-contact { margin-top: 12px; font-size: 13px; color: var(--muted); animation-delay: 11.4s; }
+.fin-contact a { color: var(--gold); }
+.fin-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; animation-delay: 11.6s !important; }
+.fin-card::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse 60% 70% at center, rgba(0, 0, 0, .8), rgba(0, 0, 0, .35) 75%, transparent); animation: finShade 1.2s ease 6.2s both; }
+@keyframes finShade { to { opacity: 1; } }

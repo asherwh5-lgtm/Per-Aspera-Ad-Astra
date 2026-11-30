@@ -172,7 +172,8 @@ def test_tooltips_and_strip_while_closed(addon):
     assert "47 more cards" in addon.tips[0]
     content = types.SimpleNamespace(stats="")
     addon.hooks.deck_browser_will_render_content[0](None, content)
-    assert "per_aspera_ad_astra" in content.stats and "3 waiting" in content.stats
+    assert "per_aspera_ad_astra" in content.stats and "3 cards waiting" in content.stats
+    assert "<svg" in content.stats and "galaxy control" in content.stats
     assert "47 cards to full shields" in content.stats
 
 
@@ -190,3 +191,22 @@ def test_page_body_for_anki():
     assert '<script src="/_addons/123/ui/web/econ.js"></script>' in body
     assert body.index("PAAA_BOOT") < body.index("econ.js") < body.index("game.js")
     assert 'id="viewctl"' in body
+
+
+def test_study_stats_and_status():
+    from game.ledger import study_stats
+    counts = {100: 5, 101: 0, 102: 3, 103: 4, 104: 6}          # day 101 missed
+    st = study_stats(counts, 105)                               # nothing yet today: streak runs to yesterday
+    assert st["current"] == 3 and st["longest"] == 3 and st["total"] == 18 and st["average"] == 3
+    assert study_stats({105: 2, 104: 1}, 105)["current"] == 2
+    from ui.page import status
+    s = status({"goal": 100, "worlds": 4, "totalWorlds": 13, "raid": {"need": 60, "charge": 20},
+                "job": {"name": "Credit Mine", "to": 3, "left": 12}}, 50, 15)
+    assert s["goal_pct"] == 50 and s["galaxy"] == 31 and s["raid"] == 25 and s["job"]["left"] == 0
+
+
+def test_heatmap_marks_today():
+    from datetime import date
+    from ui.page import heatmap_svg
+    svg = heatmap_svg({500: 40, 499: 3}, 500, date(2026, 11, 30))
+    assert 'stroke="#d2ffe0"' in svg and "Mon 30 Nov 2026: 40 reviews" in svg and "Sun 29 Nov 2026: 3 reviews" in svg

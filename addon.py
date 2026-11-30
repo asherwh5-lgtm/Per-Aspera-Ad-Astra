@@ -28,11 +28,14 @@ from aqt.qt import QAction, qconnect
 from aqt.utils import tooltip
 
 from .game import ledger
-from .ui.page import strip_html
+from datetime import date
+
+from .ui.page import status, strip_html
 
 SAVE_KEY = "per_aspera_tycoon"
 RECOUNT_DAYS = 30
-DEFAULT_CONFIG = {"tooltip_every": 20, "show_deck_strip": True, "test_mode": False}
+HEATMAP_DAYS = 371
+DEFAULT_CONFIG = {"tooltip_every": 20, "show_deck_strip": True, "show_progress_bar": True, "test_mode": False}
 
 
 def _version() -> str:
@@ -60,6 +63,7 @@ class Controller:
     def __init__(self) -> None:
         self.save_data: Optional[Dict[str, Any]] = None  # {"game": state, "summary": {...}}
         self.window = None
+        self.bar = None
         self._since_tooltip = 0
 
     # ---------------------------------------------------------------- basics
@@ -89,10 +93,13 @@ class Controller:
         return f"/_addons/{mw.addonManager.addonFromModule(__name__)}/ui/web"
 
     # ---------------------------------------------------------------- counting
-    def counts(self) -> Dict[int, int]:
+    def counts(self, days: int = RECOUNT_DAYS) -> Dict[int, int]:
         cutoff = self.day_cutoff()
-        rows = mw.col.db.all(ledger.COUNTS_SQL, cutoff * 1000, ledger.window_start_ms(cutoff, RECOUNT_DAYS))
+        rows = mw.col.db.all(ledger.COUNTS_SQL, cutoff * 1000, ledger.window_start_ms(cutoff, days))
         return ledger.counts_from_rows(rows, self.today())
+
+    def today_date(self) -> date:
+        return date.fromtimestamp(self.day_cutoff() - 86_400)
 
     def today_count(self) -> int:
         return int(mw.col.db.scalar(ledger.TODAY_SQL, ledger.today_start_ms(self.day_cutoff())) or 0)
@@ -116,6 +123,7 @@ class Controller:
         self.save_data = data
         if mw.col is not None:
             mw.col.set_config(SAVE_KEY, data)
+            self.refresh_bar()
 
     def set_test_mode(self, on: bool) -> None:
         cfg = self.config()
@@ -143,6 +151,32 @@ class Controller:
     def on_window_closed(self) -> None:
         self.window = None
         self.refresh_strip()
+        self.refresh_bar()
+
+    # ---------------------------------------------------------------- bottom bar
+    def refresh_bar(self) -> None:
+        if self.bar is None or mw.col is None:
+            return
+        counts = self.counts()
+        waiting = self.waiting(counts) if self.game() else 0
+        self.bar.show_status(status(self.summary(), counts.get(self.today(), 0), waiting))
+
+    def install_bar(self) -> None:
+        if self.bar is not None or not self.config().get("show_progress_bar", True):
+            return
+        layout = getattr(mw, "mainLayout", None)
+        if layout is None:
+            return
+        from .ui.statusbar import StatusBar
+        self.bar = StatusBar(self)
+        layout.addWidget(self.bar)
+        self.refresh_bar()
+
+    def remove_bar(self) -> None:
+        if self.bar is not None:
+            self.bar.setParent(None)
+            self.bar.deleteLater()
+            self.bar = None
 
     def refresh_strip(self) -> None:
         if getattr(mw, "state", None) == "deckBrowser":
@@ -152,6 +186,7 @@ class Controller:
     @safe
     def on_profile_open(self) -> None:
         self.load()
+        self.install_bar()
 
     @safe
     def on_sync_finish(self) -> None:
@@ -162,18 +197,21 @@ class Controller:
         else:
             self.load()  # pick up a save made on another computer
         self.refresh_strip()
+        self.refresh_bar()
 
     @safe
     def on_profile_close(self) -> None:
         if self.window is not None:
             self.window.close()
             self.window = None
+        self.remove_bar()
         self.save_data = None
 
     @safe
     def on_answer(self, reviewer, card, ease) -> None:
         if mw.col is None:
             return
+        self.refresh_bar()
         if self.window is not None:
             self.push_counts(today_only=True)
             return
@@ -201,9 +239,12 @@ class Controller:
     def on_deck_browser(self, deck_browser, content) -> None:
         if mw.col is None or not self.config().get("show_deck_strip", True):
             return
-        counts = self.counts()
-        waiting = self.waiting(counts) if self.game() else 0
-        content.stats += strip_html(self.summary(), counts.get(self.today(), 0), waiting)
+        year = self.counts(HEATMAP_DAYS)
+        today = self.today()
+        recent = {d: n for d, n in year.items() if d > today - RECOUNT_DAYS - 1}
+        waiting = self.waiting(recent) if self.game() else 0
+        content.stats += strip_html(self.summary(), year.get(today, 0), waiting, year, today, self.today_date(),
+                                    ledger.study_stats(year, today))
 
     def on_js_message(self, handled, message, context):
         if message == "paaa:open":

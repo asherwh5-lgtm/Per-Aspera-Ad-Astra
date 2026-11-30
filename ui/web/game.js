@@ -24,7 +24,9 @@
   }
   function save() {
     if (ANKI) {
-      const summary = { credits: Math.floor(S.credits), perCard: E.perCard(S), raid: S.raid ? { need: S.raid.need, charge: S.raid.charge } : null };
+      const job = E.jobs(S).map(({ ci, b }) => ({ name: E.BUILDINGS[b.type].name, to: b.job.to, left: Math.ceil(b.job.left), planet: E.planet(S.colonies[ci].planet).name })).sort((a, b) => a.left - b.left)[0] || null;
+      const summary = { credits: Math.floor(S.credits), perCard: E.perCard(S), raid: S.raid ? { need: S.raid.need, charge: S.raid.charge } : null,
+        worlds: S.captured.length, totalWorlds: E.PLANETS.length, won: !!S.won, job, streak: S.streak, today: S.today, goal: E.GOAL, name: S.commander ? S.commander.name : null };
       send("paaa:save:" + JSON.stringify({ game: S, summary }));
       return;
     }
@@ -597,6 +599,7 @@
       const r = p.id === "core" ? 18 : p.id === "earth" ? 10 : 8, known = owned || isNext;
       s += `<g class="gnode" data-planet="${p.id}" style="cursor:${owned ? "pointer" : "default"}">`;
       if (isNext) alerts += `<circle class="pulse" cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#ff5a4a" stroke-width="1.2"/>`;
+      if (isNext && p.id === "core") alerts += `<circle class="pulse" cx="${x}" cy="${y}" r="${r + 18}" fill="none" stroke="#ff5a4a" stroke-width=".8" style="animation-delay:.9s"/><circle class="pulse" cx="${x}" cy="${y}" r="${r + 34}" fill="none" stroke="#ff5a4a" stroke-width=".6" style="animation-delay:1.7s"/>`;
       if (owned) s += `<circle cx="${x}" cy="${y}" r="${r + 4}" fill="none" stroke="${a.gold}" stroke-width="1.2"/>`;
       s += known ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${mix(th.ground, day ? "#d8cdb8" : "#20202c", .35)}" stroke="${ink}" stroke-width=".8"/><path d="M${x + r * .2},${y - r} A${r},${r} 0 0 1 ${x + r * .2},${y + r} A${r * .7},${r} 0 0 0 ${x + r * .2},${y - r} Z" fill="#000" opacity=".22"/>`
         : `<circle cx="${x}" cy="${y}" r="${r * .6}" fill="none" stroke="${ink}" stroke-width=".8" opacity=".5"/>`;
@@ -621,6 +624,7 @@
     galaxy: svgI(`<path d="M12 12 m-1.5 0 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0"/><path d="M12 12 C18 12 19 6 14 5 M12 12 C6 12 5 18 10 19 M12 12 C12 18 18 19 19 14 M12 12 C12 6 6 5 5 10"/>`),
     alert: svgI(`<path d="M12 4 L20.5 19 H3.5 Z"/><path d="M12 10 V14 M12 16.6 V16.7"/>`),
     shield: svgI(`<path d="M12 3.5 L19 6.2 V11.5 Q19 17 12 20.5 Q5 17 5 11.5 V6.2 Z"/>`),
+    laurel: svgI(`<path d="M12 20 C7 18 4.5 13.5 5 8 M12 20 C17 18 19.5 13.5 19 8"/><path d="M5.6 11 L3.6 10 M6.6 14 L4.4 13.8 M8.4 16.6 L6.6 17.4 M18.4 11 L20.4 10 M17.4 14 L19.6 13.8 M15.6 16.6 L17.4 17.4"/><circle cx="12" cy="8.5" r="2.5"/>`),
     hide: svgI(`<path d="M4 6 H20 M4 12 H20 M4 18 H20"/><path d="M3 3 L21 21"/>`),
     show: svgI(`<path d="M4 6 H20 M4 12 H20 M4 18 H20"/>`),
     centre: svgI(`<circle cx="12" cy="12" r="3"/><path d="M12 2 V6 M12 18 V22 M2 12 H6 M18 12 H22"/>`),
@@ -790,7 +794,8 @@
       ["Study to build", "Every Anki card you review earns credits. Spend them on buildings and warships, conquer worlds, and take the galaxy one planet at a time."],
       ["What counts", "Every answered card: new, learning, review and relearning cards, in any deck. Which button you press makes no difference."],
       ["Desktop and phone", "Cards done on desktop count straight away. Cards done on AnkiMobile or AnkiDroid count after you sync. A card is never counted twice."],
-      ["Window closed", "You don't need the game open while you study. Cards wait and are paid out when you open it. The deck list shows how many are waiting."],
+      ["Window closed", "You don't need the game open while you study. Cards wait and are paid out when you open it."],
+      ["In Anki", "The deck list shows a review calendar with today's cards, your streak, daily average, best streak and how much of the galaxy you control. A thin bar along the bottom of Anki shows the daily goal, galaxy control, the next build and any raid. Click either to open the game."],
       ["Days", "A game day is an Anki day, so it rolls over at the time set in Anki's preferences (\"Next day starts at\")."]
     ]],
     ["Controls", [
@@ -820,7 +825,7 @@
       ["Fleet power", "Each ship adds power: Frigate 10, Cruiser 75, Dreadnought 340. Buy them at a Shipyard, one at a time or ten at once."],
       ["Attacking", "Open the Galaxy map. When your fleet power reaches the next world's defence, press Attack. Half of each ship type is lost in the battle."],
       ["Rewards", "The world becomes a colony with a permanent income bonus, and you get a recruit pod."],
-      ["Winning", `There are ${E.PLANETS.length} worlds: the rest of the solar system, then nearby stars, then the Galactic Core. Taking the Core wins the game.`]
+      ["Winning", `There are ${E.PLANETS.length} worlds: the rest of the solar system, then nearby stars, then the Galactic Core. Taking the Core wins the game, with awards for how you got there.`]
     ]],
     ["Crew", [
       ["Recruit pods", "Open a pod to recruit a crew member. You get pods at the start, every commander level, every third daily goal, for each world you take, and for fully blocking a raid."],
@@ -936,7 +941,7 @@
     const pc = E.perCard(S), busy = E.jobs(S).length, total = E.builders(S);
     const pct = Math.min(100, Math.round(S.today / E.GOAL * 100));
     const cl = E.commanderLevel(S), lo = E.cardsForCommander(cl), hi = E.cardsForCommander(cl + 1);
-    const me = S.commander ? `<button class="chip me" data-crew="1" title="Commander ${esc(S.commander.name)}">${portrait(cmdLook(), null, 38)}<div><div class="nm">${esc(S.commander.name)}</div><div class="small">Lv ${cl}</div><div class="meter thin"><i style="width:${Math.round((S.cards - lo) / (hi - lo) * 100)}%"></i></div></div></button>` : "";
+    const me = S.commander ? `<button class="chip me" data-crew="1" title="Commander ${esc(S.commander.name)}">${portrait(cmdLook(), null, 38)}<div><div class="nm">${esc(S.commander.name)}</div><div class="small">${S.won ? "Imperator, " : ""}Lv ${cl}</div><div class="meter thin"><i style="width:${Math.round((S.cards - lo) / (hi - lo) * 100)}%"></i></div></div></button>` : "";
     const pods = `<button class="chip podchip ${S.pods ? "has" : ""}" data-openpod="1" ${S.pods ? "" : "disabled"}><span class="ico">${ICON.pod}</span><div><div class="big">${S.pods}</div><div class="small">recruit pod${S.pods === 1 ? "" : "s"}</div></div></button>`;
     return me + pods + `<div class="chip coins" id="coinchip"><span class="ico">${ICON.coin}</span><div><div class="big">${fmt(S.credits)}</div><div class="small">+${fmt(pc)}/card</div></div></div>` +
       `<div class="chip"><span class="ico">${ICON.fleet}</span><div><div class="big">${fmt(E.power(S))}</div><div class="small">fleet power</div></div></div>` +
@@ -1013,15 +1018,16 @@
     let h = `<h2>Galaxy</h2><p>${S.captured.length} of ${E.PLANETS.length} worlds</p>`;
     if (next) {
       const frac = Math.min(1, pow / next.def);
-      h += `<h3>Next target</h3><div style="display:flex;gap:12px;align-items:center"><svg viewBox="0 0 26 26" width="54" height="54">${planetIcon(next.id).replace(/<\/?svg[^>]*>/g, "")}</svg><div><div class="nm" style="font-family:var(--display);font-size:20px;font-weight:700">${esc(next.name)}</div><p>${esc(next.holder)}</p></div></div>`;
+      const last = next.id === "core";
+      h += `<h3>${last ? "The final battle" : "Next target"}</h3>${last ? `<p class="finalnote">The last world. Take it and the galaxy is yours.</p>` : ""}<div style="display:flex;gap:12px;align-items:center"><svg viewBox="0 0 26 26" width="54" height="54">${planetIcon(next.id).replace(/<\/?svg[^>]*>/g, "")}</svg><div><div class="nm" style="font-family:var(--display);font-size:20px;font-weight:700">${esc(next.name)}</div><p>${esc(next.holder)}</p></div></div>`;
       h += `<div class="versus"><div><div class="num num-you">${fmt(pow)}</div><div class="lbl">you</div></div><div class="vs">vs</div><div><div class="num num-them">${fmt(next.def)}</div><div class="lbl">them</div></div></div>`;
       h += `<div class="bar"><i style="width:${Math.round(frac * 100)}%"></i></div>`;
-      h += `<div class="row-actions"><button class="btn red" data-attack="1" ${pow >= next.def ? "" : "disabled"}>Attack</button></div>`;
+      h += `<div class="row-actions"><button class="btn red" data-attack="1" ${pow >= next.def ? "" : "disabled"}>${last ? "Launch the final assault" : "Attack"}</button></div>`;
       if (pow < next.def) {
         const need = next.def - pow;
         h += `<p style="margin-top:8px"><b>${fmt(need)}</b> more power needed</p>`;
       } else h += `<p style="margin-top:8px">Costs half your fleet</p>`;
-    } else h += `<p class="maxed">The whole galaxy is yours</p>`;
+    } else h += `<p class="maxed">The whole galaxy is yours</p><div class="row-actions"><button class="btn" data-finale="1">Relive the triumph</button></div>`;
     h += `<h3>Your fleet</h3>`;
     Object.entries(E.SHIPS).forEach(([k, sh]) => { h += `<div class="stat"><span>${sh.name}s</span><span>${S.fleet[k]}</span></div>`; });
     return h;
@@ -1270,6 +1276,15 @@
       if (S.raid) { toast("A raid is already coming"); return; }
       S.nextRaidDay = S.day; afterReview(E.review(S, 1)); return;
     }
+    if (kind === "endgame") {
+      // take every world except the Core, then leave a fleet strong enough for it
+      let guard = 0;
+      while (E.nextTarget(S) && E.nextTarget(S).id !== "core" && guard++ < 20) { S.fleet.dread += Math.ceil(E.nextTarget(S).def / 300) + 2; E.attack(S); }
+      if (E.nextTarget(S)) S.fleet.dread += Math.ceil(E.nextTarget(S).def / 150) + 10;
+      S.credits += 2000000; save(); ui.view = "galaxy"; ui.sel = null; render();
+      toast("Endgame: only the Galactic Core remains. Press Attack.");
+      return;
+    }
     if (kind === "pod") { S.pods += 1; save(); render(); toast("+1 recruit pod"); return; }
     if (kind === "credits") { S.credits += 50000; save(); render(); floatGains(50000); return; }
     if (kind === "reset") { S = E.newState(); ui.ci = 0; ui.sel = null; ui.tile = null; ui.view = "colony"; ui.crewSel = null; save(); $("#overlay").innerHTML = ""; render(); return; }
@@ -1290,6 +1305,95 @@
     const msg = days === 1 ? `Day finished: +${fmt(gained)} credits${done ? `, ${done} build${done > 1 ? "s" : ""} done` : ""}` : `A week of study: +${fmt(gained)} credits, ${done} builds finished${raids ? `, ${raids} raid${raids > 1 ? "s" : ""} repelled` : ""}`;
     toast(msg + (pods ? `. +${pods} recruit pod${pods > 1 ? "s" : ""}` : ""));
     if (raid && days === 1) raidResultOverlay(raid);
+  }
+
+  // ---- the finale: taking the Galactic Core
+  // A full-screen sequence (about 12 s, click to skip): the galaxy turns, your whole
+  // fleet converges on the Core, a flash, then the imperial title and your record.
+  const CONTACT_EMAIL = "paaaankiaddon@gmail.com";
+  // awards for the end of the campaign, from your record
+  function awards() {
+    const w = S.wonAt || { day: S.day, cards: S.cards, bestStreak: S.bestStreak };
+    const best = Math.max(w.bestStreak || 0, S.bestStreak || 0), crew = Object.keys(S.crew).length, raids = S.raidsBlocked || 0;
+    const list = [["Imperator", "Conquered all " + E.PLANETS.length + " worlds"]];
+    list.push(w.day <= 100 ? ["Swift Conquest", `Won in ${w.day} days`] : w.day <= 150 ? ["Steady Conquest", `Won in ${w.day} days`] : ["Patient Conquest", `Won in ${w.day} days`]);
+    if (best >= 60) list.push(["Iron Discipline", `${best}-day streak`]); else if (best >= 30) list.push(["Unbroken Will", `${best}-day streak`]); else if (best >= 7) list.push(["Devoted", `${best}-day streak`]);
+    if (raids >= 20) list.push(["Shield of the Empire", `${raids} raids repelled`]); else if (raids >= 5) list.push(["Defender", `${raids} raids repelled`]);
+    if (crew >= E.CREW.length) list.push(["Full Muster", "Every crew member recruited"]); else if (crew >= 16) list.push(["Grand Recruiter", `${crew} crew recruited`]);
+    if (w.cards >= 20000) list.push(["Scholar Supreme", `${fmt(w.cards)} cards`]); else if (w.cards >= 10000) list.push(["Scholar", `${fmt(w.cards)} cards`]);
+    return list;
+  }
+  function awardText() {
+    const w = S.wonAt || { day: S.day, cards: S.cards };
+    return `Per Aspera ad Astra: galaxy conquered\nImperator ${S.commander ? S.commander.name : ""}\n` +
+      `Days: ${w.day}. Cards reviewed: ${fmt(w.cards)}. Crew: ${Object.keys(S.crew).length}/${E.CREW.length}. Raids repelled: ${S.raidsBlocked || 0}. Best streak: ${Math.max(S.bestStreak || 0, (S.wonAt || {}).bestStreak || 0)} days.\n` +
+      `Awards: ${awards().map(([n]) => n).join(", ")}`;
+  }
+  function finaleOverlay() {
+    const W = 1600, H = 1000, cx = W / 2, cy = H / 2;
+    let stars = "", r = 97;
+    const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
+    for (let i = 0; i < 900; i++) {   // a spiral galaxy, drawn once
+      const arm = i % 3, t = rnd(), a = arm * 2.094 + t * 5.6 + (rnd() - .5) * .5, d = 30 + t * 620;
+      const x = cx + d * Math.cos(a), y = cy + d * Math.sin(a) * .62, s = 2.2 - t * 1.6;
+      stars += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${s.toFixed(2)}" opacity="${(.9 - t * .6).toFixed(2)}"/>`;
+    }
+    let fleet = "";
+    for (let i = 0; i < 26; i++) {   // ships streak in from every side
+      const a = i / 26 * Math.PI * 2 + rnd() * .2, d = 900 + rnd() * 300;
+      const sx = Math.cos(a) * d, sy = Math.sin(a) * d * .7, rot = a * 180 / Math.PI + 180;
+      fleet += `<g class="fin-ship" style="--sx:${sx.toFixed(0)}px;--sy:${sy.toFixed(0)}px;animation-delay:${(1.2 + rnd() * 1.6).toFixed(2)}s">` +
+        `<g transform="rotate(${rot.toFixed(0)})"><path d="M-14,0 L10,-3 L16,0 L10,3 Z" fill="#c8ffdc"/><path d="M-14,0 L-40,-1.2 L-40,1.2 Z" fill="#7dffb0" opacity=".6"/></g></g>`;
+    }
+    const days = S.wonAt ? S.wonAt.day : S.day, cards = S.wonAt ? S.wonAt.cards : S.cards;
+    const crew = Object.keys(S.crew).length, name = S.commander ? S.commander.name : "Commander";
+    const stats = [["Days", fmt(days)], ["Cards reviewed", fmt(cards)], ["Worlds", `${S.captured.length} / ${E.PLANETS.length}`],
+      ["Crew", `${crew} / ${E.CREW.length}`], ["Raids repelled", fmt(S.raidsBlocked || 0)], ["Fleet power", fmt(E.power(S))]];
+    const el = document.createElement("div");
+    el.className = "finale";
+    el.innerHTML = `
+      <svg class="fin-sky" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs><radialGradient id="finCore"><stop offset="0" stop-color="#ffffff"/><stop offset=".18" stop-color="#d2ffe0"/><stop offset=".5" stop-color="#3be37c" stop-opacity=".35"/><stop offset="1" stop-color="#3be37c" stop-opacity="0"/></radialGradient></defs>
+        <g class="fin-spin" style="transform-origin:${cx}px ${cy}px"><g fill="#9dffc4">${stars}</g></g>
+        <circle class="fin-core" cx="${cx}" cy="${cy}" r="170" fill="url(#finCore)"/>
+        <g transform="translate(${cx} ${cy})">${fleet}</g>
+        <g transform="translate(${cx} ${cy})" fill="none" stroke="#d2ffe0">
+          <circle class="fin-ring" r="60" stroke-width="3"/><circle class="fin-ring r2" r="60" stroke-width="2"/><circle class="fin-ring r3" r="60" stroke-width="1"/>
+        </g>
+      </svg>
+      <div class="fin-flash"></div>
+      <div class="fin-card">
+        <div class="fin-kicker">&gt; core secured_</div>
+        <div class="fin-cameo">${portrait(Object.assign({}, cmdLook(), { rarity: "legendary", laurel: true }), null, 120)}</div>
+        <h1 class="fin-title">Imperium Galacticum</h1>
+        <div class="fin-name">Imperator ${esc(name)}</div>
+        <div class="fin-motto">Per aspera ad astra</div>
+        <dl class="fin-stats">${stats.map(([k, v], i) => `<div style="animation-delay:${(8.4 + i * .25).toFixed(2)}s"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+        <p class="fin-line">Congratulations. From one workshop on Earth to the heart of the galaxy, every world answers to you.</p>
+        <div class="fin-awards">${awards().map(([n, why], i) => `<div class="award" style="animation-delay:${(10.4 + i * .2).toFixed(2)}s"><span class="medal">${ICON.laurel}</span><b>${n}</b><small>${esc(why)}</small></div>`).join("")}</div>
+        <div class="fin-contact">Finished? Tell the maker: <a href="mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("I conquered the galaxy")}&body=${encodeURIComponent(awardText())}" data-mail="1">${CONTACT_EMAIL}</a></div>
+        <div class="fin-actions"><button class="btn" data-mailto="1">Email my awards</button><button class="btn grey" data-copyaward="1">Copy summary</button><button class="btn grey" data-finend="1">Continue your reign</button></div>
+      </div>
+      <button class="fin-skip" data-finskip="1">Skip</button>`;
+    document.body.appendChild(el);
+    if (window.AUDIO) AUDIO.fanfare();
+    document.body.classList.add("still");
+    const end = () => { el.classList.add("done"); };
+    el._timer = setTimeout(end, 12500);
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("[data-finskip]")) { clearTimeout(el._timer); el.classList.add("skip"); end(); }
+      if (e.target.closest("[data-mailto]") || e.target.closest("[data-mail]")) {
+        e.preventDefault();
+        const url = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("I conquered the galaxy")}&body=${encodeURIComponent(awardText())}`;
+        if (ANKI) send("paaa:open:" + url); else location.href = url;
+      }
+      if (e.target.closest("[data-copyaward]")) {
+        const txt = awardText();
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Summary copied"), () => { if (ANKI) send("paaa:copy:" + txt); toast("Summary copied"); });
+      }
+      if (e.target.closest("[data-finend]")) { el.classList.add("out"); setTimeout(() => { el.remove(); applyStill(); }, 600); }
+      e.stopPropagation();
+    });
   }
 
   function doAttack() {
@@ -1315,6 +1419,7 @@
       fx.appendChild(boom);
     }
     save();
+    if (S.won) { setTimeout(() => { render(); finaleOverlay(); }, 900); return; }
     setTimeout(() => {
       render();
       const lost = Object.entries(res.lost).filter(([, n]) => n).map(([k, n]) => `${n} ${E.SHIPS[k].name}${n > 1 ? "s" : ""}`).join(", ") || "no ships";
@@ -1330,12 +1435,13 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],[data-menus],[data-recentre],[data-music],[data-sound],.bld,.tile,.gnode");
+    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],[data-menus],[data-recentre],[data-music],[data-sound],[data-finale],.bld,.tile,.gnode");
     if (!t) return;
     const d = t.dataset;
     if (!ui.menus && t.matches(".bld,.tile,.gnode,[data-crew],[data-openpod]")) setMenus(true);   // picking something brings the menus back
     const quiet = d.build || d.upgrade || d.ship || d.attack || d.openpod || d.assign !== undefined || d.mkcmd || d.reset || d.sound || d.proto;
     if (!quiet) sfx(d.close || d.dismiss ? "close" : d.guide ? "data" : (d.col !== undefined || d.galaxy || d.crew || d.settings) ? "open" : t.matches(".bld,.tile,.gnode") ? "select" : "click");
+    if (d.finale) return finaleOverlay();
     if (d.music) { S.music = !S.music; if (window.AUDIO) AUDIO.setMusic(S.music); save(); return settingsOverlay(false); }
     if (d.sound) { S.sound = !S.sound; if (window.AUDIO) AUDIO.setSound(S.sound); save(); sfx("click"); return settingsOverlay(false); }
     if (d.menus) return setMenus(!ui.menus);
