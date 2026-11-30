@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- Brighter by default, with a Brightness slider in Settings.
+- Pinch with two fingers (or use a mouse wheel) to zoom the board; the menus stay the same size. Two-finger scrolling moves the board.
+- Music: an original march (strings, war drums, horns), made by the game in code and pre-rendered once so it costs nothing while playing. On/off in Settings.
+- Sounds: soft old-computer blips for clicks, building, income, pods and raids. On/off in Settings.
+- All music and sound is synthesised by the add-on itself: no recordings or third-party audio.
+
 ## 1.1.0
 
 - Much smoother: the green look is now built into the picture instead of a live filter over the whole board, and the slow glow, blur and texture effects are gone. Only the parts of the page that change are redrawn.

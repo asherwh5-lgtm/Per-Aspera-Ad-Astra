@@ -21,9 +21,21 @@ class GameWindow(QDialog):
         layout.setContentsMargins(0, 0, 0, 0)
         self.web = AnkiWebView(parent=self, title="per_aspera_ad_astra")
         self.web.set_bridge_command(self._on_bridge_cmd, self)
+        self._allow_sound()
         layout.addWidget(self.web)
         base = controller.web_base()
         self.web.stdHtml(game_body(base, controller.boot()), css=[f"{base}/style.css"], context=self)
+
+    def _allow_sound(self) -> None:
+        """Let the game's music start without waiting for a click (it can still be turned off in Settings)."""
+        try:
+            if hasattr(self.web, "setPlaybackRequiresGesture"):
+                self.web.setPlaybackRequiresGesture(False)
+            else:
+                from aqt.qt import QWebEngineSettings
+                self.web.settings().setAttribute(QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False)
+        except Exception:  # noqa: BLE001 - sound is optional
+            pass
 
     def push_counts(self, today: int, counts) -> None:
         """Send review counts per Anki day; the page pays out only what is new."""

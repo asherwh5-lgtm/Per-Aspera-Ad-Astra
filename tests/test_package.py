@@ -21,7 +21,7 @@ def test_package_contents():
     names = z.namelist()
     for need in ["__init__.py", "addon.py", "manifest.json", "config.json", "config.md", "LICENSE",
                  "game/ledger.py", "ui/page.py", "ui/window.py", "ui/web/index.html", "ui/web/econ.js",
-                 "ui/web/game.js", "ui/web/style.css", "ui/web/fonts/VT323-Regular.ttf"]:
+                 "ui/web/game.js", "ui/web/audio.js", "ui/web/style.css", "ui/web/fonts/VT323-Regular.ttf"]:
         assert need in names, need
     assert not any("__pycache__" in n or n.endswith(".pyc") for n in names)
     assert not any(n.startswith(("tests/", "tools/", "dist/", ".")) for n in names)

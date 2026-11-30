@@ -80,6 +80,7 @@
   // web view had to recompute on every frame. Now every colour is turned green once,
   // when the picture is built: same look, no filter at paint time.
   const PHOS = new Map();
+  let BRIGHT = 1.15;   // Settings → Brightness
   function phos(hex) {
     let h = hex.slice(1);
     if (h.length === 3) h = h.replace(/./g, "$&$&");
@@ -90,7 +91,7 @@
     const R = 1.1 * Math.pow(L(.07 * r + .14 * g + .03 * b), .85);
     const G = 1.15 * Math.pow(L(.36 * r + .72 * g + .14 * b + .01), .8);
     const B = 1.1 * Math.pow(L(.14 * r + .28 * g + .055 * b), .85);
-    const c = (v) => Math.round(L(v) * 255).toString(16).padStart(2, "0");
+    const c = (v) => Math.round(L(v * BRIGHT) * 255).toString(16).padStart(2, "0");
     out = "#" + c(R) + c(G) + c(B);
     PHOS.set(h, out);
     return out;
@@ -734,7 +735,8 @@
   // ---- recruit pod reveal
   function openPodOverlay() {
     const res = E.openPod(S);
-    if (!res.ok) return toast(res.why);
+    if (!res.ok) return fail(res.why);
+    sfx("pod");
     save();
     const c = res.crew, R = E.RARITY[c.rarity], k = S.crew[c.id];
     $("#overlay").innerHTML = `<div class="overlay"><div class="modal pod">
@@ -773,6 +775,8 @@
       <h2>Settings</h2>
       <div class="setlist">
         <button class="btn" data-guide="1">How to play</button>
+        <label class="slider">Brightness<input type="range" min="0.7" max="1.6" step="0.05" value="${BRIGHT}" data-bright="1" aria-label="Brightness"></label>
+        <div class="pair"><button class="btn grey" data-music="1">Music: ${S.music ? "on" : "off"}</button><button class="btn grey" data-sound="1">Sound: ${S.sound ? "on" : "off"}</button></div>
         <button class="btn grey" data-fx="1" title="Light keeps the world still, for slower computers">Effects: ${S.fx === "auto" ? `auto (${lowfx ? "light" : "full"})` : S.fx}</button>
         ${ANKI ? `<button class="btn grey" data-testmode="1">Test mode: ${testMode ? "on" : "off"}</button>` : ""}
         <button class="btn ${confirmReset ? "danger" : "grey"}" data-reset="${confirmReset ? 2 : 1}">${confirmReset ? "Erase everything and start over" : "Start over"}</button>
@@ -792,6 +796,7 @@
     ["Controls", [
       ["Move the board", "Drag anywhere on the board to move it. Double-click the sky, or press Centre (bottom right), to put it back."],
       ["Hide the menus", "Press Hide menus (bottom right) or the H key to see just your board. Clicking a building brings them back."],
+      ["Zoom", "Pinch with two fingers on a trackpad, or use a mouse wheel, to zoom the board. Two-finger scrolling moves it."],
       ["Small windows", "Make the window smaller and everything shrinks to fit."]
     ]],
     ["Credits", [
@@ -834,6 +839,7 @@
     ["Your save", [
       ["Where it lives", ANKI ? "In your Anki collection, so it syncs with AnkiWeb along with your cards." : "This preview saves in your browser. Inside Anki the save lives in your collection and syncs."],
       ["Start over", "Settings → Start over erases the game (never your cards)."],
+      ["Brightness and sound", "Settings → Brightness, Music and Sound. All music and sounds are made by the game itself."],
       ["Effects", "If the game feels slow, Settings → Effects: light keeps the world still. Auto does this by itself on slower computers."],
       ["Test mode", "Settings → Test mode shows controls at the bottom left for trying things out: fake cards, extra days, a raid now. They change only the game, never your Anki reviews."]
     ]]
@@ -856,6 +862,7 @@
       <span class="who">${esc(R.faction)}</span><span class="meter"><i style="width:${Math.round(frac * 100)}%"></i></span><b class="cnt">${R.charge}/${R.need}</b></div>`;
   }
   function raidResultOverlay(r) {
+    sfx(r.frac >= 1 ? "win" : "lose");
     const name = (d) => `${E.planet(d.planet).name} ${E.BUILDINGS[d.type].name}`;
     const title = r.frac >= 1 ? "Raid repelled" : r.frac >= .5 ? "Raid partly blocked" : "You were raided";
     const col = r.frac >= 1 ? "var(--edge-strong)" : "var(--alert)";
@@ -1078,6 +1085,9 @@
   }
 
   function afterReview(res) {
+    if (res.done && res.done.length) sfx("complete");
+    else if (res.announced) sfx("raid");
+    else if (res.gained > 0) sfx("coin");
     render();
     if (res.gained - res.drop > 0) floatGains(res.gained - res.drop);
     if (res.drop) setTimeout(() => supplyDrop(res.drop), 150);
@@ -1122,13 +1132,50 @@
   window.PAAA = { sync };
 
   // ---- the board: drag to move it (within limits), hide the menus, fit any window size
-  const pans = { colony: { x: 0, y: 0 }, galaxy: { x: 0, y: 0 } };
+  const pans = { colony: { x: 0, y: 0, z: 1 }, galaxy: { x: 0, y: 0, z: 1 } };
   const panOf = () => pans[ui.view === "galaxy" ? "galaxy" : "colony"];
+  const ZMIN = .6, ZMAX = 2.6;
+  // keep the middle of the board within reach, however far you zoom
+  function clampPan(p) {
+    const W = innerWidth, H = innerHeight, mx = .42 * W * Math.max(1, p.z), my = .42 * H * Math.max(1, p.z);
+    const cx = Math.max(W / 2 - mx, Math.min(W / 2 + mx, p.x + p.z * W / 2));
+    const cy = Math.max(H / 2 - my, Math.min(H / 2 + my, p.y + p.z * H / 2));
+    p.x = cx - p.z * W / 2; p.y = cy - p.z * H / 2;
+  }
   function applyPan() {
     const svg = $("#world svg"), p = panOf();
-    if (svg) svg.style.transform = p.x || p.y ? `translate3d(${p.x}px, ${p.y}px, 0)` : "";
+    if (svg) svg.style.transform = p.x || p.y || p.z !== 1 ? `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${p.z.toFixed(4)})` : "";
   }
-  function recentre() { const p = panOf(); p.x = 0; p.y = 0; applyPan(); }
+  // while moving, the board is one picture that slides; when it stops it is redrawn sharp
+  let settle = 0;
+  function moving() {
+    world.classList.add("moving");
+    clearTimeout(settle);
+    settle = setTimeout(() => world.classList.remove("moving"), 180);
+  }
+  let panRaf = 0;
+  const schedulePan = () => { if (!panRaf) panRaf = requestAnimationFrame(() => { panRaf = 0; applyPan(); }); };
+  function zoomAt(cx, cy, factor) {
+    const p = panOf(), z = Math.max(ZMIN, Math.min(ZMAX, p.z * factor));
+    p.x = cx - (cx - p.x) * (z / p.z); p.y = cy - (cy - p.y) * (z / p.z); p.z = z;
+    clampPan(p); moving(); schedulePan();
+  }
+  function recentre() { const p = panOf(); p.x = 0; p.y = 0; p.z = 1; applyPan(); }
+  // Trackpad pinch arrives as a wheel event with Ctrl held: zoom the board, never the page.
+  // Two-finger scrolling moves the board; a mouse wheel zooms.
+  addEventListener("wheel", (e) => {
+    const inMenu = e.target.closest && e.target.closest(".panel,.modal,.colonies,.guidebody,.overlay");
+    if (inMenu && !e.ctrlKey) return;                  // let menus scroll normally
+    e.preventDefault();
+    if (inMenu || !S.commander) return;
+    const lines = e.deltaMode === 1 ? 16 : 1, dx = e.deltaX * lines, dy = e.deltaY * lines;
+    const mouseWheel = !e.ctrlKey && dx === 0 && Math.abs(dy) >= 50 && Number.isInteger(dy);
+    if (e.ctrlKey) zoomAt(e.clientX, e.clientY, Math.exp(-dy * .012));
+    else if (mouseWheel) zoomAt(e.clientX, e.clientY, Math.exp(-dy * .0016));
+    else { const p = panOf(); p.x -= dx; p.y -= dy; clampPan(p); moving(); schedulePan(); }
+  }, { passive: false });
+  // Safari-style gesture events (some Macs): block page zoom
+  ["gesturestart", "gesturechange"].forEach((n) => addEventListener(n, (e) => e.preventDefault(), { passive: false }));
   let drag = null, justDragged = false;
   const world = document.getElementById("world");
   world.addEventListener("pointerdown", (e) => {
@@ -1143,10 +1190,9 @@
       drag.moving = true; world.classList.add("dragging");
       try { world.setPointerCapture(e.pointerId); } catch (err) {}
     }
-    const lx = innerWidth * .4, ly = innerHeight * .4, p = panOf();
-    p.x = Math.max(-lx, Math.min(lx, drag.px + dx));
-    p.y = Math.max(-ly, Math.min(ly, drag.py + dy));
-    if (!drag.raf) drag.raf = requestAnimationFrame(() => { if (drag) drag.raf = 0; applyPan(); });
+    const p = panOf();
+    p.x = drag.px + dx; p.y = drag.py + dy; clampPan(p);
+    moving(); schedulePan();
   });
   const endDrag = () => {
     if (drag && drag.moving) { justDragged = true; setTimeout(() => { justDragged = false; }, 0); world.classList.remove("dragging"); applyPan(); }
@@ -1170,6 +1216,21 @@
   }
   addEventListener("resize", () => { if (!fit.raf) fit.raf = requestAnimationFrame(() => { fit.raf = 0; fit(); }); });
   fit();
+
+  // ---- brightness: the board's greens are rebuilt; the menus' colours are set here
+  const UI_GREENS = { text: "#9dffc4", muted: "#4fbf7e", gold: "#d2ffe0", "gold-soft": "#86ffb4", good: "#9dffc4", cyan: "#d2ffe0", "btn-text": "#b8ffd2" };
+  function setBright(k, redraw) {
+    BRIGHT = Math.max(.7, Math.min(1.6, +k || 1.15)); S.bright = BRIGHT; PHOS.clear();
+    const st = document.body.style, sc = (hex) => "#" + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * BRIGHT)).toString(16).padStart(2, "0")).join("");
+    Object.keys(UI_GREENS).forEach((k2) => st.setProperty("--" + k2, sc(UI_GREENS[k2])));
+    st.setProperty("--edge", `rgba(90, 255, 160, ${(.22 * BRIGHT).toFixed(3)})`);
+    st.setProperty("--edge-strong", `rgba(90, 255, 160, ${Math.min(1, .6 * BRIGHT).toFixed(3)})`);
+    st.setProperty("--scan", (.24 / BRIGHT).toFixed(3));
+    st.setProperty("--vig", (.48 / BRIGHT).toFixed(3));
+    if (redraw) render();
+  }
+  const sfx = (name) => { if (window.AUDIO) window.AUDIO.play(name); };
+  function fail(msg) { sfx("error"); toast(msg); }
 
   // ---- performance: keep the world still when a window is open or the machine is slow
   let lowfx = false;
@@ -1234,7 +1295,8 @@
   function doAttack() {
     const target = E.nextTarget(S);
     const res = E.attack(S);
-    if (!res.ok) { toast(res.why); return; }
+    if (!res.ok) { fail(res.why); return; }
+    sfx("attack");
     // ships fly from the last world you held to the target
     const prev = E.PLANETS[E.PLANETS.indexOf(target) - 1];
     const [x1, y1] = GPOS[prev.id], [x2, y2] = GPOS[target.id], fx = $("#fx");
@@ -1268,10 +1330,14 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],[data-menus],[data-recentre],.bld,.tile,.gnode");
+    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],[data-menus],[data-recentre],[data-music],[data-sound],.bld,.tile,.gnode");
     if (!t) return;
     const d = t.dataset;
     if (!ui.menus && t.matches(".bld,.tile,.gnode,[data-crew],[data-openpod]")) setMenus(true);   // picking something brings the menus back
+    const quiet = d.build || d.upgrade || d.ship || d.attack || d.openpod || d.assign !== undefined || d.mkcmd || d.reset || d.sound || d.proto;
+    if (!quiet) sfx(d.close || d.dismiss ? "close" : d.guide ? "data" : (d.col !== undefined || d.galaxy || d.crew || d.settings) ? "open" : t.matches(".bld,.tile,.gnode") ? "select" : "click");
+    if (d.music) { S.music = !S.music; if (window.AUDIO) AUDIO.setMusic(S.music); save(); return settingsOverlay(false); }
+    if (d.sound) { S.sound = !S.sound; if (window.AUDIO) AUDIO.setSound(S.sound); save(); sfx("click"); return settingsOverlay(false); }
     if (d.menus) return setMenus(!ui.menus);
     if (d.recentre) return recentre();
     if (d.settings) return settingsOverlay(false);
@@ -1296,6 +1362,7 @@
       const pv = $(".modal.make .preview"); if (pv) pv.innerHTML = portrait(cmdLook(), null, 168);
       return;
     }
+    if (d.mkcmd) sfx("complete");
     if (d.mkcmd) {
       const name = (($("#cmdName") || {}).value || "").trim() || "Commander";
       S.commander = { name, style: ui.make.style, field: ui.make.field };
@@ -1308,7 +1375,8 @@
     if (d.crew) { ui.view = "crew"; return render(); }
     if (d.assign !== undefined) {
       const r = E.assignCrew(S, +d.ci, +d.bi, d.assign || null);
-      if (!r.ok) return toast(r.why);
+      if (!r.ok) return fail(r.why);
+      sfx("select");
       save(); render();
       return toast(d.assign ? `${E.crewDef(d.assign).name} on duty` : "Off duty");
     }
@@ -1317,21 +1385,24 @@
     if (d.galaxy) { ui.view = "galaxy"; ui.sel = null; ui.tile = null; return render(); }
     if (d.build) {
       const r = E.build(S, ui.ci, d.build, ui.tile);
-      if (!r.ok) return toast(r.why);
+      if (!r.ok) return fail(r.why);
+      sfx("build");
       const col = S.colonies[ui.ci];
       ui.sel = col.buildings.length - 1; ui.tile = null; save(); render();
       return toast(`${E.BUILDINGS[d.build].name}: ${E.BUILDINGS[d.build].cards[0]} cards to build`);
     }
     if (d.upgrade) {
       const r = E.upgrade(S, ui.ci, ui.sel);
-      if (!r.ok) return toast(r.why);
+      if (!r.ok) return fail(r.why);
+      sfx("build");
       save(); render();
       const b = S.colonies[ui.ci].buildings[ui.sel];
       return toast(`Upgrade: ${b.job.total} cards to build`);
     }
     if (d.ship) {
       const r = E.buyShip(S, d.ship, +d.n);
-      if (!r.ok) return toast(r.why);
+      if (!r.ok) return fail(r.why);
+      sfx("ship");
       save(); render();
       return toast(`+${r.n} ${E.SHIPS[d.ship].name}${r.n > 1 ? "s" : ""}`);
     }
@@ -1356,6 +1427,15 @@
     if (e.key === "Escape" && S.commander) { ui.sel = null; ui.tile = null; $("#overlay").innerHTML = ""; render(); }
   });
 
+  document.addEventListener("input", (e) => {
+    if (e.target.matches && e.target.matches("[data-bright]")) {
+      const v = e.target.value;
+      if (!setBright.raf) setBright.raf = requestAnimationFrame(() => { setBright.raf = 0; setBright(v, true); });
+    }
+  });
+  document.addEventListener("change", (e) => { if (e.target.matches && e.target.matches("[data-bright]")) save(); });
+  setBright(S.bright || 1.15, false);
+  if (window.AUDIO) { AUDIO.setSound(S.sound !== false); AUDIO.setMusic(S.music !== false); }
   showTestBar();
   setMenus(true);
   setFx(S.fx || "auto");

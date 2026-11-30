@@ -113,7 +113,7 @@
       colonies: [newColony("earth")], fleet: { frigate: 0, cruiser: 0, dread: 0 }, captured: ["earth"], won: false,
       commander: null, crew: {}, assign: {}, pods: 1, goalsHit: 0, seed: 20261123,
       raid: null, nextRaidDay: RAID_FIRST_DAY, lastRaid: null,
-      ankiDay: null, credited: {}, fx: "auto" };
+      ankiDay: null, credited: {}, fx: "auto", bright: 1.15, music: true, sound: true };
     S.colonies[0].buildings.push({ type: "mine", level: 1, tile: TILE_ORDER[0], job: null });
     return S;
   }

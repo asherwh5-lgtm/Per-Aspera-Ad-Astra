@@ -48,7 +48,8 @@ b { font-weight: 600; color: var(--text); }
 .stars { color: var(--gold); letter-spacing: -1px; }
 
 .world { position: fixed; inset: 0; }
-.world svg { width: 100%; height: 100%; display: block; overflow: visible; will-change: transform; }
+.world svg { width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 0 0; }
+.world.moving svg { will-change: transform; }
 .world { cursor: grab; touch-action: none; }
 .world.dragging { cursor: grabbing; }
 .world.dragging * { cursor: grabbing !important; }
@@ -251,8 +252,8 @@ button.chip:hover { border-color: var(--edge-strong); }
 .look-term { text-shadow: 0 0 6px rgba(80, 255, 150, .35); font-size: 13px; }
 .look-term .world text { font-family: "VT323", "IBM Plex Mono", monospace !important; font-size: 13px; letter-spacing: .06em; }
 .look-term::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
-  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .28) 0 1px, transparent 1px 3px),
-              radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .55) 100%); }
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, var(--scan, .2)) 0 1px, transparent 1px 3px),
+              radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, var(--vig, .4)) 100%); }
 .look-term .chip .big, .look-term .versus .num { font-family: var(--display); font-size: 24px; font-weight: 400; letter-spacing: .02em; }
 .look-term .panel h2, .look-term .modal h2 { font-size: 30px; font-weight: 400; letter-spacing: .04em; }
 .look-term .panel h3 { font-size: 18px; font-weight: 400; }
@@ -330,3 +331,8 @@ body.lowfx .orbiter, body.lowfx .hover { animation: none !important; }
 .vbtn svg { width: 16px; height: 16px; color: var(--gold); }
 body.clean .colonies, body.clean .panel { display: none; }
 .hud, .colonies, .panel, #raidbar, .proto, .viewctl, .toast, .modal { zoom: var(--ui, 1); }
+
+/* settings: brightness, music, sound */
+.slider { display: grid; gap: 6px; text-align: left; font-size: 12px; color: var(--muted); padding: 4px 2px; }
+.slider input[type=range] { width: 100%; accent-color: var(--text); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
