@@ -17,6 +17,7 @@ An Anki desktop add-on game, played like a tycoon (Clash of Clans, FarmVille, Dr
 - The save is `{"game": state, "summary": {...}}` in `mw.col.set_config("per_aspera_tycoon", ...)` so it syncs. Only the page writes it (`pycmd("paaa:save:" + JSON)`); Python never changes game state. New state keys go in `econ.newState`; `game.js` `load()` fills missing keys on old saves.
 - Pacing target: 100–200 reviews/day conquers the galaxy in about 3–6 months. `tests/rules.test.js` checks it. Run `node tools/simulate.js 100 150 200` after any balance change.
 - Look: one phosphor-terminal green on near-black, monospace (VT323 + IBM Plex Mono), dithered line art, scanlines. Other colours only where they carry meaning: red for enemies (raids, raiders, damage, enemy defences), and people (cameo portraits, the commander's cape).
+- The released add-on has no test controls. `"developer_mode": true` in the config (never in config.json) brings back Settings → Test mode; the browser preview always has them.
 - Copy stays short: a few words per label, one line per message. The How to play guide is the one place for full explanations; keep it accurate when rules change.
 - The player makes the design calls. Ask before changing the direction of the game.
 

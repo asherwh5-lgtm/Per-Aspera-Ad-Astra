@@ -85,9 +85,12 @@ def addon(monkeypatch):
 def test_test_mode_switch(addon):
     c = addon.mod.controller
     addon.hooks.profile_did_open[0]()
+    assert c.boot()["testMode"] is False and c.boot()["dev"] is False
+    c.set_test_mode(True)                      # players cannot turn test mode on
     assert c.boot()["testMode"] is False
+    CONFIG["developer_mode"] = True            # a developer can
     c.set_test_mode(True)
-    assert c.boot()["testMode"] is True
+    assert c.boot()["testMode"] is True and c.boot()["dev"] is True
     c.set_test_mode(False)
 
 
@@ -187,7 +190,8 @@ def test_new_player_strip(addon):
 def test_page_body_for_anki():
     from ui.page import game_body
     body = game_body("/_addons/123/ui/web", {"state": None, "today": 7, "counts": {"7": 3}})
-    assert 'class="proto"' in body   # hidden by the page unless test mode is on
+    assert 'class="proto"' not in body   # the released game has no test controls
+    assert 'class="proto"' in game_body("/x", {"state": None, "today": 7, "counts": {}, "dev": True})
     assert '<script src="/_addons/123/ui/web/econ.js"></script>' in body
     assert body.index("PAAA_BOOT") < body.index("econ.js") < body.index("game.js")
     assert 'id="viewctl"' in body

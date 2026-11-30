@@ -35,7 +35,9 @@ from .ui.page import status, strip_html
 SAVE_KEY = "per_aspera_tycoon"
 RECOUNT_DAYS = 30
 HEATMAP_DAYS = 371
-DEFAULT_CONFIG = {"tooltip_every": 20, "show_deck_strip": True, "show_progress_bar": True, "test_mode": False}
+# The released add-on has no test controls. A developer can add "developer_mode": true to the
+# config by hand to bring them back (Settings → Test mode); players never see it.
+DEFAULT_CONFIG = {"tooltip_every": 20, "show_deck_strip": True, "show_progress_bar": True}
 
 
 def _version() -> str:
@@ -110,7 +112,8 @@ class Controller:
     # ---------------------------------------------------------------- the page
     def boot(self) -> Dict[str, Any]:
         return {"state": self.game(), "today": self.today(), "version": _version(),
-                "testMode": bool(self.config().get("test_mode")),
+                "dev": self.developer(),
+                "testMode": self.developer() and bool(self.config().get("test_mode")),
                 "deckPanel": bool(self.config().get("show_deck_strip", True)),
                 "bottomBar": bool(self.config().get("show_progress_bar", True)),
                 "counts": {str(k): v for k, v in self.counts().items()}}
@@ -127,7 +130,12 @@ class Controller:
             mw.col.set_config(SAVE_KEY, data)
             self.refresh_bar()
 
+    def developer(self) -> bool:
+        return bool(self.config().get("developer_mode"))
+
     def set_test_mode(self, on: bool) -> None:
+        if not self.developer():
+            return
         cfg = self.config()
         cfg["test_mode"] = bool(on)
         mw.addonManager.writeConfig(__name__, cfg)

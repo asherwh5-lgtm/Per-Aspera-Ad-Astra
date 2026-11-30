@@ -783,7 +783,7 @@
         <div class="pair"><button class="btn grey" data-music="1">Music: ${S.music ? "on" : "off"}</button><button class="btn grey" data-sound="1">Sound: ${S.sound ? "on" : "off"}</button></div>
         <button class="btn grey" data-fx="1" title="Light keeps the world still, for slower computers">Effects: ${S.fx === "auto" ? `auto (${lowfx ? "light" : "full"})` : S.fx}</button>
         ${ANKI ? `<div class="pair"><button class="btn grey" data-opt="show_deck_strip" title="The review calendar on Anki's deck list">Deck list panel: ${ankiOpts.show_deck_strip ? "on" : "off"}</button><button class="btn grey" data-opt="show_progress_bar" title="The thin bar along the bottom of Anki">Bottom bar: ${ankiOpts.show_progress_bar ? "on" : "off"}</button></div>` : ""}
-        ${ANKI ? `<button class="btn grey" data-testmode="1">Test mode: ${testMode ? "on" : "off"}</button>` : ""}
+        ${ANKI && DEV ? `<button class="btn grey" data-testmode="1">Test mode: ${testMode ? "on" : "off"}</button>` : ""}
         <button class="btn ${confirmReset ? "danger" : "grey"}" data-reset="${confirmReset ? 2 : 1}">${confirmReset ? "Erase everything and start over" : "Start over"}</button>
       </div>
       ${confirmReset ? `<p class="alert">This deletes your colonies, fleet and crew. Your Anki cards are not touched.</p>` : ""}
@@ -846,8 +846,7 @@
       ["Where it lives", ANKI ? "In your Anki collection, so it syncs with AnkiWeb along with your cards." : "This preview saves in your browser. Inside Anki the save lives in your collection and syncs."],
       ["Start over", "Settings → Start over erases the game (never your cards)."],
       ["Brightness and sound", "Settings → Brightness, Music and Sound. All music and sounds are made by the game itself."],
-      ["Effects", "If the game feels slow, Settings → Effects: light keeps the world still. Auto does this by itself on slower computers."],
-      ["Test mode", "Settings → Test mode shows controls at the bottom left for trying things out: fake cards, extra days, a raid now. They change only the game, never your Anki reviews."]
+      ["Effects", "If the game feels slow, Settings → Effects: light keeps the world still. Auto does this by itself on slower computers."]
     ]]
   ];
   function guideOverlay() {
@@ -1269,7 +1268,8 @@
 
   // Test controls: the browser preview always has them; in Anki, Settings → Test mode.
   // They change the game only (fake cards, extra days); your Anki reviews are untouched.
-  let testMode = ANKI ? !!BOOT.testMode : true;
+  const DEV = !ANKI || !!BOOT.dev;   // test controls: always in the browser preview, in Anki only for developers
+  let testMode = ANKI ? DEV && !!BOOT.testMode : true;
   // what Anki shows while the game is closed (kept in the add-on's config)
   const ankiOpts = { show_deck_strip: ANKI ? BOOT.deckPanel !== false : true, show_progress_bar: ANKI ? BOOT.bottomBar !== false : true };
   function showTestBar() { const bar = $(".proto"); if (bar) bar.hidden = !testMode; }
@@ -1460,7 +1460,7 @@
       setFx({ auto: "light", light: "full", full: "auto" }[S.fx || "auto"]); save();
       return settingsOverlay(false);
     }
-    if (d.testmode) {
+    if (d.testmode && DEV) {
       testMode = !testMode; send("paaa:testmode:" + (testMode ? 1 : 0)); showTestBar();
       toast(testMode ? "Test mode on: controls at the bottom left" : "Test mode off");
       return settingsOverlay(false);

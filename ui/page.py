@@ -29,6 +29,8 @@ def game_body(base_url: str, boot: Dict[str, Any]) -> str:
     """The page body for Anki. base_url is where ui/web is served, e.g. /_addons/123/ui/web"""
     page = _index()
     body = re.search(r"<body[^>]*>(.*)</body>", page, re.S).group(1)
+    if not boot.get("dev"):   # the released game has no test controls
+        body = re.sub(r'<div class="proto".*?</div>\s*', "", body, flags=re.S)
     body = re.sub(r'<script src="([^"]+)"></script>', lambda m: f'<script src="{base_url}/{m.group(1)}"></script>', body)
     boot_js = f"<script>document.body.classList.add('look-term');window.PAAA_BOOT={to_js(boot)};</script>"
     first_script = body.index("<script src=")

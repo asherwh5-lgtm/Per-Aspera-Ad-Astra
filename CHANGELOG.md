@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0: first public release
+
+- No test controls: the game is played only with real Anki reviews.
+- Everything from the pre-release builds below: the tycoon game, raids, crew, the grand finale with awards, music and sound, the review calendar on the deck list and the bottom bar.
+
+Developers: add `"developer_mode": true` to the add-on's config by hand to get Settings → Test mode back.
+
+Versions 1.0.0 to 1.3.1 were pre-release test builds.
+
 ## 1.3.1
 
 - Settings: switch the deck-list panel and the bottom bar on or off from inside the game.
