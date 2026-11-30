@@ -22,12 +22,17 @@
       return s;
     } catch (e) { return null; }
   }
+  let lastSent = null;
   function save() {
     if (ANKI) {
       const job = E.jobs(S).map(({ ci, b }) => ({ name: E.BUILDINGS[b.type].name, to: b.job.to, left: Math.ceil(b.job.left), planet: E.planet(S.colonies[ci].planet).name })).sort((a, b) => a.left - b.left)[0] || null;
       const summary = { credits: Math.floor(S.credits), perCard: E.perCard(S), raid: S.raid ? { need: S.raid.need, charge: S.raid.charge } : null,
         worlds: S.captured.length, totalWorlds: E.PLANETS.length, won: !!S.won, job, streak: S.streak, today: S.today, goal: E.GOAL, name: S.commander ? S.commander.name : null };
-      send("paaa:save:" + JSON.stringify({ game: S, summary }));
+      // only write when something changed: the save syncs with the collection, so keep writes rare
+      const payload = JSON.stringify({ game: S, summary });
+      if (payload === lastSent) return;
+      lastSent = payload;
+      send("paaa:save:" + payload);
       return;
     }
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}

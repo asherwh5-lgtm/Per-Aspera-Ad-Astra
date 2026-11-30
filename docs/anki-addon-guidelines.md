@@ -1,0 +1,19 @@
+# Anki add-on guidelines: how this add-on follows them
+
+Checked against the official add-on documentation (https://docs.ankiweb.net/addons/intro), page by page. "n/a" means the page does not apply to this add-on.
+
+| Docs page | What it asks | How Per Aspera ad Astra does it |
+|---|---|---|
+| Add-on Folders | One folder per add-on, with `__init__.py`. Folder names: only a-z and 0-9. Don't keep user data in the add-on folder (it is wiped on upgrade). | `__init__.py` at the root. Package name `perasperaadastra`. The game save lives in the collection, settings in Anki's add-on config (`meta.json`), so upgrades lose nothing. |
+| A Basic Add-on | Import `mw` from `aqt`; menu actions as `QAction(..., mw)` connected with `qconnect`, added to `mw.form.menuTools`. | Tools → Per Aspera ad Astra is added exactly this way in `addon.py`. |
+| The 'anki' Module | Add-ons load before the collection: only use `mw.col` after a profile opens. Prefer API methods to SQL; never write to the database directly or change its tables. Keep data stored on the collection small. | `mw.col` is only used in hooks that run after a profile opens. The review log is only **read**; nothing is written with SQL. The save uses `col.set_config` (about 10 KB late in a game), is written only when it changes, and old day records are trimmed. |
+| Hooks & Filters | Use the new `gui_hooks`; `setWebExports` plus `/_addons/<package>/...` for web files. | Only `gui_hooks` (profile open/close, answer, deck browser, JS message, sync). Web files are exported with `setWebExports(__name__, r"ui/web/.*\.(css|js|ttf)")` and loaded from `/_addons/<package>/ui/web/`. |
+| Background Operations | Long collection work should not freeze the main thread; never touch the UI from a background thread. | Every query is a short read on the main thread: today's count on each answer, the last 30 days when needed. The year of history for the deck-list calendar is read once a day (again after a sync), not on every redraw. No background threads. |
+| Qt and PyQt | Import Qt from `aqt.qt`; keep references to windows so they are not garbage-collected; parent widgets. | All Qt imports come from `aqt.qt`. The game window is kept on the controller; the bottom bar and menu action have `mw` as parent. Enum names are fully qualified (Qt6 style, also accepted by Qt5 builds). |
+| Python Modules | Bundle any module Anki does not include. | Only Python's standard library is used (json, os, re, html, datetime, functools, traceback, typing). Nothing to bundle. |
+| Add-on Config | Ship defaults in `config.json`, document them in `config.md`, read/write with `getConfig`/`writeConfig`; no keys starting with `_`. | `config.json` + `config.md` ship with the add-on; the in-game switches use `writeConfig`. No underscore keys (checked by a test). |
+| Console Output | Don't print much; fix deprecation warnings. | Nothing is printed except a traceback if a game error is caught during a review. |
+| Debugging | Uncaught errors show Anki's error window; don't rely on `assert` (not run in release builds). | Hooks that run while you study catch errors so studying is never interrupted. No `assert` in add-on code. |
+| Monkey Patching | Prefer hooks; patching is fragile. | No monkey patching. |
+| Sharing Add-ons | `.ankiaddon` zip with files at the root (no top folder), no `__pycache__`; `manifest.json` with `package` and `name` for installs outside AnkiWeb; upload at ankiweb.net/shared/addons. | `python tools/package.py` builds exactly this, and `tests/test_package.py` checks it: root layout, no caches, manifest keys, every web file exported, no outside network requests. `conflicts` lists the old test-build folder name, so installing turns that copy off. |
+| Reviewer Javascript, MyPy, Command-Line Use, Editor Setup, Porting | Developer tooling and other parts of Anki. | n/a |

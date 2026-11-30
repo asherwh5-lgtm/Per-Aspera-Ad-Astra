@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1
+
+Checked against Anki's add-on documentation (see docs/anki-addon-guidelines.md):
+- Folder name is now `perasperaadastra` (letters and digits only, as the docs recommend). Installing it turns off the old `per_aspera_ad_astra` test copy; your save is kept because it lives in the collection.
+- The save is only written to the collection when something changed.
+- The deck-list calendar reads past days once a day (and after a sync) instead of on every redraw.
+
 ## 2.0.0: first public release
 
 - No test controls: the game is played only with real Anki reviews.

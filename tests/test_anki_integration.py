@@ -231,3 +231,16 @@ def test_settings_turn_deck_panel_and_bar_on_and_off(addon):
     c.set_option("show_deck_strip", True)
     addon.hooks.deck_browser_will_render_content[0](None, content)
     assert "per_aspera_ad_astra" in content.stats
+
+
+def test_calendar_reads_past_days_once_and_rereads_after_sync(addon):
+    c = addon.mod.controller
+    addon.db.add((CUTOFF - 3 * DAY + 100) * 1000)           # two days ago
+    addon.hooks.profile_did_open[0]()
+    assert c.year_counts()[TODAY - 2] == 1
+    addon.db.add((CUTOFF - 3 * DAY + 200) * 1000)           # a phone review for that day, not yet synced
+    assert c.year_counts()[TODAY - 2] == 1                   # cached until a sync
+    addon.db.add(ms_today(9))
+    assert c.year_counts()[TODAY] == 1                       # today is always read fresh
+    addon.hooks.sync_did_finish[0]()
+    assert c.year_counts()[TODAY - 2] == 2
