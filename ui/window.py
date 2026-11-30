@@ -52,6 +52,9 @@ class GameWindow(QDialog):
         elif cmd.startswith("paaa:copy:"):
             from aqt.qt import QApplication
             QApplication.clipboard().setText(cmd[len("paaa:copy:"):])
+        elif cmd.startswith("paaa:opt:"):
+            _, _, key, value = cmd.split(":", 3)
+            self.controller.set_option(key, value == "1")
         elif cmd.startswith("paaa:testmode:"):
             self.controller.set_test_mode(cmd.endswith("1"))
         return None

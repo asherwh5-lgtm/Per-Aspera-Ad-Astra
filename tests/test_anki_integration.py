@@ -210,3 +210,20 @@ def test_heatmap_marks_today():
     from ui.page import heatmap_svg
     svg = heatmap_svg({500: 40, 499: 3}, 500, date(2026, 11, 30))
     assert 'stroke="#d2ffe0"' in svg and "Mon 30 Nov 2026: 40 reviews" in svg and "Sun 29 Nov 2026: 3 reviews" in svg
+
+
+def test_settings_turn_deck_panel_and_bar_on_and_off(addon):
+    c = addon.mod.controller
+    addon.hooks.profile_did_open[0]()
+    assert c.boot()["deckPanel"] is True and c.boot()["bottomBar"] is True
+    c.set_option("show_deck_strip", False)
+    content = types.SimpleNamespace(stats="")
+    addon.hooks.deck_browser_will_render_content[0](None, content)
+    assert content.stats == ""
+    c.set_option("show_progress_bar", False)
+    assert c.boot()["bottomBar"] is False
+    c.set_option("not_an_option", True)
+    assert "not_an_option" not in CONFIG
+    c.set_option("show_deck_strip", True)
+    addon.hooks.deck_browser_will_render_content[0](None, content)
+    assert "per_aspera_ad_astra" in content.stats

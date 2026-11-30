@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- Settings: switch the deck-list panel and the bottom bar on or off from inside the game.
+
 ## 1.3.0
 
 - A grand finale when you take the Galactic Core: your fleet converges, a flash, the imperial title, your record and awards, with a victory fanfare. Congratulations with awards you can email to paaaankiaddon@gmail.com or copy.

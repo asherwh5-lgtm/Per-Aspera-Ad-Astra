@@ -111,6 +111,8 @@ class Controller:
     def boot(self) -> Dict[str, Any]:
         return {"state": self.game(), "today": self.today(), "version": _version(),
                 "testMode": bool(self.config().get("test_mode")),
+                "deckPanel": bool(self.config().get("show_deck_strip", True)),
+                "bottomBar": bool(self.config().get("show_progress_bar", True)),
                 "counts": {str(k): v for k, v in self.counts().items()}}
 
     def save_from_page(self, payload: str) -> None:
@@ -129,6 +131,23 @@ class Controller:
         cfg = self.config()
         cfg["test_mode"] = bool(on)
         mw.addonManager.writeConfig(__name__, cfg)
+
+    OPTIONS = ("show_deck_strip", "show_progress_bar")
+
+    def set_option(self, key: str, on: bool) -> None:
+        """Settings in the game for what Anki shows while the game is closed."""
+        if key not in self.OPTIONS:
+            return
+        cfg = self.config()
+        cfg[key] = bool(on)
+        mw.addonManager.writeConfig(__name__, cfg)
+        if key == "show_progress_bar":
+            if on:
+                self.install_bar()
+            else:
+                self.remove_bar()
+        else:
+            self.refresh_strip()
 
     def open_window(self) -> None:
         if mw.col is None:

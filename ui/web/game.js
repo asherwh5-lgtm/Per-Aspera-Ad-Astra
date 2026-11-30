@@ -782,6 +782,7 @@
         <label class="slider">Brightness<input type="range" min="0.7" max="1.6" step="0.05" value="${BRIGHT}" data-bright="1" aria-label="Brightness"></label>
         <div class="pair"><button class="btn grey" data-music="1">Music: ${S.music ? "on" : "off"}</button><button class="btn grey" data-sound="1">Sound: ${S.sound ? "on" : "off"}</button></div>
         <button class="btn grey" data-fx="1" title="Light keeps the world still, for slower computers">Effects: ${S.fx === "auto" ? `auto (${lowfx ? "light" : "full"})` : S.fx}</button>
+        ${ANKI ? `<div class="pair"><button class="btn grey" data-opt="show_deck_strip" title="The review calendar on Anki's deck list">Deck list panel: ${ankiOpts.show_deck_strip ? "on" : "off"}</button><button class="btn grey" data-opt="show_progress_bar" title="The thin bar along the bottom of Anki">Bottom bar: ${ankiOpts.show_progress_bar ? "on" : "off"}</button></div>` : ""}
         ${ANKI ? `<button class="btn grey" data-testmode="1">Test mode: ${testMode ? "on" : "off"}</button>` : ""}
         <button class="btn ${confirmReset ? "danger" : "grey"}" data-reset="${confirmReset ? 2 : 1}">${confirmReset ? "Erase everything and start over" : "Start over"}</button>
       </div>
@@ -795,7 +796,7 @@
       ["What counts", "Every answered card: new, learning, review and relearning cards, in any deck. Which button you press makes no difference."],
       ["Desktop and phone", "Cards done on desktop count straight away. Cards done on AnkiMobile or AnkiDroid count after you sync. A card is never counted twice."],
       ["Window closed", "You don't need the game open while you study. Cards wait and are paid out when you open it."],
-      ["In Anki", "The deck list shows a review calendar with today's cards, your streak, daily average, best streak and how much of the galaxy you control. A thin bar along the bottom of Anki shows the daily goal, galaxy control, the next build and any raid. Click either to open the game."],
+      ["In Anki", "The deck list shows a review calendar with today's cards, your streak, daily average, best streak and how much of the galaxy you control. A thin bar along the bottom of Anki shows the daily goal, galaxy control, the next build and any raid. Click either to open the game. Turn either off in Settings."],
       ["Days", "A game day is an Anki day, so it rolls over at the time set in Anki's preferences (\"Next day starts at\")."]
     ]],
     ["Controls", [
@@ -1269,6 +1270,8 @@
   // Test controls: the browser preview always has them; in Anki, Settings → Test mode.
   // They change the game only (fake cards, extra days); your Anki reviews are untouched.
   let testMode = ANKI ? !!BOOT.testMode : true;
+  // what Anki shows while the game is closed (kept in the add-on's config)
+  const ankiOpts = { show_deck_strip: ANKI ? BOOT.deckPanel !== false : true, show_progress_bar: ANKI ? BOOT.bottomBar !== false : true };
   function showTestBar() { const bar = $(".proto"); if (bar) bar.hidden = !testMode; }
   function proto(kind) {
     if (kind === "cards" || kind === "cards100") { afterReview(E.review(S, kind === "cards" ? 20 : 100)); return; }
@@ -1435,12 +1438,17 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],[data-menus],[data-recentre],[data-music],[data-sound],[data-finale],.bld,.tile,.gnode");
+    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],[data-menus],[data-recentre],[data-music],[data-sound],[data-finale],[data-opt],.bld,.tile,.gnode");
     if (!t) return;
     const d = t.dataset;
     if (!ui.menus && t.matches(".bld,.tile,.gnode,[data-crew],[data-openpod]")) setMenus(true);   // picking something brings the menus back
     const quiet = d.build || d.upgrade || d.ship || d.attack || d.openpod || d.assign !== undefined || d.mkcmd || d.reset || d.sound || d.proto;
     if (!quiet) sfx(d.close || d.dismiss ? "close" : d.guide ? "data" : (d.col !== undefined || d.galaxy || d.crew || d.settings) ? "open" : t.matches(".bld,.tile,.gnode") ? "select" : "click");
+    if (d.opt) {
+      ankiOpts[d.opt] = !ankiOpts[d.opt];
+      send(`paaa:opt:${d.opt}:${ankiOpts[d.opt] ? 1 : 0}`);
+      return settingsOverlay(false);
+    }
     if (d.finale) return finaleOverlay();
     if (d.music) { S.music = !S.music; if (window.AUDIO) AUDIO.setMusic(S.music); save(); return settingsOverlay(false); }
     if (d.sound) { S.sound = !S.sound; if (window.AUDIO) AUDIO.setSound(S.sound); save(); sfx("click"); return settingsOverlay(false); }
