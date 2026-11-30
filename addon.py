@@ -67,6 +67,7 @@ class Controller:
         self.window = None
         self.bar = None
         self._since_tooltip = 0
+        self._past = None  # (today, {day: reviews}) for days before today: they only change on sync
 
     # ---------------------------------------------------------------- basics
     def config(self) -> Dict[str, Any]:
@@ -99,6 +100,17 @@ class Controller:
         cutoff = self.day_cutoff()
         rows = mw.col.db.all(ledger.COUNTS_SQL, cutoff * 1000, ledger.window_start_ms(cutoff, days))
         return ledger.counts_from_rows(rows, self.today())
+
+    def year_counts(self) -> Dict[int, int]:
+        """Reviews per day for the deck-list calendar. Past days are read once and kept;
+        only today's count is read each time, so drawing the deck list stays quick."""
+        today = self.today()
+        if self._past is None or self._past[0] != today:
+            full = self.counts(HEATMAP_DAYS)
+            self._past = (today, {d: n for d, n in full.items() if d < today})
+        out = dict(self._past[1])
+        out[today] = self.today_count()
+        return out
 
     def today_date(self) -> date:
         return date.fromtimestamp(self.day_cutoff() - 86_400)
@@ -212,6 +224,7 @@ class Controller:
     # ---------------------------------------------------------------- hooks
     @safe
     def on_profile_open(self) -> None:
+        self._past = None
         self.load()
         self.install_bar()
 
@@ -219,6 +232,7 @@ class Controller:
     def on_sync_finish(self) -> None:
         if mw.col is None:
             return
+        self._past = None  # phone reviews may have arrived for earlier days
         if self.window is not None:
             self.push_counts()
         else:
@@ -266,7 +280,7 @@ class Controller:
     def on_deck_browser(self, deck_browser, content) -> None:
         if mw.col is None or not self.config().get("show_deck_strip", True):
             return
-        year = self.counts(HEATMAP_DAYS)
+        year = self.year_counts()
         today = self.today()
         recent = {d: n for d, n in year.items() if d > today - RECOUNT_DAYS - 1}
         waiting = self.waiting(recent) if self.game() else 0

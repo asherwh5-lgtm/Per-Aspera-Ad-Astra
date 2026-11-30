@@ -22,8 +22,8 @@ Open the game from **Tools → Per Aspera ad Astra**, or from the band on the de
 Needs Anki 2.1.50 or newer on desktop. The game window is desktop only; your phone just needs to sync.
 
 **While developing**, link the repo into Anki instead (Tools → Add-ons → View Files shows the `addons21` folder):
-- macOS/Linux: `ln -s "$(pwd)" "<addons21 folder>/per_aspera_ad_astra"`
-- Windows (admin prompt): `mklink /D "<addons21 folder>\per_aspera_ad_astra" "<path to this repo>"`
+- macOS/Linux: `ln -s "$(pwd)" "<addons21 folder>/perasperaadastra"`
+- Windows (admin prompt): `mklink /D "<addons21 folder>\perasperaadastra" "<path to this repo>"`
 
 Restart Anki after each change.
 

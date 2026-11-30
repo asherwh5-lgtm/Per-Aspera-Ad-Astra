@@ -27,6 +27,11 @@ def test_package_contents():
     assert not any(n.startswith(("tests/", "tools/", "dist/", ".")) for n in names)
     manifest = json.loads(z.read("manifest.json"))
     assert manifest["package"] and manifest["name"] and manifest["min_point_version"] >= 50
+    # Anki's docs: folder names should use only a-z and 0-9
+    assert re.fullmatch(r"[a-z0-9]+", manifest["package"]), manifest["package"]
+    # the earlier test builds used another folder name: installing this one disables that copy
+    assert "per_aspera_ad_astra" in manifest.get("conflicts", [])
+    assert not any(k.startswith("_") for k in json.loads(z.read("config.json")))   # reserved by Anki
 
 
 def test_web_files_are_exported():

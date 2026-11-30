@@ -12,6 +12,7 @@ An Anki desktop add-on game, played like a tycoon (Clash of Clans, FarmVille, Dr
 - `tools/simulate.js`: pacing simulator. `tools/package.py`: builds the .ankiaddon.
 
 ## Rules that must hold
+- Follow Anki's add-on docs (docs/anki-addon-guidelines.md): package name only a-z0-9 (`perasperaadastra`), Qt from `aqt.qt`, only `gui_hooks`, no SQL writes, no user data in the add-on folder, keep collection-config data small.
 - Progress comes only from review **counts**. The player won't change how they grade cards, so never reward or punish which ease button was pressed.
 - Reviews count live on desktop and from phones after sync, **never twice**: the save keeps `credited[day]` and `econ.syncDays` pays only the difference. Don't swap this for "last revlog id seen" (that misses late phone syncs).
 - The save is `{"game": state, "summary": {...}}` in `mw.col.set_config("per_aspera_tycoon", ...)` so it syncs. Only the page writes it (`pycmd("paaa:save:" + JSON)`); Python never changes game state. New state keys go in `econ.newState`; `game.js` `load()` fills missing keys on old saves.
