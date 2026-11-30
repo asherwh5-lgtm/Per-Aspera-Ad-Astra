@@ -1,0 +1,60 @@
+// Rules tests (run: node --test tests/rules.test.js). Python's test suite runs these too.
+const test = require("node:test");
+const assert = require("node:assert");
+const E = require("../ui/web/econ.js");
+const { simulate } = require("../tools/simulate.js");
+
+const reviewsPaid = (ev) => ev.filter((e) => e.type === "review").reduce((t, e) => t + e.n, 0);
+
+test("first run pays today's reviews but not your history", () => {
+  const S = E.newState();
+  const ev = E.syncDays(S, 500, { 498: 300, 499: 200, 500: 40 });
+  assert.strictEqual(reviewsPaid(ev), 40);
+  assert.strictEqual(S.ankiDay, 500);
+  assert.strictEqual(S.today, 40);
+});
+
+test("re-reading the log never pays twice", () => {
+  const S = E.newState();
+  E.syncDays(S, 500, { 500: 40 });
+  const credits = S.credits;
+  assert.strictEqual(E.syncDays(S, 500, { 500: 40 }).length, 0);
+  assert.strictEqual(S.credits, credits);
+  assert.strictEqual(reviewsPaid(E.syncDays(S, 500, { 500: 55 })), 15);
+  assert.strictEqual(S.today, 55);
+});
+
+test("phone reviews that sync late are still paid, once", () => {
+  const S = E.newState();
+  E.syncDays(S, 500, { 500: 10 });
+  E.syncDays(S, 501, { 500: 10, 501: 5 });       // day 500 closed
+  const ev = E.syncDays(S, 501, { 500: 30, 501: 5 });  // phone sync adds 20 to day 500
+  assert.strictEqual(reviewsPaid(ev), 20);
+  assert.strictEqual(reviewsPaid(E.syncDays(S, 501, { 500: 30, 501: 5 })), 0);
+});
+
+test("finished days are closed in order: streaks and raids", () => {
+  const S = E.newState();
+  E.syncDays(S, 500, { 500: 50 });
+  const ev = E.syncDays(S, 504, { 500: 50, 501: 50, 502: 70, 503: 0 });
+  const ends = ev.filter((e) => e.type === "endDay").map((e) => e.day);
+  assert.deepStrictEqual(ends, [500, 501, 502, 503]);
+  assert.strictEqual(S.day, 5);
+  assert.strictEqual(S.streak, 0);                 // day 503 had no reviews
+  assert.ok(S.lastRaid, "the day-3 raid landed");
+  assert.strictEqual(S.lastRaid.frac, 1);           // 70 cards on raid day = full shields
+});
+
+test("old day records are forgotten", () => {
+  const S = E.newState();
+  E.syncDays(S, 500, { 500: 5 });
+  E.syncDays(S, 560, { 560: 1 });
+  assert.ok(!("500" in S.credited));
+  assert.strictEqual(S.ankiDay, 560);
+});
+
+test("pacing: the galaxy takes about 3 to 6 months at 100 to 200 cards a day", () => {
+  const slow = simulate(100).days, fast = simulate(200).days;
+  assert.ok(slow >= 90 && slow <= 185, `100/day took ${slow} days`);
+  assert.ok(fast >= 90 && fast <= 185, `200/day took ${fast} days`);
+});
