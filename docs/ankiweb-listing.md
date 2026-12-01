@@ -22,6 +22,7 @@ Minimum 2.1.50, maximum the newest Anki release (no "-" prefix, so newer version
 **Per Aspera ad Astra** turns your daily reviews into a tycoon game.
 
 Cards earn credits. Credits build your fleet.
+
 Your fleet takes the solar system, then the stars, then the Galactic Core.
 
 ---
@@ -33,7 +34,9 @@ I'm a medical student. I built this to keep myself going through the long stretc
 *Per aspera ad astra*: **through hardships, to the stars.**
 
 Humanity crossed oceans, learnt to fly and walked on the Moon the same way:
+
 hard work, day after day, long before the reward was in sight.
+
 That is how we will reach the stars.
 
 *Your reviews are no different.*
