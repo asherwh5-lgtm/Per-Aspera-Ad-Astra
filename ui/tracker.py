@@ -44,6 +44,8 @@ HTML = """
 #paaaTrack.min .x { margin: 0; padding: 0; font-size: 11px; letter-spacing: .04em; color: #9dffc4; align-self: center;
   text-shadow: 0 0 6px rgba(80,255,150,.45); }
 #paaaTrack.min .x:hover { color: #d2ffe0; }
+#paaaTrack.min .x small { display: block; text-align: center; font-size: 9.5px; color: #4fbf7e; letter-spacing: .08em; margin-top: 1px; }
+#paaaTrack.min .x:hover small { color: #9dffc4; }
 #paaaTrack:hover { border-color: #5cff9d; }
 #paaaTrack .t { min-width: 150px; }
 #paaaTrack .n { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
@@ -70,7 +72,7 @@ function paaaDraw() {
   el.textContent = '';
   el.classList.toggle('min', paaaT.hidden);
   var x = document.createElement('button'); x.className = 'x';
-  x.textContent = paaaT.hidden ? 'Per Aspera ad Astra' : 'hide';
+  if (paaaT.hidden) x.innerHTML = 'Per Aspera ad Astra<small>open</small>'; else x.textContent = 'hide';
   x.title = paaaT.hidden ? 'Show the tracker' : 'Hide the tracker while you study';
   x.onclick = function (e) {
     e.stopPropagation();

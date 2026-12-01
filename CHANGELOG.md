@@ -7,8 +7,9 @@
 - Sits on Anki's own background and follows its light or dark theme.
 - Months are laid out in their own blocks with a small gap between them.
 - A little pixel galaxy on the deck list lights up, rim to Core, as you conquer it.
-- The bottom bar is now a review tracker: named progress bars for your next build, the daily goal and raid shields, just above the answer buttons. Press hide to fold it down to a small Per Aspera ad Astra box; click that to bring the bars back.
-- Ready now: a pop-up beside Build listing everything you can start this moment, in every colony, with one click to start it.
+- The bottom bar is now a review tracker: named progress bars for your next build, the daily goal and raid shields, just above the answer buttons. Press hide to fold it down to a small Per Aspera ad Astra box; click open to bring the bars back.
+- Build panel drop-downs: Ready now lists everything you can start this moment, in every colony, with one click to start it; All buildings lists this colony's buildings. Open or close either.
+- Demolish any building except the Command Centre to free its land. You get back 60% of what it cost at Lv 1, rising to 75% at its top level.
 - The game opens in its own window: Anki can come in front of it, and it has Full screen (F11) and Minimise buttons.
 - Your progress is protected across updates: every new version is tested against saves from earlier versions.
 

@@ -393,22 +393,28 @@ body.clean .colonies, body.clean .panel { display: none; }
   background: radial-gradient(ellipse 60% 70% at center, rgba(0, 0, 0, .8), rgba(0, 0, 0, .35) 75%, transparent); animation: finShade 1.2s ease 6.2s both; }
 @keyframes finShade { to { opacity: 1; } }
 
-/* Ready now: a pop-up over the build list with everything you can start this moment */
-.readywrap { position: relative; }
-.readywrap h3 { display: flex; align-items: center; justify-content: space-between; }
-.readybtn { font-family: var(--body); font-size: 12px; letter-spacing: .02em; color: var(--text); background: transparent;
-  border: 1px solid var(--edge); padding: 2px 8px; cursor: pointer; }
-.readybtn b { color: var(--gold); font-weight: 600; margin-left: 4px; }
-.readybtn:hover, .readybtn.on { border-color: var(--gold); }
-.readybtn.none { opacity: .6; }
-.readymenu { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin-top: -2px; max-height: 360px; overflow-y: auto;
-  background: var(--bg); border: 1px solid var(--gold); box-shadow: 0 10px 30px rgba(0,0,0,.6); padding: 6px 10px 8px; }
-.readymenu .rmhead { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); letter-spacing: .08em; padding-bottom: 4px; border-bottom: 1px solid var(--edge); }
-.readymenu .rmhead .close { position: static; }
+/* Build panel drop-downs: Ready now and All buildings */
+.bdrop { display: flex; align-items: center; gap: 8px; width: 100%; margin: 6px 0 0; padding: 7px 8px; background: transparent; color: var(--text);
+  border: 1px solid var(--edge); font-family: var(--body); font-size: 13px; text-align: left; cursor: pointer; }
+.bdrop:hover { border-color: var(--gold); }
+.bdrop .caret { display: inline-block; width: 10px; color: var(--muted); transition: transform .15s; }
+.bdrop.open .caret { transform: rotate(90deg); }
+.bdrop span:nth-child(2) { flex: 1; }
+.bdrop b { color: var(--gold); font-weight: 600; }
+.bdrop.open { border-bottom-color: transparent; }
+.dropbody { border: 1px solid var(--edge); border-top: 0; padding: 6px 8px 8px; margin-bottom: 2px; }
+.cards.dropbody { padding: 6px; }
+.readymenu { max-height: 340px; overflow-y: auto; }
 .readymenu .rmrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--edge); }
 .readymenu .rmrow:last-child { border-bottom: 0; }
 .readymenu .nm { font-size: 13.5px; }
 .readymenu .bl { font-size: 11.5px; color: var(--muted); }
 .readymenu .meta { display: flex; gap: 8px; font-size: 11.5px; margin-top: 2px; }
 .readymenu .meta .cardsneeded { color: var(--cyan); }
-.readymenu .rmempty { color: var(--muted); font-size: 12.5px; margin: 8px 0 2px; }
+.readymenu .rmempty { color: var(--muted); font-size: 12.5px; margin: 4px 0 2px; }
+/* Demolish */
+.demolish { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--edge); }
+.demolish .btn.ghost { opacity: .85; }
+.demolish .cardsneeded { color: var(--muted); font-size: 12px; }
+.demolish.confirm { display: block; }
+.demolish.confirm p { margin: 0 0 8px; }

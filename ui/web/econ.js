@@ -369,6 +369,36 @@
     return { ok: true };
   }
 
+  // Demolish: frees the land and gives back 60% of what the building cost at Lv 1, rising to 75% at its top level.
+  function refundRate(b) {
+    const B = BUILDINGS[b.type];
+    return B.max > 1 ? 0.6 + 0.15 * (Math.max(1, b.level) - 1) / (B.max - 1) : 0.6;
+  }
+  function demolishCheck(S, ci, bi) {
+    const b = S.colonies[ci].buildings[bi];
+    if (!b) return { ok: false, why: "Nothing there" };
+    if (b.type === "hq") return { ok: false, why: "The Command Centre can't be demolished" };
+    if (b.job) return { ok: false, why: "Under construction" };
+    const spent = BUILDINGS[b.type].cost.slice(0, b.level).reduce((a, c) => a + c, 0);
+    const rate = refundRate(b);
+    return { ok: true, refund: Math.round(spent * rate), rate };
+  }
+  function demolish(S, ci, bi) {
+    const chk = demolishCheck(S, ci, bi);
+    if (!chk.ok) return chk;
+    S.colonies[ci].buildings.splice(bi, 1);
+    S.credits += chk.refund;
+    // crew posts are keyed "colony:building", so later buildings in this colony move down one
+    const moved = {};
+    Object.keys(S.assign).forEach((key) => {
+      const [c, x] = key.split(":").map(Number);
+      if (c !== ci || x < bi) moved[key] = S.assign[key];
+      else if (x > bi) moved[c + ":" + (x - 1)] = S.assign[key];
+    });
+    S.assign = moved;
+    return { ok: true, refund: chk.refund };
+  }
+
   // Everything the player can start right now, across all colonies: new buildings, upgrades, warships.
   function readyList(S) {
     const out = [];
@@ -412,6 +442,6 @@
 
   const api = { BASE_PER_CARD, GOAL, STREAK_MIN, GRID, BUILDINGS, BUILD_ORDER, SHIPS, PLANETS, PLOTS_BY_HQ, TILE_ORDER,
     newState, planet, colonyIncome, RARITY, ROLES, CREW, crewDef, crewBonus, crewAt, roleBonus, commanderLevel, cardsForCommander, shieldNeed, resolveRaid, openPod, assignCrew, crewPost, RAID_CARDS, working, hqLevel, plots, openTiles, tileFree, perCard, builders, jobs, freeBuilders, yardLevel, power,
-    review, endDay, syncDays, migrate, buildCheck, build, upgradeCheck, upgrade, readyList, freeBuilders, buyShip, nextTarget, attack, streakMult };
+    review, endDay, syncDays, migrate, buildCheck, build, upgradeCheck, upgrade, demolishCheck, demolish, refundRate, readyList, freeBuilders, buyShip, nextTarget, attack, streakMult };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ECON = api;
 })(typeof window !== "undefined" ? window : this);
