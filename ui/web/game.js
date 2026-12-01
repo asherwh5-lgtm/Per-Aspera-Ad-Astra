@@ -10,7 +10,7 @@
   const BOOT = window.PAAA_BOOT || null;
   const ANKI = !!BOOT;
   let S = load() || E.newState();
-  const ui = { view: "colony", ci: 0, sel: null, tile: null, crewSel: null, menus: true, make: { name: "", style: 3, field: "porphyry" } };
+  const ui = { view: "colony", ci: 0, sel: null, tile: null, crewSel: null, menus: true, full: false, make: { name: "", style: 3, field: "porphyry" } };
 
   // saves from the earlier version of the prototype get the new fields filled in
   function load() {
@@ -629,6 +629,9 @@
     hide: svgI(`<path d="M4 6 H20 M4 12 H20 M4 18 H20"/><path d="M3 3 L21 21"/>`),
     show: svgI(`<path d="M4 6 H20 M4 12 H20 M4 18 H20"/>`),
     centre: svgI(`<circle cx="12" cy="12" r="3"/><path d="M12 2 V6 M12 18 V22 M2 12 H6 M18 12 H22"/>`),
+    full: svgI(`<path d="M3 9 V3 H9 M15 3 H21 V9 M21 15 V21 H15 M9 21 H3 V15"/>`),
+    unfull: svgI(`<path d="M9 3 V9 H3 M21 9 H15 V3 M15 21 V15 H21 M3 15 H9 V21"/>`),
+    mini: svgI(`<path d="M5 18 H19"/>`),
     sword: svgI(`<path d="M5 19 L15.5 8.5 L17.5 4.5 L19.5 6.5 L15.5 8.5 M8 13.5 L10.5 16 M6 17.5 L4.5 19"/>`),
   };
   const coinSmall = () => ICON.coin.replace("<svg ", '<svg width="14" height="14" class="coin" ');
@@ -803,6 +806,7 @@
     ["Controls", [
       ["Move the board", "Drag anywhere on the board to move it. Double-click the sky, or press Centre (bottom right), to put it back."],
       ["Hide the menus", "Press Hide menus (bottom right) or the H key to see just your board. Clicking a building brings them back."],
+      ["Full screen and minimise", "Press Full screen (bottom right) or F11 to fill the screen; press it again or Escape to leave. Minimise tucks the game away. It is its own window, so Anki can always come in front of it."],
       ["Zoom", "Pinch with two fingers on a trackpad, or use a mouse wheel, to zoom the board. Two-finger scrolling moves it."],
       ["Small windows", "Make the window smaller and everything shrinks to fit."]
     ]],
@@ -1136,7 +1140,7 @@
     if (raid) raidResultOverlay(raid);
     else if (broke && !sum.gained) toast("Streak broken");
   }
-  window.PAAA = { sync };
+  window.PAAA = { sync, setFull };
 
   // ---- the board: drag to move it (within limits), hide the menus, fit any window size
   const pans = { colony: { x: 0, y: 0, z: 1 }, galaxy: { x: 0, y: 0, z: 1 } };
@@ -1214,8 +1218,17 @@
   function setMenus(open) { ui.menus = open; document.body.classList.toggle("clean", !open); put("viewctl", viewCtl()); }
   function viewCtl() {
     return `<button class="vbtn" data-menus="1" title="${ui.menus ? "Hide the menus (H)" : "Show the menus (H)"}">${ui.menus ? ICON.hide : ICON.show}<span>${ui.menus ? "Hide menus" : "Menus"}</span></button>` +
-      `<button class="vbtn" data-recentre="1" title="Put the board back in the middle (double-click the sky)">${ICON.centre}<span>Centre</span></button>`;
+      `<button class="vbtn" data-recentre="1" title="Put the board back in the middle (double-click the sky)">${ICON.centre}<span>Centre</span></button>` +
+      `<button class="vbtn" data-full="1" title="${ui.full ? "Leave full screen (F11)" : "Full screen (F11)"}">${ui.full ? ICON.unfull : ICON.full}<span>${ui.full ? "Exit full screen" : "Full screen"}</span></button>` +
+      (ANKI ? `<button class="vbtn" data-mini="1" title="Minimise the window">${ICON.mini}<span>Minimise</span></button>` : "");
   }
+  // full screen: Anki's window does it in Qt; the browser preview uses the page's own full screen
+  function setFull(on) { ui.full = !!on; put("viewctl", viewCtl()); }
+  function toggleFull() {
+    if (ANKI) return pycmd("paaa:win:full");
+    if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  }
+  document.addEventListener("fullscreenchange", () => setFull(!!document.fullscreenElement));
   // shrink everything on the page in a small window
   function fit() {
     const k = Math.max(.5, Math.min(1, innerWidth / 1366, innerHeight / 780));
@@ -1439,7 +1452,7 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],[data-menus],[data-recentre],[data-music],[data-sound],[data-finale],[data-opt],.bld,.tile,.gnode");
+    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],[data-menus],[data-recentre],[data-full],[data-mini],[data-music],[data-sound],[data-finale],[data-opt],.bld,.tile,.gnode");
     if (!t) return;
     const d = t.dataset;
     if (!ui.menus && t.matches(".bld,.tile,.gnode,[data-crew],[data-openpod]")) setMenus(true);   // picking something brings the menus back
@@ -1454,6 +1467,8 @@
     if (d.music) { S.music = !S.music; if (window.AUDIO) AUDIO.setMusic(S.music); save(); return settingsOverlay(false); }
     if (d.sound) { S.sound = !S.sound; if (window.AUDIO) AUDIO.setSound(S.sound); save(); sfx("click"); return settingsOverlay(false); }
     if (d.menus) return setMenus(!ui.menus);
+    if (d.full) return toggleFull();
+    if (d.mini) return pycmd("paaa:win:min");
     if (d.recentre) return recentre();
     if (d.settings) return settingsOverlay(false);
     if (d.guide) return guideOverlay();
@@ -1539,6 +1554,8 @@
   });
   document.addEventListener("keydown", (e) => {
     if ((e.key === "h" || e.key === "H") && !e.target.closest("input,textarea") && S.commander) return setMenus(!ui.menus);
+    if (e.key === "F11") { e.preventDefault(); return toggleFull(); }
+    if (e.key === "Escape" && ui.full) { toggleFull(); return; }
     if (e.key === "Escape" && S.commander) { ui.sel = null; ui.tile = null; $("#overlay").innerHTML = ""; render(); }
   });
 

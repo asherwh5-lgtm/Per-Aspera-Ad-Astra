@@ -188,6 +188,8 @@ class Controller:
             self.window = GameWindow(self)
         else:
             self.push_counts()
+        if self.window.isMinimized():
+            self.window.showNormal()
         self.window.show()
         self.window.raise_()
         self.window.activateWindow()
