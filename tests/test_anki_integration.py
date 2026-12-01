@@ -324,5 +324,12 @@ def test_tracker_only_on_the_review_screen(addon):
     addon.mw.reviewer = types.SimpleNamespace(web=types.SimpleNamespace(eval=sent.append))
     addon.hooks.reviewer_did_show_question[0](None)
     assert sent and sent[-1].startswith("window.paaaTrack && paaaTrack([") and "Daily goal" in sent[-1]
+    assert sent[-1].endswith(", false);")
+    assert addon.hooks.webview_did_receive_js_message[0]((False, None), "paaa:track:1", None) == (True, None)
+    assert CONFIG["tracker_hidden"] is True
+    addon.hooks.reviewer_did_show_question[0](None)
+    assert sent[-1].endswith(", true);")                   # folded state is remembered
+    addon.hooks.webview_did_receive_js_message[0]((False, None), "paaa:track:0", None)
+    assert CONFIG["tracker_hidden"] is False
     c.set_option("show_progress_bar", False)
-    assert sent[-1] == "window.paaaTrack && paaaTrack([]);"
+    assert sent[-1] == "window.paaaTrack && paaaTrack([], false);"

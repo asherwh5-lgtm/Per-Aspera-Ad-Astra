@@ -7,7 +7,7 @@ the way the campaign runs (Sol on the rim, then nearby stars, then the Galactic 
 import math
 from typing import List, Tuple
 
-W, H = 50, 20
+W, H = 64, 16
 DIM, LIT, CORE = "#2b7f4b", "#9dffc4", "#d2ffe0"
 PER_ARM = 30
 TURN = 1.2          # how far each arm winds, in half-turns

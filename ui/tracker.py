@@ -26,17 +26,21 @@ def items(st: Dict[str, Any]) -> List[Dict[str, Any]]:
     return out
 
 
-def update_js(entries: List[Dict[str, Any]]) -> str:
-    return f"window.paaaTrack && paaaTrack({json.dumps(entries)});"
+def update_js(entries: List[Dict[str, Any]], hidden: bool = False) -> str:
+    return f"window.paaaTrack && paaaTrack({json.dumps(entries)}, {json.dumps(bool(hidden))});"
 
 
 # Added once to the review screen. It sits outside the card, so it stays while cards change.
 HTML = """
 <style>
-#paaaTrack { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; display: none; gap: 16px;
+#paaaTrack { position: fixed; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 50; display: none; gap: 16px;
   padding: 7px 14px 8px; background: rgba(3,12,7,.94); border: 1px solid #1f6a3c; border-radius: 8px; cursor: pointer;
   font: 11px MONO; color: #9dffc4; box-shadow: 0 4px 18px rgba(0,0,0,.35); white-space: nowrap; user-select: none; }
-#paaaTrack.on { display: flex; }
+#paaaTrack.on { display: flex; align-items: center; }
+#paaaTrack .x { background: none; border: 0; color: #4fbf7e; font: inherit; cursor: pointer; padding: 0 0 0 2px; margin-left: -4px; }
+#paaaTrack .x:hover { color: #d2ffe0; }
+#paaaTrack.min { padding: 3px 10px; gap: 0; }
+#paaaTrack.min .x { margin: 0; padding: 0; color: #9dffc4; }
 #paaaTrack:hover { border-color: #5cff9d; }
 #paaaTrack .t { min-width: 150px; }
 #paaaTrack .n { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
@@ -47,15 +51,32 @@ HTML = """
 #paaaTrack .raid, #paaaTrack .raid b { color: #ff8a7a; }
 #paaaTrack .raid .bar { background: repeating-linear-gradient(90deg,#3b1512 0 3px,transparent 3px 4px); }
 #paaaTrack .raid .bar i { background: repeating-linear-gradient(90deg,#ff8a7a 0 3px,transparent 3px 4px); box-shadow: 0 0 6px rgba(255,90,74,.45); }
-body::after { content: ""; display: block; height: 64px; }
+body::after { content: ""; display: block; height: 56px; }
 </style>
 <div id="paaaTrack" title="Per Aspera ad Astra: open the game" onclick="pycmd('paaa:open')"></div>
 <script>
-function paaaTrack(list) {
+var paaaT = { list: [], hidden: false };
+function paaaTrack(list, hidden) {
+  paaaT.list = list || []; paaaT.hidden = !!hidden;
+  paaaDraw();
+}
+function paaaDraw() {
   var el = document.getElementById('paaaTrack');
   if (!el) return;
+  var list = paaaT.list;
   el.textContent = '';
-  (list || []).forEach(function (t) {
+  el.classList.toggle('min', paaaT.hidden);
+  var x = document.createElement('button'); x.className = 'x';
+  x.textContent = paaaT.hidden ? 'goals \u25B4' : '\u2013';
+  x.title = paaaT.hidden ? 'Show goals' : 'Hide goals';
+  x.onclick = function (e) {
+    e.stopPropagation();
+    paaaT.hidden = !paaaT.hidden;
+    pycmd('paaa:track:' + (paaaT.hidden ? 1 : 0));
+    paaaDraw();
+  };
+  if (paaaT.hidden) { el.appendChild(x); el.classList.toggle('on', list.length > 0); return; }
+  list.forEach(function (t) {
     var box = document.createElement('div'); box.className = 't ' + t.kind;
     var n = document.createElement('div'); n.className = 'n';
     var b = document.createElement('b'); b.textContent = t.name;
@@ -65,6 +86,7 @@ function paaaTrack(list) {
     var i = document.createElement('i'); i.style.width = Math.max(0, Math.min(100, t.pct)) + '%';
     bar.appendChild(i); box.appendChild(n); box.appendChild(bar); el.appendChild(box);
   });
-  el.classList.toggle('on', !!(list && list.length));
+  el.appendChild(x);
+  el.classList.toggle('on', list.length > 0);
 }
 </script>""".replace("MONO", MONO)

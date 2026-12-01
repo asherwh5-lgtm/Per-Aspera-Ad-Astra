@@ -37,7 +37,7 @@ RECOUNT_DAYS = 30
 HEATMAP_DAYS = 371
 # The released add-on has no test controls. A developer can add "developer_mode": true to the
 # config by hand to bring them back (Settings → Test mode); players never see it.
-DEFAULT_CONFIG = {"tooltip_every": 20, "show_deck_strip": True, "show_progress_bar": True}
+DEFAULT_CONFIG = {"tooltip_every": 20, "show_deck_strip": True, "show_progress_bar": True, "tracker_hidden": False}
 
 
 def _version() -> str:
@@ -218,7 +218,13 @@ class Controller:
         if getattr(mw, "state", None) != "review" or reviewer is None or getattr(reviewer, "web", None) is None:
             return
         from .ui.tracker import update_js
-        reviewer.web.eval(update_js(self.tracker_items()))
+        reviewer.web.eval(update_js(self.tracker_items(), bool(self.config().get("tracker_hidden"))))
+
+    def set_tracker_hidden(self, hidden: bool) -> None:
+        """The toggle on the tracker itself: remembered between cards and sessions."""
+        cfg = self.config()
+        cfg["tracker_hidden"] = bool(hidden)
+        mw.addonManager.writeConfig(__name__, cfg)
 
     def refresh_strip(self) -> None:
         if getattr(mw, "state", None) == "deckBrowser":
@@ -304,6 +310,9 @@ class Controller:
     def on_js_message(self, handled, message, context):
         if message == "paaa:open":
             safe(self.open_window)()
+            return True, None
+        if message in ("paaa:track:0", "paaa:track:1"):
+            safe(self.set_tracker_hidden)(message.endswith("1"))
             return True, None
         if isinstance(message, str) and message.startswith("paaa:browse:"):
             parts = message.split(":")
