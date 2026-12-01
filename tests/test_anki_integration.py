@@ -179,7 +179,7 @@ def test_tooltips_and_strip_while_closed(addon):
     assert "47 more cards" in addon.tips[0]
     content = types.SimpleNamespace(stats="")
     addon.hooks.deck_browser_will_render_content[0](None, content)
-    assert "per_aspera_ad_astra" in content.stats and "3 cards waiting" in content.stats
+    assert "per_aspera" in content.stats and "3 to collect" in content.stats
     assert "<svg" in content.stats and ">galaxy<" in content.stats
     assert "47 cards to full shields" in content.stats
 
@@ -188,7 +188,7 @@ def test_new_player_strip(addon):
     addon.hooks.profile_did_open[0]()
     content = types.SimpleNamespace(stats="")
     addon.hooks.deck_browser_will_render_content[0](None, content)
-    assert "[ start ]" in content.stats
+    assert ">start<" in content.stats
 
 
 def test_page_body_for_anki():
@@ -245,7 +245,7 @@ def test_due_forecast_and_browser_searches(addon):
     assert opened == [("due", 2), ("past", 7)]
     content = types.SimpleNamespace(stats="")
     addon.hooks.deck_browser_will_render_content[0](None, content)
-    assert "due today" in content.stats and "paaaTip" in content.stats
+    assert ">due<" in content.stats and "paaaTip" in content.stats
 
 def test_settings_turn_deck_panel_and_bar_on_and_off(addon):
     c = addon.mod.controller
@@ -261,7 +261,7 @@ def test_settings_turn_deck_panel_and_bar_on_and_off(addon):
     assert "not_an_option" not in CONFIG
     c.set_option("show_deck_strip", True)
     addon.hooks.deck_browser_will_render_content[0](None, content)
-    assert "per_aspera_ad_astra" in content.stats
+    assert "paaa-panel" in content.stats
 
 
 def test_calendar_reads_past_days_once_and_rereads_after_sync(addon):

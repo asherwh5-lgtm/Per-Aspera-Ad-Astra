@@ -797,7 +797,7 @@
       ["What counts", "Every answered card: new, learning, review and relearning cards, in any deck. Which button you press makes no difference."],
       ["Desktop and phone", "Cards done on desktop count straight away. Cards done on AnkiMobile or AnkiDroid count after you sync. A card is never counted twice."],
       ["Window closed", "You don't need the game open while you study. Cards wait and are paid out when you open it."],
-      ["In Anki", "The deck list shows your review record: a calendar of the past year and the coming weeks (hover a day for its reviews or cards due, click it to open those cards), plus today, due today, streaks, averages and how much of the galaxy you control. A thin bar along the bottom of Anki shows the daily goal, galaxy control, the next build and any raid. Click either to open the game. Turn either off in Settings."],
+      ["In Anki", "The deck list shows your review record: a calendar of the past year and the coming weeks (hover a day for its reviews or cards due, click it to open those cards), plus today against your goal, cards due, your streak and how much of the galaxy you control. It follows Anki's light or dark theme. A thin bar along the bottom of Anki shows the daily goal, galaxy control, the next build and any raid. Click either to open the game. Turn either off in Settings."],
       ["Days", "A game day is an Anki day, so it rolls over at the time set in Anki's preferences (\"Next day starts at\")."]
     ]],
     ["Controls", [

@@ -75,13 +75,9 @@ def strip_html(summary: Optional[Dict[str, Any]], today_reviews: int, waiting: i
     st = status(summary, today_reviews, waiting)
     lines = []
     if not st["started"]:
-        lines.append("Every card you review builds your empire. Open the game to start.")
-    else:
-        if st["waiting"]:
-            lines.append(f"{st['waiting']} cards waiting to be collected")
-        if st["job"]:
-            j = st["job"]
-            lines.append(f"{j['name']} Lv {j['to']}: " + ("ready, open the game to finish" if j["left"] == 0 else f"{j['left']} cards to go"))
+        lines.append("Review cards to build your empire.")
+    elif st["waiting"]:
+        lines.append(f"{st['waiting']} to collect")
     raid = None
     if st["raid"] is not None:
         raid = "Raid tonight: shields full" if st["raid"] == 0 else f"Raid tonight: {st['raid']} cards to full shields"
