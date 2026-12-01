@@ -87,3 +87,41 @@ test("keys added after a save was made get their starting values", () => {
   assert.strictEqual(S.bright, fresh.bright);
   assert.strictEqual(E.migrate(null), null);
 });
+
+test("Ready now lists only what can be started this moment", () => {
+  const E = require("../ui/web/econ.js");
+  const S = E.newState();
+  S.credits = 0;
+  assert.deepEqual(E.readyList(S), []);
+  S.credits = 1e9;
+  const list = E.readyList(S);
+  assert.ok(list.some((x) => x.kind === "build" && x.type === "mine"));
+  assert.ok(list.every((x) => x.kind !== "ship"));           // no shipyard yet
+  for (const x of list.filter((y) => y.kind === "build")) assert.ok(E.buildCheck(S, x.ci, x.type).ok);
+  for (const x of list.filter((y) => y.kind === "upgrade")) assert.ok(E.upgradeCheck(S, x.ci, x.bi).ok);
+  // with every builder busy, buildings and upgrades drop out
+  while (E.freeBuilders(S) > 0) assert.ok(E.build(S, 0, "mine").ok || E.upgrade(S, 0, 0).ok);
+  assert.ok(E.readyList(S).every((x) => x.kind === "ship"));
+});
+
+test("Demolish refunds 60% at Lv 1 rising to 75% at max, frees land and moves crew posts", () => {
+  const S = E.newState();
+  const col = S.colonies[0], B = E.BUILDINGS.mine;
+  col.buildings.length = 1;                                                // just the Command Centre
+  col.buildings.push({ type: "mine", level: 1, tile: E.TILE_ORDER[0], job: null });
+  col.buildings.push({ type: "lab", level: 1, tile: E.TILE_ORDER[1], job: null });
+  col.buildings.push({ type: "mine", level: B.max, tile: E.TILE_ORDER[2], job: null });
+  assert.equal(E.demolishCheck(S, 0, 0).ok, false);                       // Command Centre stays
+  const low = E.demolishCheck(S, 0, 1), top = E.demolishCheck(S, 0, 3);
+  assert.equal(low.refund, Math.round(B.cost[0] * 0.6));
+  assert.equal(top.rate, 0.75);
+  assert.equal(top.refund, Math.round(B.cost.slice(0, B.max).reduce((a, c) => a + c, 0) * 0.75));
+  S.assign = { "0:2": "ada", "0:3": "magnus", "0:1": "pip" };
+  const before = S.credits, n = col.buildings.length;
+  assert.ok(E.demolish(S, 0, 1).ok);
+  assert.equal(S.credits, before + low.refund);
+  assert.equal(col.buildings.length, n - 1);
+  assert.deepEqual(S.assign, { "0:1": "ada", "0:2": "magnus" });         // pip went off duty, the rest moved down
+  col.buildings[1].job = { to: 2, left: 5, total: 5 };
+  assert.equal(E.demolishCheck(S, 0, 1).why, "Under construction");
+});

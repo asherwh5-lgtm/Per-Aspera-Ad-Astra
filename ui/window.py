@@ -1,7 +1,11 @@
-"""The game window: a non-modal Qt dialog holding an Anki webview."""
+"""The game window: its own top-level window holding an Anki webview.
+
+It has no parent window, so Anki's main window can come in front of it, and it gets the usual
+minimise, maximise/full screen and close buttons plus its own taskbar/Dock entry.
+"""
 
 from aqt import mw
-from aqt.qt import QDialog, QVBoxLayout
+from aqt.qt import QDialog, QEvent, Qt, QVBoxLayout
 from aqt.utils import restoreGeom, saveGeom
 from aqt.webview import AnkiWebView
 
@@ -12,7 +16,15 @@ GEOM_KEY = "per_aspera_ad_astra_window"
 
 class GameWindow(QDialog):
     def __init__(self, controller):
-        super().__init__(mw)
+        super().__init__(None)
+        flags = (Qt.WindowType.Window | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowSystemMenuHint |
+                 Qt.WindowType.WindowMinimizeButtonHint | Qt.WindowType.WindowMaximizeButtonHint |
+                 Qt.WindowType.WindowCloseButtonHint)
+        if hasattr(Qt.WindowType, "WindowFullscreenButtonHint"):
+            flags |= Qt.WindowType.WindowFullscreenButtonHint
+        self.setWindowFlags(flags)
+        if mw is not None and hasattr(mw, "windowIcon"):
+            self.setWindowIcon(mw.windowIcon())
         self.controller = controller
         self.setWindowTitle("Per Aspera ad Astra")
         self.resize(1280, 820)
@@ -57,9 +69,34 @@ class GameWindow(QDialog):
             self.controller.set_option(key, value == "1")
         elif cmd.startswith("paaa:testmode:"):
             self.controller.set_test_mode(cmd.endswith("1"))
+        elif cmd == "paaa:win:full":
+            self.toggle_full_screen()
+        elif cmd == "paaa:win:min":
+            self.showMinimized()
         return None
 
+    def toggle_full_screen(self) -> None:
+        if self.isFullScreen():
+            self.showNormal()
+        else:
+            self.showFullScreen()
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - Qt name
+        """Keep the page's Full screen button right however full screen was entered or left."""
+        if event.type() == QEvent.Type.WindowStateChange:
+            self.web.eval(f"window.PAAA && PAAA.setFull({'true' if self.isFullScreen() else 'false'});")
+        super().changeEvent(event)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 - Qt name
+        """Escape leaves full screen first, rather than closing the game."""
+        if event.key() == Qt.Key.Key_Escape and self.isFullScreen():
+            self.showNormal()
+            return
+        super().keyPressEvent(event)
+
     def reject(self) -> None:
+        if self.isFullScreen():
+            self.showNormal()
         saveGeom(self, GEOM_KEY)
         self.controller.on_window_closed()
         if hasattr(self.web, "cleanup"):
