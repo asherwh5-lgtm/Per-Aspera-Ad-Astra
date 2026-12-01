@@ -1,44 +1,57 @@
 # AnkiWeb listing
 
-Copy these into the upload form at https://ankiweb.net/shared/addons (Upload button).
+What to put in each box of the upload form at https://ankiweb.net/shared/addons (Upload button).
 
-**Title**
-Per Aspera ad Astra: a galactic tycoon game for your reviews
+**Title** (under 80 characters)
+Per Aspera ad Astra: build a galactic empire with every card you review
 
 **Tags**
-game gamification motivation streak
+game gamification motivation streak heatmap fun
 
 **Support page**
-https://github.com/asherwh5-lgtm/Per-Aspera-Ad-Astra/issues (the repository has to be public for this link to work)
+https://github.com/asherwh5-lgtm/Per-Aspera-Ad-Astra/issues
 
-**Description** (AnkiWeb accepts basic HTML: `<b>`, `<i>`, `<a>`, `<img>`)
+**Branches**
+Minimum 2.1.50, maximum the newest Anki release (no "-" prefix, so newer versions can still download it).
 
-```html
-<b>Every card you review builds your galactic empire.</b>
+**Description** (Markdown)
 
-Per Aspera ad Astra ("through hardships, to the stars") turns your daily reviews into a tycoon game in a green-terminal style. Your cards earn credits; credits build colonies and warships; warships take the solar system world by world, then the nearest stars, then the Galactic Core.
+```markdown
+## Every card you review builds your empire.
 
-<b>How it works</b>
-- Every answered card earns credits. Which button you press makes no difference, so the game never changes how you study.
-- Buildings finish as you review: pay now, then review the cards shown.
-- Conquer 13 worlds. Each one becomes a new colony.
-- Recruit a crew from recruit pods: 24 characters in Bronze, Silver, Gold and Imperial, each boosting one kind of building.
-- Raids every few days: review enough cards that day to charge your shields, or lose credits.
-- A daily goal, a streak bonus and commander levels.
+**Per Aspera ad Astra** turns your daily reviews into a galactic tycoon game. Each card earns credits. Credits build mines, labs and shipyards. Shipyards build fleets. Fleets take the solar system world by world, then the stars, then the Galactic Core.
 
-<b>Desktop and phone</b>
-Reviews on desktop count straight away. Reviews on AnkiMobile or AnkiDroid count after you sync. Nothing is ever counted twice. You don't need the game open while you study: cards wait and are paid out when you open it.
+![Your colony](https://raw.githubusercontent.com/asherwh5-lgtm/Per-Aspera-Ad-Astra/main/docs/screenshots/colony.png)
 
-<b>Using it</b>
-Tools → Per Aspera ad Astra, or the band on the deck list. The gear icon in the game has a full How to play guide.
+### How it plays
+- **Study = progress.** Every answered card earns credits and finishes your buildings. The button you press makes no difference, so the game never changes how you study.
+- **Conquer 13 worlds.** Build your fleet, beat each world's defences and claim it as a new colony.
+- **Recruit a crew.** Open recruit pods for 24 characters in Bronze, Silver, Gold and Imperial, each boosting one kind of building.
+- **Survive raids.** Every few days raiders attack. Review enough that day to charge your shields, or lose credits.
+- **Take the Core.** A grand finale, your full record and awards for how you won.
 
-<b>Privacy and safety</b>
-The add-on only reads your review counts. It never changes your cards, notes or scheduling. The game save is stored in your collection (so it syncs). It makes no network requests.
+![The galaxy](https://raw.githubusercontent.com/asherwh5-lgtm/Per-Aspera-Ad-Astra/main/docs/screenshots/galaxy.png)
 
-Pacing: at 100–200 reviews a day, conquering the galaxy takes about 3–6 months.
+### Built around Anki
+- Desktop reviews count instantly. **AnkiMobile and AnkiDroid reviews count after you sync.** Nothing is ever counted twice.
+- No need to keep the game open: your cards wait, and you collect them later.
+- A **review calendar** on the deck list (streak, daily average, best streak, % of the galaxy you control) and a slim **progress bar** along the bottom of Anki.
+- Original music and old-computer sound effects, all made by the add-on. Brightness, music and sound can be switched in Settings.
 
-Requires Anki 2.1.50 or newer. Open source (AGPL-3.0): <a href="https://github.com/asherwh5-lgtm/Per-Aspera-Ad-Astra">source code</a>.
+![Deck list](https://raw.githubusercontent.com/asherwh5-lgtm/Per-Aspera-Ad-Astra/main/docs/screenshots/deck-list.png)
+
+### Good to know
+- Only *reads* your review history. Never changes your cards, notes or scheduling.
+- Your save lives in your collection, so it syncs with AnkiWeb.
+- No internet connection needed and no data sent anywhere.
+- At 100–200 reviews a day, conquering the galaxy takes about 3–6 months.
+
+### 🚧 More is coming
+This is the first release, and the empire is still being built. New worlds, buildings, crew and events are on the way, and the game will keep growing with each update. Your save carries over, so nothing you build is lost. Ideas welcome!
+
+**Start:** Tools → Per Aspera ad Astra, or click the panel on the deck list. The ⚙ gear in the game has a full *How to play* guide.
+
+Finished the galaxy, found a bug or have an idea? Email **paaaankiaddon@gmail.com**
+
+*Per aspera ad astra: through hardships, to the stars.* Requires Anki 2.1.50+. Open source (AGPL-3.0).
 ```
-
-**Screenshots**: AnkiWeb shows images linked from the description. Use `docs/screenshots/*.png` once the repo is public, e.g.
-`<img src="https://raw.githubusercontent.com/asherwh5-lgtm/Per-Aspera-Ad-Astra/main/docs/screenshots/colony.png">`
