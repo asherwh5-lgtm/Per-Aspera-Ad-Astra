@@ -85,12 +85,5 @@ The empire is still growing. New worlds, buildings, crew and events are on the w
 
 Bug, idea, or finished the galaxy? Email **paaaankiaddon@gmail.com**
 
-### Why I made it
-I'm a medical student, and I built this for fun to keep myself going through the long stretches of reviews that come with it. Somewhere along the way it became a reminder of why the grind is worth it.
-
-*Per aspera ad astra* is Latin for "through hardships to the stars." It is an old saying with a simple promise: the hard road is the one that leads somewhere worth going.
-
-Every great thing humanity has done began the same way, with people doing difficult work, day after day, long before the reward was in sight. We crossed oceans, learned to fly, and walked on the Moon that way, and that is how we will reach the stars. Your reviews are no different. Each card is a small hardship, and each one moves you a little further. Keep going. The stars are waiting.
-
 Requires Anki 2.1.50+. Open source (AGPL-3.0).
 ```
