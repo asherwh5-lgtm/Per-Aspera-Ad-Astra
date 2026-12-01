@@ -729,7 +729,7 @@
     return `<div class="overlay"><div class="modal make">
       <h2>Take command</h2><p>Every card you review builds your empire.</p>
       <div class="makegrid"><div class="preview">${portrait(look, null, 168)}</div><div>
-        <label class="fld">Name<input id="cmdName" maxlength="20" placeholder="Commander Asher" value="${esc(m.name)}" autocomplete="off"></label>
+        <label class="fld">Name<input id="cmdName" maxlength="20" placeholder="Count" value="${esc(m.name)}" autocomplete="off"></label>
         <div class="fld">Profile<div class="swatches">${styles.map((n, i) => `<button class="swatch txt ${m.style === i ? "on" : ""}" data-make="style" data-val="${i}">${n}</button>`).join("")}</div></div>
         <div class="fld">Stone<div class="swatches">${fields.map(([k, n]) => `<button class="swatch stone ${m.field === k ? "on" : ""}" data-make="field" data-val="${k}" title="${n}" style="background:${FIELDS[k]}" aria-label="${n}"></button>`).join("")}</div></div>
       </div></div>
