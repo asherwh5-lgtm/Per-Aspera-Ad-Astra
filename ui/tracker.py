@@ -37,10 +37,13 @@ HTML = """
   padding: 7px 14px 8px; background: rgba(3,12,7,.94); border: 1px solid #1f6a3c; border-radius: 8px; cursor: pointer;
   font: 11px MONO; color: #9dffc4; box-shadow: 0 4px 18px rgba(0,0,0,.35); white-space: nowrap; user-select: none; }
 #paaaTrack.on { display: flex; align-items: center; }
-#paaaTrack .x { background: none; border: 0; color: #4fbf7e; font: inherit; cursor: pointer; padding: 0 0 0 2px; margin-left: -4px; }
+#paaaTrack .x { background: none; border: 0; color: #4fbf7e; font: inherit; font-size: 10px; cursor: pointer; padding: 0; margin-left: -4px; align-self: flex-start; }
 #paaaTrack .x:hover { color: #d2ffe0; }
-#paaaTrack.min { padding: 3px 10px; gap: 0; }
-#paaaTrack.min .x { margin: 0; padding: 0; color: #9dffc4; }
+/* folded: no box, just one small word in terminal green, readable on light and dark cards */
+#paaaTrack.min { padding: 2px 4px; gap: 0; background: none; border: 0; box-shadow: none; }
+#paaaTrack.min .x { margin: 0; padding: 0; font-size: 11px; letter-spacing: .06em; color: #22d86c;
+  text-shadow: 0 0 1px #03140a, 0 0 1px #03140a, 0 0 7px rgba(60,255,140,.55); opacity: .85; }
+#paaaTrack.min .x:hover { opacity: 1; color: #22d86c; }
 #paaaTrack:hover { border-color: #5cff9d; }
 #paaaTrack .t { min-width: 150px; }
 #paaaTrack .n { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
@@ -67,8 +70,8 @@ function paaaDraw() {
   el.textContent = '';
   el.classList.toggle('min', paaaT.hidden);
   var x = document.createElement('button'); x.className = 'x';
-  x.textContent = paaaT.hidden ? 'goals \u25B4' : '\u2013';
-  x.title = paaaT.hidden ? 'Show goals' : 'Hide goals';
+  x.textContent = paaaT.hidden ? 'tracker' : 'hide';
+  x.title = paaaT.hidden ? 'Show the tracker' : 'Hide the tracker while you study';
   x.onclick = function (e) {
     e.stopPropagation();
     paaaT.hidden = !paaaT.hidden;
