@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0
+
+- A new review record on the deck list: a calendar of the past year and the next two months. Hover any past day for how many cards you reviewed, any future day for how many are due. Click a day to open those cards in the Browser.
+- Compact, with only the essentials: today against your goal, cards due, streak and galaxy control.
+- Sits on Anki's own background and follows its light or dark theme.
+- Months are laid out in their own blocks with a small gap between them.
+- A little pixel galaxy on the deck list lights up, rim to Core, as you conquer it.
+- The bottom bar is now a review tracker: named progress bars for your next build, the daily goal and raid shields, just above the answer buttons. Fold it away with – and bring it back with goals.
+- Your progress is protected across updates: every new version is tested against saves from earlier versions.
+
 ## 2.0.1
 
 Checked against Anki's add-on documentation (see docs/anki-addon-guidelines.md):

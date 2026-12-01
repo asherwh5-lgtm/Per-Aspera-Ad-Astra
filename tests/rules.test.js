@@ -58,3 +58,32 @@ test("pacing: the galaxy takes about 3 to 6 months at 100 to 200 cards a day", (
   assert.ok(slow >= 90 && slow <= 185, `100/day took ${slow} days`);
   assert.ok(fast >= 90 && fast <= 185, `200/day took ${fast} days`);
 });
+
+// ---- saves from released versions must keep working in every later version
+const fs = require("node:fs");
+const path = require("node:path");
+const savedAt = (v) => JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", `save-${v}.json`), "utf8"));
+
+test("a save from 2.0 still loads and plays, with nothing lost", () => {
+  const old = savedAt("2.0");
+  const before = JSON.parse(JSON.stringify(old));
+  const S = E.migrate(old);
+  // everything the player had is untouched
+  ["credits", "cards", "day", "streak", "colonies", "fleet", "captured", "crew", "pods", "commander", "credited", "ankiDay"].forEach((k) =>
+    assert.deepStrictEqual(S[k], before[k], k));
+  // and the game carries on: reviews pay out, days close, building works
+  const credits = S.credits;
+  E.syncDays(S, before.ankiDay + 1, { [before.ankiDay + 1]: 80 });
+  assert.ok(S.credits > credits);
+  assert.ok(E.nextTarget(S));
+});
+
+test("keys added after a save was made get their starting values", () => {
+  const old = savedAt("2.0");
+  ["bestStreak", "raidsBlocked", "wonAt", "bright", "music", "sound", "fx"].forEach((k) => delete old[k]);
+  const S = E.migrate(old);
+  const fresh = E.newState();
+  Object.keys(fresh).forEach((k) => assert.ok(k in S, k));
+  assert.strictEqual(S.bright, fresh.bright);
+  assert.strictEqual(E.migrate(null), null);
+});

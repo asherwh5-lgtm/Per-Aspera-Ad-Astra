@@ -25,6 +25,15 @@ COUNTS_SQL = (
     "where id >= ? and ease > 0 and type in (0, 1, 2, 3) group by ago"
 ).format(ms=MS_PER_DAY)
 
+# Cards due per day from today on (review and day-learning queues). Filtered-deck cards use their
+# original due day. Parameter: last day wanted. Anything overdue is due today.
+DUE_SQL = (
+    "select (case when odid then odue else due end) as d, count() from cards "
+    "where queue in (2, 3) and (case when odid then odue else due end) <= ? group by d"
+)
+# Cards in intraday learning are due today.
+LEARNING_SQL = "select count() from cards where queue = 1"
+
 TODAY_SQL = "select count() from revlog where id >= ? and ease > 0 and type in (0, 1, 2, 3)"
 
 
@@ -75,4 +84,26 @@ def study_stats(counts: Dict[int, int], today: int) -> Dict[str, float]:
         d -= 1
     span = (today - days[0] + 1) if days else 0
     return {"total": total, "studied": len(days), "current": current, "longest": longest,
-            "average": round(total / span) if span else 0, "span": span}
+            "average": round(total / span) if span else 0, "span": span,
+            "studied_pct": round(100 * len(days) / span) if span else 0}
+
+
+def due_from_rows(rows: Iterable[Tuple[int, int]], learning: int, today: int) -> Dict[int, int]:
+    """{anki_day: cards due}. Overdue and learning cards count as due today."""
+    out: Dict[int, int] = {today: int(learning or 0)}
+    for d, n in rows:
+        if d is None:
+            continue
+        day = max(int(d), today)
+        out[day] = out.get(day, 0) + int(n)
+    return out
+
+
+def browse_search(kind: str, days: int) -> str:
+    """Anki search text for the cards behind one calendar square."""
+    days = max(0, int(days))
+    if kind == "due":
+        return f"prop:due={days}"
+    if days == 0:
+        return "rated:1"
+    return f"rated:{min(365, days + 1)} -rated:{min(365, days)}"
