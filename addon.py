@@ -68,6 +68,7 @@ class Controller:
         self.bar = None
         self._since_tooltip = 0
         self._past = None  # (today, {day: reviews}) for days before today: they only change on sync
+        self._due = None   # (today, {day: cards due}): changes as you review, so refreshed after answers and syncs
 
     # ---------------------------------------------------------------- basics
     def config(self) -> Dict[str, Any]:
@@ -111,6 +112,20 @@ class Controller:
         out = dict(self._past[1])
         out[today] = self.today_count()
         return out
+
+    def due_counts(self) -> Dict[int, int]:
+        """Cards due per day for the next weeks of the calendar (read-only query, kept until you answer or sync)."""
+        today = self.today()
+        if self._due is None or self._due[0] != today:
+            rows = mw.col.db.all(ledger.DUE_SQL, today + 7 * 10)
+            learning = mw.col.db.scalar(ledger.LEARNING_SQL) or 0
+            self._due = (today, ledger.due_from_rows(rows, learning, today))
+        return self._due[1]
+
+    def browse(self, kind: str, days: int) -> None:
+        """Open Anki's Browser on the cards behind a calendar square."""
+        import aqt
+        aqt.dialogs.open("Browser", mw, search=(ledger.browse_search(kind, days),))
 
     def today_date(self) -> date:
         return date.fromtimestamp(self.day_cutoff() - 86_400)
@@ -225,6 +240,7 @@ class Controller:
     @safe
     def on_profile_open(self) -> None:
         self._past = None
+        self._due = None
         self.load()
         self.install_bar()
 
@@ -233,6 +249,7 @@ class Controller:
         if mw.col is None:
             return
         self._past = None  # phone reviews may have arrived for earlier days
+        self._due = None
         if self.window is not None:
             self.push_counts()
         else:
@@ -252,6 +269,7 @@ class Controller:
     def on_answer(self, reviewer, card, ease) -> None:
         if mw.col is None:
             return
+        self._due = None  # answering changes what is due
         self.refresh_bar()
         if self.window is not None:
             self.push_counts(today_only=True)
@@ -285,11 +303,16 @@ class Controller:
         recent = {d: n for d, n in year.items() if d > today - RECOUNT_DAYS - 1}
         waiting = self.waiting(recent) if self.game() else 0
         content.stats += strip_html(self.summary(), year.get(today, 0), waiting, year, today, self.today_date(),
-                                    ledger.study_stats(year, today))
+                                    ledger.study_stats(year, today), self.due_counts())
 
     def on_js_message(self, handled, message, context):
         if message == "paaa:open":
             safe(self.open_window)()
+            return True, None
+        if isinstance(message, str) and message.startswith("paaa:browse:"):
+            parts = message.split(":")
+            if len(parts) == 4 and parts[2] in ("past", "due") and parts[3].lstrip("-").isdigit():
+                safe(self.browse)(parts[2], int(parts[3]))
             return True, None
         return handled
 

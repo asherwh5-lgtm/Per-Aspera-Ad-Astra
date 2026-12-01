@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- A new review record on the deck list: a calendar of the past year and the next two months. Hover any past day for how many cards you reviewed, any future day for how many are due. Click a day to open those cards in the Browser.
+- Figures across the top: today, due today, streak, best streak, average per day, days studied and galaxy control.
+- Your progress is protected across updates: every new version is tested against saves from earlier versions.
+
 ## 2.0.1
 
 Checked against Anki's add-on documentation (see docs/anki-addon-guidelines.md):

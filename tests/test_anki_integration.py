@@ -27,12 +27,16 @@ class FakeDB:
     def __init__(self):
         self.conn = sqlite3.connect(":memory:")
         self.conn.execute("create table revlog (id integer primary key, ease int, type int)")
+        self.conn.execute("create table cards (id integer primary key, queue int, due int, odid int default 0, odue int default 0)")
 
     def all(self, sql, *args):
         return self.conn.execute(sql, args).fetchall()
 
     def scalar(self, sql, *args):
         return self.conn.execute(sql, args).fetchone()[0]
+
+    def card(self, queue, due, odid=0, odue=0):
+        self.conn.execute("insert into cards (queue, due, odid, odue) values (?,?,?,?)", (queue, due, odid, odue))
 
     def add(self, ts_ms, ease=3, typ=1):
         self.conn.execute("insert into revlog values (?,?,?)", (ts_ms, ease, typ))
@@ -176,7 +180,7 @@ def test_tooltips_and_strip_while_closed(addon):
     content = types.SimpleNamespace(stats="")
     addon.hooks.deck_browser_will_render_content[0](None, content)
     assert "per_aspera_ad_astra" in content.stats and "3 cards waiting" in content.stats
-    assert "<svg" in content.stats and "galaxy control" in content.stats
+    assert "<svg" in content.stats and ">galaxy<" in content.stats
     assert "47 cards to full shields" in content.stats
 
 
@@ -209,12 +213,39 @@ def test_study_stats_and_status():
     assert s["goal_pct"] == 50 and s["galaxy"] == 31 and s["raid"] == 25 and s["job"]["left"] == 0
 
 
-def test_heatmap_marks_today():
+def test_calendar_shows_past_reviews_and_future_dues():
     from datetime import date
-    from ui.page import heatmap_svg
-    svg = heatmap_svg({500: 40, 499: 3}, 500, date(2026, 11, 30))
-    assert 'stroke="#d2ffe0"' in svg and "Mon 30 Nov 2026: 40 reviews" in svg and "Sun 29 Nov 2026: 3 reviews" in svg
+    from ui.deckpanel import calendar
+    svg = calendar({500: 40, 499: 3}, {500: 12, 502: 30}, 500, date(2026, 11, 30))
+    assert 'data-k="today"' in svg and 'data-t="Today, Mon 30 Nov 2026" data-n="40" data-due="12"' in svg
+    assert 'data-k="past" data-ago="1" data-t="Sun 29 Nov 2026" data-n="3"' in svg
+    assert 'data-k="due" data-ahead="2" data-t="Wed 2 Dec 2026" data-n="30"' in svg
 
+
+def test_due_forecast_and_browser_searches(addon):
+    from game.ledger import browse_search, due_from_rows
+    assert due_from_rows([(498, 5), (500, 2), (503, 7)], 4, 500) == {500: 11, 503: 7}
+    assert browse_search("past", 0) == "rated:1"
+    assert browse_search("past", 3) == "rated:4 -rated:3"
+    assert browse_search("due", 5) == "prop:due=5"
+    c = addon.mod.controller
+    addon.db.card(2, TODAY - 3)          # overdue review: due today
+    addon.db.card(2, TODAY + 2)
+    addon.db.card(3, TODAY + 2)          # day learning
+    addon.db.card(1, 1_800_000_000)      # intraday learning: today
+    addon.db.card(2, 0, odid=5, odue=TODAY + 4)   # in a filtered deck: original due day
+    addon.db.card(-1, TODAY + 2)         # suspended: not counted
+    addon.hooks.profile_did_open[0]()
+    assert c.due_counts() == {TODAY: 2, TODAY + 2: 2, TODAY + 4: 1}
+    opened = []
+    c.browse = lambda kind, days: opened.append((kind, days))
+    assert addon.hooks.webview_did_receive_js_message[0]((False, None), "paaa:browse:due:2", None) == (True, None)
+    assert addon.hooks.webview_did_receive_js_message[0]((False, None), "paaa:browse:past:7", None) == (True, None)
+    assert addon.hooks.webview_did_receive_js_message[0]((False, None), "paaa:browse:evil:x", None) == (True, None)
+    assert opened == [("due", 2), ("past", 7)]
+    content = types.SimpleNamespace(stats="")
+    addon.hooks.deck_browser_will_render_content[0](None, content)
+    assert "due today" in content.stats and "paaaTip" in content.stats
 
 def test_settings_turn_deck_panel_and_bar_on_and_off(addon):
     c = addon.mod.controller

@@ -8,7 +8,7 @@ An Anki desktop add-on game, played like a tycoon (Clash of Clans, FarmVille, Dr
 - `ui/web/style.css`, `ui/web/index.html`: the page. `index.html` is also the browser preview (with test buttons); inside Anki `ui/page.py` reuses its body.
 - `addon.py`: Anki side (hooks, Tools menu, deck-list band, tooltips, saving). `__init__.py` only imports it inside Anki.
 - `game/ledger.py`: pure Python, turns the revlog into per-day counts. **Never import aqt/anki in `game/`.**
-- `ui/window.py`: the Qt dialog with the webview. `ui/page.py`: page body and deck-list band.
+- `ui/window.py`: the Qt dialog with the webview. `ui/page.py`: page body and status. `ui/deckpanel.py`: the deck-list review record (calendar, forecast, tooltips). `ui/statusbar.py`: the bottom bar.
 - `tools/simulate.js`: pacing simulator. `tools/package.py`: builds the .ankiaddon.
 
 ## Rules that must hold
