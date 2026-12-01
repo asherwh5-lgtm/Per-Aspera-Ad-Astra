@@ -64,7 +64,7 @@ You study exactly as you do now. Only the number of cards counts, never which bu
 - Desktop reviews count instantly; AnkiMobile and AnkiDroid reviews count after you sync. Nothing counts twice.
 - The game doesn't need to be open while you study. Cards wait until you collect them.
 - **Review calendar on the deck list.** Hover any past day to see how many cards you reviewed, or any future day to see how many are due. Click a day to open those cards. A little pixel galaxy lights up as you conquer it.
-- **Review tracker while you study.** Progress bars just above the answer buttons for your next build, your daily goal and raid shields. Hide it with one click and it shrinks to a single word.
+- **Review tracker while you study.** Progress bars just above the answer buttons for your next build, your daily goal and raid shields. Hide it with one click and it shrinks to a small box.
 - Both are optional in Settings.
 - Original music and sound effects, made by the add-on.
 

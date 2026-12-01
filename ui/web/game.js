@@ -10,7 +10,7 @@
   const BOOT = window.PAAA_BOOT || null;
   const ANKI = !!BOOT;
   let S = load() || E.newState();
-  const ui = { view: "colony", ci: 0, sel: null, tile: null, crewSel: null, menus: true, full: false, make: { name: "", style: 3, field: "porphyry" } };
+  const ui = { view: "colony", ci: 0, sel: null, tile: null, crewSel: null, menus: true, full: false, ready: false, make: { name: "", style: 3, field: "porphyry" } };
 
   // saves from the earlier version of the prototype get the new fields filled in
   function load() {
@@ -800,7 +800,7 @@
       ["What counts", "Every answered card: new, learning, review and relearning cards, in any deck. Which button you press makes no difference."],
       ["Desktop and phone", "Cards done on desktop count straight away. Cards done on AnkiMobile or AnkiDroid count after you sync. A card is never counted twice."],
       ["Window closed", "You don't need the game open while you study. Cards wait and are paid out when you open it."],
-      ["In Anki", "The deck list shows your review record: a calendar of the past year and the next two months, month by month (hover a day for its reviews or cards due, click it to open those cards), plus today against your goal, cards due, your streak and how much of the galaxy you control. It follows Anki's light or dark theme. While you review, a small tracker just above the answer buttons shows progress bars for your next build, the daily goal and, on raid days, your shields. Press hide on it to fold it down to the word tracker, and click that to bring it back. A little galaxy on the deck list lights up from the rim to the Core as you conquer it. Click either to open the game. Turn either off in Settings."],
+      ["In Anki", "The deck list shows your review record: a calendar of the past year and the next two months, month by month (hover a day for its reviews or cards due, click it to open those cards), plus today against your goal, cards due, your streak and how much of the galaxy you control. It follows Anki's light or dark theme. While you review, a small tracker just above the answer buttons shows progress bars for your next build, the daily goal and, on raid days, your shields. Press hide on it to fold it down to a small Per Aspera ad Astra box, and click that to bring the bars back. A little galaxy on the deck list lights up from the rim to the Core as you conquer it. Click either to open the game. Turn either off in Settings."],
       ["Days", "A game day is an Anki day, so it rolls over at the time set in Anki's preferences (\"Next day starts at\")."]
     ]],
     ["Controls", [
@@ -818,6 +818,7 @@
     ["Building", [
       ["How to build", "Pick a building in the side panel (or click an empty plot first). You pay the credits now, then it finishes as you review the number of cards shown."],
       ["Builders", "You have one builder, so one construction at a time. Drone Bays add more."],
+      ["Ready now", "The Ready now button beside Build opens a list of everything you can start this moment, in every colony: new buildings, upgrades and warships. Start any of them from the list."],
       ["Upgrades", "Click a building to see what the next level does and upgrade it. Upgrades work the same way: credits now, cards to finish."],
       ["Command Centre", "Opens more land (4, 7, 10, 14 then 18 plots). No other building can be a higher level than it."],
       ["Credit Mine", "Adds credits per card (3, 6, 10, 15, 21 by level). You can have one more mine than your Command Centre level."],
@@ -981,11 +982,31 @@
     const used = col.buildings.length - 1, plots = E.plots(col);
     let h = `<h2>${esc(pl.name)}</h2><p>This colony: <b class="gold">+${fmt(E.colonyIncome(col, S, ui.ci))}</b> per card${pl.bonus ? ` (+${Math.round(pl.bonus * 100)}% world bonus)` : ""}</p>`;
     h += `<div class="stat"><span>Land</span><span>${used} / ${plots}</span></div>`;
-    h += `<h3>Build</h3><div class="cards">`;
+    const ready = E.readyList(S);
+    h += `<div class="readywrap"><h3>Build<button class="readybtn${ui.ready ? " on" : ""}${ready.length ? "" : " none"}" data-ready="1" title="Everything you can start right now">Ready now <b>${ready.length}</b></button></h3>${ui.ready ? readyMenu(ready) : ""}</div><div class="cards">`;
     E.BUILD_ORDER.forEach((type) => {
       const B = E.BUILDINGS[type], chk = E.buildCheck(S, ui.ci, type);
       h += `<button class="card" data-build="${type}" ${chk.ok ? "" : "disabled"}>${buildingThumb(type, 1, 90)}<div><div class="nm">${B.name}</div><div class="bl">${B.blurb}</div>` +
         `<div class="meta">${priceHTML(B.cost[0])}<span class="cardsneeded">${B.cards[0]} cards</span></div>${chk.ok || chk.why === "Not enough credits" ? "" : `<div class="why">${esc(chk.why)}</div>`}</div></button>`;
+    });
+    return h + `</div>`;
+  }
+
+  // the "Ready now" pop-up: everything affordable this moment, in every colony, one click to start
+  function readyMenu(list) {
+    let h = `<div class="readymenu"><div class="rmhead"><span>Ready now</span><button class="close" data-ready="1" aria-label="Close">×</button></div>`;
+    if (!list.length) {
+      const why = E.freeBuilders(S) < 1 ? "All builders busy." : "Nothing affordable yet. Keep reviewing.";
+      return h + `<p class="rmempty">${why}</p></div>`;
+    }
+    list.forEach((it) => {
+      const where = E.planet(S.colonies[it.ci === undefined ? 0 : it.ci].planet).name;
+      let name, sub, act, data;
+      if (it.kind === "build") { name = E.BUILDINGS[it.type].name; sub = `New, ${esc(where)}`; act = "Build"; data = `data-rk="build" data-ci="${it.ci}" data-type="${it.type}"`; }
+      else if (it.kind === "upgrade") { name = `${E.BUILDINGS[it.type].name} Lv ${it.to}`; sub = `Upgrade, ${esc(where)}`; act = "Upgrade"; data = `data-rk="upgrade" data-ci="${it.ci}" data-bi="${it.bi}"`; }
+      else { name = E.SHIPS[it.ship].name; sub = `Warship, ${fmt(it.afford)} affordable`; act = "Buy"; data = `data-rk="ship" data-rship="${it.ship}"`; }
+      h += `<div class="rmrow"><div><div class="nm">${name}</div><div class="bl">${sub}</div><div class="meta">${priceHTML(it.cost)}${it.cards ? `<span class="cardsneeded">${it.cards} cards</span>` : ""}</div></div>` +
+        `<button class="btn small" ${data}>${act}</button></div>`;
     });
     return h + `</div>`;
   }
@@ -1452,11 +1473,11 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],[data-menus],[data-recentre],[data-full],[data-mini],[data-music],[data-sound],[data-finale],[data-opt],.bld,.tile,.gnode");
+    const t = e.target.closest("[data-proto],[data-col],[data-galaxy],[data-build],[data-upgrade],[data-ship],[data-attack],[data-close],[data-visit],[data-crew],[data-crewsel],[data-assign],[data-openpod],[data-dismiss],[data-make],[data-mkcmd],[data-settings],[data-guide],[data-reset],[data-gjump],[data-testmode],[data-fx],[data-menus],[data-recentre],[data-full],[data-mini],[data-ready],[data-rk],[data-music],[data-sound],[data-finale],[data-opt],.bld,.tile,.gnode");
     if (!t) return;
     const d = t.dataset;
     if (!ui.menus && t.matches(".bld,.tile,.gnode,[data-crew],[data-openpod]")) setMenus(true);   // picking something brings the menus back
-    const quiet = d.build || d.upgrade || d.ship || d.attack || d.openpod || d.assign !== undefined || d.mkcmd || d.reset || d.sound || d.proto;
+    const quiet = d.rk || d.build || d.upgrade || d.ship || d.attack || d.openpod || d.assign !== undefined || d.mkcmd || d.reset || d.sound || d.proto;
     if (!quiet) sfx(d.close || d.dismiss ? "close" : d.guide ? "data" : (d.col !== undefined || d.galaxy || d.crew || d.settings) ? "open" : t.matches(".bld,.tile,.gnode") ? "select" : "click");
     if (d.opt) {
       ankiOpts[d.opt] = !ankiOpts[d.opt];
@@ -1513,6 +1534,18 @@
     if (d.proto) return proto(d.proto);
     if (d.col !== undefined) { ui.view = "colony"; ui.ci = +d.col; ui.sel = null; ui.tile = null; return render(); }
     if (d.galaxy) { ui.view = "galaxy"; ui.sel = null; ui.tile = null; return render(); }
+    if (d.ready) { ui.ready = !ui.ready; return render(); }
+    if (d.rk) {
+      // started from the Ready now pop-up; it stays open and refreshes
+      let r, msg;
+      if (d.rk === "build") { r = E.build(S, +d.ci, d.type); msg = () => `${E.BUILDINGS[d.type].name}: ${E.BUILDINGS[d.type].cards[0]} cards to build`; }
+      else if (d.rk === "upgrade") { r = E.upgrade(S, +d.ci, +d.bi); msg = () => `Upgrade: ${S.colonies[+d.ci].buildings[+d.bi].job.total} cards to build`; }
+      else { r = E.buyShip(S, d.rship, 1); msg = () => `+1 ${E.SHIPS[d.rship].name}`; }
+      if (!r.ok) return fail(r.why);
+      sfx(d.rk === "ship" ? "ship" : "build");
+      save(); render();
+      return toast(msg());
+    }
     if (d.build) {
       const r = E.build(S, ui.ci, d.build, ui.tile);
       if (!r.ok) return fail(r.why);
@@ -1556,6 +1589,7 @@
     if ((e.key === "h" || e.key === "H") && !e.target.closest("input,textarea") && S.commander) return setMenus(!ui.menus);
     if (e.key === "F11") { e.preventDefault(); return toggleFull(); }
     if (e.key === "Escape" && ui.full) { toggleFull(); return; }
+    if (e.key === "Escape" && ui.ready) { ui.ready = false; render(); return; }
     if (e.key === "Escape" && S.commander) { ui.sel = null; ui.tile = null; $("#overlay").innerHTML = ""; render(); }
   });
 

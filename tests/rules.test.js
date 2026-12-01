@@ -87,3 +87,19 @@ test("keys added after a save was made get their starting values", () => {
   assert.strictEqual(S.bright, fresh.bright);
   assert.strictEqual(E.migrate(null), null);
 });
+
+test("Ready now lists only what can be started this moment", () => {
+  const E = require("../ui/web/econ.js");
+  const S = E.newState();
+  S.credits = 0;
+  assert.deepEqual(E.readyList(S), []);
+  S.credits = 1e9;
+  const list = E.readyList(S);
+  assert.ok(list.some((x) => x.kind === "build" && x.type === "mine"));
+  assert.ok(list.every((x) => x.kind !== "ship"));           // no shipyard yet
+  for (const x of list.filter((y) => y.kind === "build")) assert.ok(E.buildCheck(S, x.ci, x.type).ok);
+  for (const x of list.filter((y) => y.kind === "upgrade")) assert.ok(E.upgradeCheck(S, x.ci, x.bi).ok);
+  // with every builder busy, buildings and upgrades drop out
+  while (E.freeBuilders(S) > 0) assert.ok(E.build(S, 0, "mine").ok || E.upgrade(S, 0, 0).ok);
+  assert.ok(E.readyList(S).every((x) => x.kind === "ship"));
+});

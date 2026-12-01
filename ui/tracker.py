@@ -39,11 +39,11 @@ HTML = """
 #paaaTrack.on { display: flex; align-items: center; }
 #paaaTrack .x { background: none; border: 0; color: #4fbf7e; font: inherit; font-size: 10px; cursor: pointer; padding: 0; margin-left: -4px; align-self: flex-start; }
 #paaaTrack .x:hover { color: #d2ffe0; }
-/* folded: no box, just one small word in terminal green, readable on light and dark cards */
-#paaaTrack.min { padding: 2px 4px; gap: 0; background: none; border: 0; box-shadow: none; }
-#paaaTrack.min .x { margin: 0; padding: 0; font-size: 11px; letter-spacing: .06em; color: #22d86c;
-  text-shadow: 0 0 1px #03140a, 0 0 1px #03140a, 0 0 7px rgba(60,255,140,.55); opacity: .85; }
-#paaaTrack.min .x:hover { opacity: 1; color: #22d86c; }
+/* folded: the same box, holding only the game's name */
+#paaaTrack.min { padding: 4px 12px; gap: 0; }
+#paaaTrack.min .x { margin: 0; padding: 0; font-size: 11px; letter-spacing: .04em; color: #9dffc4; align-self: center;
+  text-shadow: 0 0 6px rgba(80,255,150,.45); }
+#paaaTrack.min .x:hover { color: #d2ffe0; }
 #paaaTrack:hover { border-color: #5cff9d; }
 #paaaTrack .t { min-width: 150px; }
 #paaaTrack .n { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
@@ -70,7 +70,7 @@ function paaaDraw() {
   el.textContent = '';
   el.classList.toggle('min', paaaT.hidden);
   var x = document.createElement('button'); x.className = 'x';
-  x.textContent = paaaT.hidden ? 'tracker' : 'hide';
+  x.textContent = paaaT.hidden ? 'Per Aspera ad Astra' : 'hide';
   x.title = paaaT.hidden ? 'Show the tracker' : 'Hide the tracker while you study';
   x.onclick = function (e) {
     e.stopPropagation();

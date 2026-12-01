@@ -369,6 +369,24 @@
     return { ok: true };
   }
 
+  // Everything the player can start right now, across all colonies: new buildings, upgrades, warships.
+  function readyList(S) {
+    const out = [];
+    S.colonies.forEach((col, ci) => {
+      BUILD_ORDER.forEach((type) => {
+        if (buildCheck(S, ci, type).ok) out.push({ kind: "build", ci, type, cost: BUILDINGS[type].cost[0], cards: BUILDINGS[type].cards[0] });
+      });
+      col.buildings.forEach((b, bi) => {
+        const chk = upgradeCheck(S, ci, bi);
+        if (chk.ok) out.push({ kind: "upgrade", ci, bi, type: b.type, to: b.level + 1, cost: chk.cost, cards: chk.cards });
+      });
+    });
+    Object.entries(SHIPS).forEach(([ship, sh]) => {
+      if (yardLevel(S) >= sh.yard && S.credits >= sh.cost) out.push({ kind: "ship", ship, cost: sh.cost, afford: Math.floor(S.credits / sh.cost) });
+    });
+    return out;
+  }
+
   // ------------------------------------------------------------ fleet & conquest
   function buyShip(S, kind, count) {
     const sh = SHIPS[kind];
@@ -394,6 +412,6 @@
 
   const api = { BASE_PER_CARD, GOAL, STREAK_MIN, GRID, BUILDINGS, BUILD_ORDER, SHIPS, PLANETS, PLOTS_BY_HQ, TILE_ORDER,
     newState, planet, colonyIncome, RARITY, ROLES, CREW, crewDef, crewBonus, crewAt, roleBonus, commanderLevel, cardsForCommander, shieldNeed, resolveRaid, openPod, assignCrew, crewPost, RAID_CARDS, working, hqLevel, plots, openTiles, tileFree, perCard, builders, jobs, freeBuilders, yardLevel, power,
-    review, endDay, syncDays, migrate, buildCheck, build, upgradeCheck, upgrade, buyShip, nextTarget, attack, streakMult };
+    review, endDay, syncDays, migrate, buildCheck, build, upgradeCheck, upgrade, readyList, freeBuilders, buyShip, nextTarget, attack, streakMult };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ECON = api;
 })(typeof window !== "undefined" ? window : this);
