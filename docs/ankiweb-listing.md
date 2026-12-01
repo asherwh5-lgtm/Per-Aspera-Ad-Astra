@@ -19,7 +19,30 @@ Minimum 2.1.50, maximum the newest Anki release (no "-" prefix, so newer version
 ```markdown
 ## Every card you review builds a galactic empire.
 
-Per Aspera ad Astra turns your daily reviews into a tycoon game. Cards earn credits. Credits build your colony and your fleet. Your fleet takes the solar system world by world, then the stars, then the Galactic Core.
+**Per Aspera ad Astra** turns your daily reviews into a tycoon game.
+
+Cards earn credits. Credits build your fleet.
+Your fleet takes the solar system, then the stars, then the Galactic Core.
+
+---
+
+### Why I made it
+
+I'm a medical student. I built this to keep myself going through the long stretches.
+
+*Per aspera ad astra*: **through hardships, to the stars.**
+
+Humanity crossed oceans, learnt to fly and walked on the Moon the same way:
+hard work, day after day, long before the reward was in sight.
+That is how we will reach the stars.
+
+*Your reviews are no different.*
+
+Each card is a small hardship. Each one moves you further.
+
+**Keep going. The stars are waiting.**
+
+---
 
 ![Your colony](https://raw.githubusercontent.com/asherwh5-lgtm/Per-Aspera-Ad-Astra/main/docs/screenshots/colony.png)
 
