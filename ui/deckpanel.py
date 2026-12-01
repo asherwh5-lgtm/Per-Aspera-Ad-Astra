@@ -173,7 +173,12 @@ STYLE = """
 .paaa-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 5px; font-size: 10px; color: var(--paaa-sub); }
 .paaa-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-left: 2px; vertical-align: -1px; }
 .paaa-legend .hint { margin-left: auto; }
-.paaa-lines { margin-top: 7px; font-size: 11px; color: var(--paaa-sub); }
+.paaa-foot { display: flex; align-items: flex-end; gap: 12px; margin-top: 8px; }
+.paaa-lines { flex: 1; font-size: 11px; color: var(--paaa-sub); }
+.paaa-gal { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; background: #030c07; border: 1px solid #1f6a3c;
+  border-radius: 6px; font-family: MONO; font-size: 10px; color: #4fbf7e; }
+.paaa-gal b { display: block; font-size: 13px; font-weight: 500; color: #d2ffe0; text-shadow: 0 0 6px rgba(80,255,150,.4); }
+.paaa-gal.won b { color: #f2d792; }
 .paaa-lines .raid { color: var(--paaa-raid); }
 #paaaTip { position: fixed; z-index: 99; pointer-events: none; opacity: 0; transition: opacity .08s; white-space: nowrap;
   background: var(--canvas-elevated, #fff); color: var(--paaa-fg); border: 1px solid var(--border, #ccc); border-radius: 6px;
@@ -198,7 +203,10 @@ def panel(st: Dict[str, Any], stats: Dict[str, float], due_today: int, past: Dic
 
     goal = f'<span class="paaa-goal"><i style="width:{st["goal_pct"]}%"></i></span>'
     stats_html = (stat(f"{st['today']:,}", f"/ {st['goal']} today", inner=goal) + stat(f"{due_today:,}", "due") +
-                  stat(f"{int(stats.get('current', 0))}d", "streak") + stat(f"{st['galaxy']}%", "galaxy", "gold" if won else ""))
+                  stat(f"{int(stats.get('current', 0))}d", "streak"))
+    from .galaxyicon import svg as galaxy_svg
+    galaxy = (f'<div class="paaa-gal{" won" if won else ""}" title="Galaxy control: lights from the rim to the Core">'
+              f'{galaxy_svg(st["galaxy"], won)}<span><b>{st["galaxy"]}%</b>galaxy</span></div>')
     extra = "".join(f'<div>&gt; {html.escape(t)}</div>' for t in lines)
     if raid:
         extra += f'<div class="raid">&#9650; {html.escape(raid)}</div>'
@@ -206,5 +214,5 @@ def panel(st: Dict[str, Any], stats: Dict[str, float], due_today: int, past: Dic
             f'<div class="paaa-head"><div class="paaa-title">Per Aspera ad Astra</div><div class="paaa-stats">{stats_html}</div>'
             f'<button class="paaa-btn" onclick="return pycmd(\'paaa:open\')">{cta}</button></div>'
             f'<div style="overflow-x:auto">{calendar(past, due, today, today_date)}</div>'
-            f'{f"<div class=paaa-lines>{extra}</div>" if extra else ""}'
+            f'<div class="paaa-foot"><div class="paaa-lines">{extra}</div>{galaxy}</div>'
             f'<div id="paaaTip"></div>{SCRIPT}</div>')

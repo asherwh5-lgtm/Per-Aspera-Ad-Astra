@@ -64,7 +64,7 @@ def addon(monkeypatch):
     hooks = types.SimpleNamespace(**{n: Hook() for n in [
         "profile_did_open", "profile_will_close", "reviewer_did_answer_card",
         "deck_browser_will_render_content", "webview_did_receive_js_message",
-        "sync_did_finish"]})
+        "sync_did_finish", "webview_will_set_content", "reviewer_did_show_question"]})
     aqt = types.ModuleType("aqt")
     aqt.mw, aqt.gui_hooks = mw, hooks
     qt = types.ModuleType("aqt.qt")
@@ -287,10 +287,42 @@ def test_save_key_never_changes(addon):
     assert "per_aspera_tycoon" in addon.conf
 
 
-def test_bottom_bar_galaxy_lights_from_the_rim():
-    from ui.galaxyicon import CORE, DIM, LIT, W, H, dots
+def test_deck_panel_galaxy_lights_from_the_rim():
+    from ui.galaxyicon import CORE, DIM, LIT, W, H, dots, svg
     empty, third, done = dots(0), dots(33), dots(100, won=True)
     assert all(0 <= x and x + s <= W and 0 <= y and y + s <= H for x, y, s, _ in done)
     assert {c for *_, c in empty} == {DIM}
     assert 0 < sum(c == LIT for *_, c in third) < sum(c == LIT for *_, c in done)
     assert done[-1][3] == CORE and third[-1][3] == DIM    # the Core lights only when it falls
+    assert svg(33).startswith("<svg") and "crispEdges" in svg(33)
+
+
+def test_review_tracker_bars():
+    from ui.page import status
+    from ui.tracker import items
+    st = status({"goal": 100, "job": {"name": "Credit Mine", "to": 4, "left": 40, "total": 80},
+                 "raid": {"need": 60, "charge": 30}}, 50, 10)
+    bars = items(st)
+    assert [b["kind"] for b in bars] == ["build", "goal", "raid"]
+    assert bars[0] == {"name": "Credit Mine Lv 4", "pct": 62, "text": "30 cards", "kind": "build"}
+    assert bars[1]["pct"] == 50 and bars[1]["text"] == "50 / 100"
+    assert bars[2]["text"] == "20 cards" and bars[2]["pct"] == 67
+    # older saves have no build total: the bar still draws
+    assert items(status({"job": {"name": "Forge", "to": 2, "left": 5}}, 0, 0))[0]["pct"] == 0
+
+
+def test_tracker_only_on_the_review_screen(addon):
+    c = addon.mod.controller
+    Reviewer = type("Reviewer", (), {})
+    content = types.SimpleNamespace(body="")
+    addon.hooks.webview_will_set_content[0](content, object())
+    assert content.body == ""
+    addon.hooks.webview_will_set_content[0](content, Reviewer())
+    assert 'id="paaaTrack"' in content.body
+    sent = []
+    addon.mw.state = "review"
+    addon.mw.reviewer = types.SimpleNamespace(web=types.SimpleNamespace(eval=sent.append))
+    addon.hooks.reviewer_did_show_question[0](None)
+    assert sent and sent[-1].startswith("window.paaaTrack && paaaTrack([") and "Daily goal" in sent[-1]
+    c.set_option("show_progress_bar", False)
+    assert sent[-1] == "window.paaaTrack && paaaTrack([]);"

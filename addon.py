@@ -65,7 +65,6 @@ class Controller:
     def __init__(self) -> None:
         self.save_data: Optional[Dict[str, Any]] = None  # {"game": state, "summary": {...}}
         self.window = None
-        self.bar = None
         self._since_tooltip = 0
         self._past = None  # (today, {day: reviews}) for days before today: they only change on sync
         self._due = None   # (today, {day: cards due}): changes as you review, so refreshed after answers and syncs
@@ -142,7 +141,7 @@ class Controller:
                 "dev": self.developer(),
                 "testMode": self.developer() and bool(self.config().get("test_mode")),
                 "deckPanel": bool(self.config().get("show_deck_strip", True)),
-                "bottomBar": bool(self.config().get("show_progress_bar", True)),
+                "bottomBar": bool(self.config().get("show_progress_bar", True)),  # the review tracker
                 "counts": {str(k): v for k, v in self.counts().items()}}
 
     def save_from_page(self, payload: str) -> None:
@@ -155,7 +154,7 @@ class Controller:
         self.save_data = data
         if mw.col is not None:
             mw.col.set_config(SAVE_KEY, data)
-            self.refresh_bar()
+            self.refresh_tracker()
 
     def developer(self) -> bool:
         return bool(self.config().get("developer_mode"))
@@ -177,10 +176,7 @@ class Controller:
         cfg[key] = bool(on)
         mw.addonManager.writeConfig(__name__, cfg)
         if key == "show_progress_bar":
-            if on:
-                self.install_bar()
-            else:
-                self.remove_bar()
+            self.refresh_tracker()
         else:
             self.refresh_strip()
 
@@ -205,32 +201,24 @@ class Controller:
     def on_window_closed(self) -> None:
         self.window = None
         self.refresh_strip()
-        self.refresh_bar()
+        self.refresh_tracker()
 
-    # ---------------------------------------------------------------- bottom bar
-    def refresh_bar(self) -> None:
-        if self.bar is None or mw.col is None:
-            return
+    # ---------------------------------------------------------------- review tracker
+    def tracker_items(self) -> list:
+        if mw.col is None or not self.config().get("show_progress_bar", True):
+            return []
+        from .ui.tracker import items
         counts = self.counts()
         waiting = self.waiting(counts) if self.game() else 0
-        self.bar.show_status(status(self.summary(), counts.get(self.today(), 0), waiting))
+        return items(status(self.summary(), counts.get(self.today(), 0), waiting))
 
-    def install_bar(self) -> None:
-        if self.bar is not None or not self.config().get("show_progress_bar", True):
+    def refresh_tracker(self) -> None:
+        """Redraw the progress bars on the review screen, if it is showing."""
+        reviewer = getattr(mw, "reviewer", None)
+        if getattr(mw, "state", None) != "review" or reviewer is None or getattr(reviewer, "web", None) is None:
             return
-        layout = getattr(mw, "mainLayout", None)
-        if layout is None:
-            return
-        from .ui.statusbar import StatusBar
-        self.bar = StatusBar(self)
-        layout.addWidget(self.bar)
-        self.refresh_bar()
-
-    def remove_bar(self) -> None:
-        if self.bar is not None:
-            self.bar.setParent(None)
-            self.bar.deleteLater()
-            self.bar = None
+        from .ui.tracker import update_js
+        reviewer.web.eval(update_js(self.tracker_items()))
 
     def refresh_strip(self) -> None:
         if getattr(mw, "state", None) == "deckBrowser":
@@ -242,7 +230,6 @@ class Controller:
         self._past = None
         self._due = None
         self.load()
-        self.install_bar()
 
     @safe
     def on_sync_finish(self) -> None:
@@ -255,14 +242,13 @@ class Controller:
         else:
             self.load()  # pick up a save made on another computer
         self.refresh_strip()
-        self.refresh_bar()
+        self.refresh_tracker()
 
     @safe
     def on_profile_close(self) -> None:
         if self.window is not None:
             self.window.close()
             self.window = None
-        self.remove_bar()
         self.save_data = None
 
     @safe
@@ -270,7 +256,6 @@ class Controller:
         if mw.col is None:
             return
         self._due = None  # answering changes what is due
-        self.refresh_bar()
         if self.window is not None:
             self.push_counts(today_only=True)
             return
@@ -305,6 +290,17 @@ class Controller:
         content.stats += strip_html(self.summary(), year.get(today, 0), waiting, year, today, self.today_date(),
                                     ledger.study_stats(year, today), self.due_counts())
 
+    @safe
+    def on_webview_content(self, web_content, context) -> None:
+        """Add the tracker to the review screen once; it then updates with each card."""
+        if type(context).__name__ == "Reviewer":
+            from .ui.tracker import HTML
+            web_content.body += HTML
+
+    @safe
+    def on_show_question(self, card) -> None:
+        self.refresh_tracker()
+
     def on_js_message(self, handled, message, context):
         if message == "paaa:open":
             safe(self.open_window)()
@@ -333,4 +329,6 @@ gui_hooks.reviewer_did_answer_card.append(controller.on_answer)
 gui_hooks.deck_browser_will_render_content.append(controller.on_deck_browser)
 gui_hooks.webview_did_receive_js_message.append(controller.on_js_message)
 gui_hooks.sync_did_finish.append(controller.on_sync_finish)
+gui_hooks.webview_will_set_content.append(controller.on_webview_content)
+gui_hooks.reviewer_did_show_question.append(controller.on_show_question)
 _setup()

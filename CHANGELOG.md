@@ -6,7 +6,8 @@
 - Compact, with only the essentials: today against your goal, cards due, streak and galaxy control.
 - Sits on Anki's own background and follows its light or dark theme.
 - Months are laid out in their own blocks with a small gap between them.
-- The bottom bar has a little pixel galaxy that lights up, rim to Core, as you conquer it.
+- A little pixel galaxy on the deck list lights up, rim to Core, as you conquer it.
+- The bottom bar is now a review tracker: named progress bars for your next build, the daily goal and raid shields, floating just above the bottom of the review screen.
 - Your progress is protected across updates: every new version is tested against saves from earlier versions.
 
 ## 2.0.1

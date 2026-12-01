@@ -2,8 +2,8 @@
 
 **show_deck_strip**: show the Per Aspera ad Astra review record on the deck list: a calendar of past reviews and upcoming due cards (hover for details, click to browse), with today, due, streak and galaxy control (true or false).
 
-**show_progress_bar**: show a thin bar along the bottom of Anki on every screen: today's cards against the daily goal, galaxy control, the next build and any raid. Click it to open the game (true or false).
+**show_progress_bar**: while you review, show progress bars near the bottom of the screen for your next build, the daily goal and raid shields. Click them to open the game (true or false).
 
-You can also switch the deck-list panel and the bottom bar from inside the game: gear icon → Deck list panel / Bottom bar.
+You can also switch the deck-list panel and the bottom bar from inside the game: gear icon → Deck list panel / Review tracker.
 
 Everything else (daily goal, streaks, raids) is part of the game itself. Open the game and press the gear icon, then How to play.

@@ -1,4 +1,4 @@
-"""A tiny pixel galaxy for the bottom bar (pure Python, so it can be tested and previewed without Qt).
+"""A tiny pixel galaxy for the deck-list panel, drawn in the game's terminal style.
 
 Two tilted spiral arms of pixels. Your conquests light the arms from the outer edge inward,
 the way the campaign runs (Sol on the rim, then nearby stars, then the Galactic Core).
@@ -37,3 +37,10 @@ def dots(pct: float, won: bool = False, w: int = W, h: int = H) -> List[Tuple[in
     core = CORE if won else DIM                          # the Core is the last world to fall
     out.append((int(cx) - 1, int(cy) - 1, 3, core))     # the Galactic Core
     return out
+
+
+def svg(pct: float, won: bool = False, scale: int = 2) -> str:
+    """The galaxy as crisp pixel SVG on a dark terminal screen."""
+    px = "".join(f'<rect x="{x}" y="{y}" width="{s}" height="{s}" fill="{c}"/>' for x, y, s, c in dots(pct, won))
+    return (f'<svg width="{W * scale}" height="{H * scale}" viewBox="0 0 {W} {H}" shape-rendering="crispEdges" '
+            f'style="display:block">{px}</svg>')

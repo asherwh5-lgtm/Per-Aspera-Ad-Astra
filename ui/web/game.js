@@ -21,7 +21,7 @@
   let lastSent = null;
   function save() {
     if (ANKI) {
-      const job = E.jobs(S).map(({ ci, b }) => ({ name: E.BUILDINGS[b.type].name, to: b.job.to, left: Math.ceil(b.job.left), planet: E.planet(S.colonies[ci].planet).name })).sort((a, b) => a.left - b.left)[0] || null;
+      const job = E.jobs(S).map(({ ci, b }) => ({ name: E.BUILDINGS[b.type].name, to: b.job.to, left: Math.ceil(b.job.left), total: Math.ceil(b.job.total || b.job.left), planet: E.planet(S.colonies[ci].planet).name })).sort((a, b) => a.left - b.left)[0] || null;
       const summary = { credits: Math.floor(S.credits), perCard: E.perCard(S), raid: S.raid ? { need: S.raid.need, charge: S.raid.charge } : null,
         worlds: S.captured.length, totalWorlds: E.PLANETS.length, won: !!S.won, job, streak: S.streak, today: S.today, goal: E.GOAL, name: S.commander ? S.commander.name : null };
       // only write when something changed: the save syncs with the collection, so keep writes rare
@@ -783,7 +783,7 @@
         <label class="slider">Brightness<input type="range" min="0.7" max="1.6" step="0.05" value="${BRIGHT}" data-bright="1" aria-label="Brightness"></label>
         <div class="pair"><button class="btn grey" data-music="1">Music: ${S.music ? "on" : "off"}</button><button class="btn grey" data-sound="1">Sound: ${S.sound ? "on" : "off"}</button></div>
         <button class="btn grey" data-fx="1" title="Light keeps the world still, for slower computers">Effects: ${S.fx === "auto" ? `auto (${lowfx ? "light" : "full"})` : S.fx}</button>
-        ${ANKI ? `<div class="pair"><button class="btn grey" data-opt="show_deck_strip" title="The review calendar on Anki's deck list">Deck list panel: ${ankiOpts.show_deck_strip ? "on" : "off"}</button><button class="btn grey" data-opt="show_progress_bar" title="The thin bar along the bottom of Anki">Bottom bar: ${ankiOpts.show_progress_bar ? "on" : "off"}</button></div>` : ""}
+        ${ANKI ? `<div class="pair"><button class="btn grey" data-opt="show_deck_strip" title="The review calendar on Anki's deck list">Deck list panel: ${ankiOpts.show_deck_strip ? "on" : "off"}</button><button class="btn grey" data-opt="show_progress_bar" title="Progress bars near the bottom of the review screen">Review tracker: ${ankiOpts.show_progress_bar ? "on" : "off"}</button></div>` : ""}
         ${ANKI && DEV ? `<button class="btn grey" data-testmode="1">Test mode: ${testMode ? "on" : "off"}</button>` : ""}
         <button class="btn ${confirmReset ? "danger" : "grey"}" data-reset="${confirmReset ? 2 : 1}">${confirmReset ? "Erase everything and start over" : "Start over"}</button>
       </div>
@@ -797,7 +797,7 @@
       ["What counts", "Every answered card: new, learning, review and relearning cards, in any deck. Which button you press makes no difference."],
       ["Desktop and phone", "Cards done on desktop count straight away. Cards done on AnkiMobile or AnkiDroid count after you sync. A card is never counted twice."],
       ["Window closed", "You don't need the game open while you study. Cards wait and are paid out when you open it."],
-      ["In Anki", "The deck list shows your review record: a calendar of the past year and the next two months, month by month (hover a day for its reviews or cards due, click it to open those cards), plus today against your goal, cards due, your streak and how much of the galaxy you control. It follows Anki's light or dark theme. A thin bar along the bottom of Anki shows the daily goal, a little galaxy that lights up from the rim to the Core as you conquer it, the next build and any raid. Click either to open the game. Turn either off in Settings."],
+      ["In Anki", "The deck list shows your review record: a calendar of the past year and the next two months, month by month (hover a day for its reviews or cards due, click it to open those cards), plus today against your goal, cards due, your streak and how much of the galaxy you control. It follows Anki's light or dark theme. While you review, a small tracker near the bottom of the screen shows progress bars for your next build, the daily goal and, on raid days, your shields. A little galaxy on the deck list lights up from the rim to the Core as you conquer it. Click either to open the game. Turn either off in Settings."],
       ["Days", "A game day is an Anki day, so it rolls over at the time set in Anki's preferences (\"Next day starts at\")."]
     ]],
     ["Controls", [

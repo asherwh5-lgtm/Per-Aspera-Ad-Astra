@@ -53,7 +53,7 @@ def galaxy_pct(summary: Optional[Dict[str, Any]]) -> int:
 
 
 def status(summary: Optional[Dict[str, Any]], today_reviews: int, waiting: int) -> Dict[str, Any]:
-    """What the deck-list panel and the bottom bar show (pure, so it can be tested)."""
+    """What the deck-list panel and the review tracker show (pure, so it can be tested)."""
     s = summary or {}
     goal = int(s.get("goal") or 100)
     out = {"today": today_reviews, "goal": goal, "goal_pct": min(100, round(100 * today_reviews / goal)) if goal else 0,
@@ -62,9 +62,10 @@ def status(summary: Optional[Dict[str, Any]], today_reviews: int, waiting: int) 
     r = s.get("raid")
     if r:
         out["raid"] = max(0, int(r["need"]) - int(r["charge"]) - waiting)
+        out["raid_need"] = int(r["need"])
     j = s.get("job")
     if j:
-        out["job"] = {"name": j["name"], "to": j.get("to"), "left": max(0, int(j["left"]) - waiting)}
+        out["job"] = {"name": j["name"], "to": j.get("to"), "left": max(0, int(j["left"]) - waiting), "total": int(j.get("total") or 0)}
     return out
 
 
