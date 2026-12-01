@@ -263,6 +263,16 @@
     return { raid };
   }
 
+  // ------------------------------------------------------------ old saves
+  // Saves from every earlier version must keep working: keys added since then get
+  // their starting values, and nothing already in the save is changed or removed.
+  function migrate(s) {
+    if (!s || !s.colonies) return null;
+    const fresh = newState();
+    Object.keys(fresh).forEach((k) => { if (!(k in s)) s[k] = fresh[k]; });
+    return s;
+  }
+
   // ------------------------------------------------------------ Anki days
   // counts = {ankiDay: reviews that day} from Anki's review log. The state remembers
   // how many reviews it has already paid for each day, so only the difference is paid:
@@ -384,6 +394,6 @@
 
   const api = { BASE_PER_CARD, GOAL, STREAK_MIN, GRID, BUILDINGS, BUILD_ORDER, SHIPS, PLANETS, PLOTS_BY_HQ, TILE_ORDER,
     newState, planet, colonyIncome, RARITY, ROLES, CREW, crewDef, crewBonus, crewAt, roleBonus, commanderLevel, cardsForCommander, shieldNeed, resolveRaid, openPod, assignCrew, crewPost, RAID_CARDS, working, hqLevel, plots, openTiles, tileFree, perCard, builders, jobs, freeBuilders, yardLevel, power,
-    review, endDay, syncDays, buildCheck, build, upgradeCheck, upgrade, buyShip, nextTarget, attack, streakMult };
+    review, endDay, syncDays, migrate, buildCheck, build, upgradeCheck, upgrade, buyShip, nextTarget, attack, streakMult };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ECON = api;
 })(typeof window !== "undefined" ? window : this);

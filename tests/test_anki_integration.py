@@ -244,3 +244,13 @@ def test_calendar_reads_past_days_once_and_rereads_after_sync(addon):
     assert c.year_counts()[TODAY] == 1                       # today is always read fresh
     addon.hooks.sync_did_finish[0]()
     assert c.year_counts()[TODAY - 2] == 2
+
+
+def test_save_key_never_changes(addon):
+    # Every player's progress is stored under this key in their collection.
+    # Renaming it would make every existing save look empty.
+    c = addon.mod.controller
+    assert sys.modules[type(c).__module__].SAVE_KEY == "per_aspera_tycoon"
+    addon.hooks.profile_did_open[0]()
+    c.save_from_page('{"game": {"colonies": []}, "summary": {}}')
+    assert "per_aspera_tycoon" in addon.conf

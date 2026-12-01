@@ -15,11 +15,7 @@
   // saves from the earlier version of the prototype get the new fields filled in
   function load() {
     try {
-      const s = ANKI ? BOOT.state : JSON.parse(localStorage.getItem(KEY));
-      if (!s || !s.colonies) return null;
-      const fresh = E.newState();
-      Object.keys(fresh).forEach((k) => { if (!(k in s)) s[k] = fresh[k]; });
-      return s;
+      return E.migrate(ANKI ? BOOT.state : JSON.parse(localStorage.getItem(KEY)));
     } catch (e) { return null; }
   }
   let lastSent = null;
