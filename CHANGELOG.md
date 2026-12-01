@@ -5,6 +5,8 @@
 - A new review record on the deck list: a calendar of the past year and the next two months. Hover any past day for how many cards you reviewed, any future day for how many are due. Click a day to open those cards in the Browser.
 - Compact, with only the essentials: today against your goal, cards due, streak and galaxy control.
 - Sits on Anki's own background and follows its light or dark theme.
+- Months are laid out in their own blocks with a small gap between them.
+- The bottom bar has a little pixel galaxy that lights up, rim to Core, as you conquer it.
 - Your progress is protected across updates: every new version is tested against saves from earlier versions.
 
 ## 2.0.1

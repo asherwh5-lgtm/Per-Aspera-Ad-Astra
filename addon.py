@@ -117,7 +117,7 @@ class Controller:
         """Cards due per day for the next weeks of the calendar (read-only query, kept until you answer or sync)."""
         today = self.today()
         if self._due is None or self._due[0] != today:
-            rows = mw.col.db.all(ledger.DUE_SQL, today + 7 * 10)
+            rows = mw.col.db.all(ledger.DUE_SQL, today + 7 * 14)  # covers the next two months on the calendar
             learning = mw.col.db.scalar(ledger.LEARNING_SQL) or 0
             self._due = (today, ledger.due_from_rows(rows, learning, today))
         return self._due[1]

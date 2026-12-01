@@ -1,11 +1,13 @@
 """A thin bar along the bottom of Anki's main window, on every screen, while the game is closed.
 
-Shows today's cards against the daily goal, galaxy control, the next build and any raid.
+Shows today's cards against the daily goal, a little galaxy that lights up as you conquer it, the next build and any raid.
 Click it to open the game.
 """
 
 from aqt import mw
-from aqt.qt import QCursor, QHBoxLayout, QLabel, QProgressBar, Qt, QWidget
+from aqt.qt import QColor, QCursor, QHBoxLayout, QLabel, QPainter, QProgressBar, Qt, QWidget
+
+from .galaxyicon import H as GAL_H, W as GAL_W, dots
 
 STYLE = """
 #paaaBar { background: #030c07; border-top: 1px solid #1f6a3c; }
@@ -15,7 +17,6 @@ STYLE = """
 #paaaBar QLabel#paaaMuted { color: #4fbf7e; }
 #paaaBar QProgressBar { background: #0b2414; border: 1px solid #1f6a3c; border-radius: 0; }
 #paaaBar QProgressBar::chunk { background: #5cff9d; }
-#paaaBar QProgressBar#paaaGalaxy::chunk { background: #d2ffe0; }
 """
 
 
@@ -26,6 +27,26 @@ def _bar(name: str, width: int) -> QProgressBar:
     b.setTextVisible(False)
     b.setFixedSize(width, 8)
     return b
+
+
+class GalaxyIcon(QWidget):
+    """A tiny pixel galaxy: the arms light up as you conquer, from the rim to the Core."""
+
+    def __init__(self):
+        super().__init__()
+        self.pct, self.won = 0.0, False
+        self.setFixedSize(GAL_W, GAL_H)
+
+    def set_progress(self, pct: float, won: bool) -> None:
+        if (pct, won) != (self.pct, self.won):
+            self.pct, self.won = pct, won
+            self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt name
+        p = QPainter(self)
+        for x, y, size, colour in dots(self.pct, self.won):
+            p.fillRect(x, y, size, size, QColor(colour))
+        p.end()
 
 
 class StatusBar(QWidget):
@@ -41,11 +62,11 @@ class StatusBar(QWidget):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(10, 2, 10, 2)
         lay.setSpacing(8)
-        title = QLabel("per_aspera_ad_astra")
+        title = QLabel("Per Aspera ad Astra")
         title.setObjectName("paaaTitle")
         self.goal = _bar("paaaGoal", 110)
         self.today = QLabel()
-        self.galaxy = _bar("paaaGalaxy", 70)
+        self.galaxy = GalaxyIcon()
         self.galaxy_lbl = QLabel()
         self.info = QLabel()
         self.info.setObjectName("paaaMuted")
@@ -59,7 +80,7 @@ class StatusBar(QWidget):
     def show_status(self, st) -> None:
         self.goal.setValue(int(st["goal_pct"]))
         self.today.setText(f"{st['today']} / {st['goal']} today")
-        self.galaxy.setValue(int(st["galaxy"]))
+        self.galaxy.set_progress(float(st["galaxy"]), bool(st.get("won")))
         self.galaxy_lbl.setText(f"{st['galaxy']}% galaxy")
         bits = []
         if st["waiting"]:

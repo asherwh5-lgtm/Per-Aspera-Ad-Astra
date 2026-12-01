@@ -179,7 +179,7 @@ def test_tooltips_and_strip_while_closed(addon):
     assert "47 more cards" in addon.tips[0]
     content = types.SimpleNamespace(stats="")
     addon.hooks.deck_browser_will_render_content[0](None, content)
-    assert "per_aspera" in content.stats and "3 to collect" in content.stats
+    assert "Per Aspera ad Astra" in content.stats and "3 to collect" in content.stats
     assert "<svg" in content.stats and ">galaxy<" in content.stats
     assert "47 cards to full shields" in content.stats
 
@@ -285,3 +285,12 @@ def test_save_key_never_changes(addon):
     addon.hooks.profile_did_open[0]()
     c.save_from_page('{"game": {"colonies": []}, "summary": {}}')
     assert "per_aspera_tycoon" in addon.conf
+
+
+def test_bottom_bar_galaxy_lights_from_the_rim():
+    from ui.galaxyicon import CORE, DIM, LIT, W, H, dots
+    empty, third, done = dots(0), dots(33), dots(100, won=True)
+    assert all(0 <= x and x + s <= W and 0 <= y and y + s <= H for x, y, s, _ in done)
+    assert {c for *_, c in empty} == {DIM}
+    assert 0 < sum(c == LIT for *_, c in third) < sum(c == LIT for *_, c in done)
+    assert done[-1][3] == CORE and third[-1][3] == DIM    # the Core lights only when it falls

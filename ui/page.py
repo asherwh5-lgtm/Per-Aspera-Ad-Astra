@@ -57,7 +57,8 @@ def status(summary: Optional[Dict[str, Any]], today_reviews: int, waiting: int) 
     s = summary or {}
     goal = int(s.get("goal") or 100)
     out = {"today": today_reviews, "goal": goal, "goal_pct": min(100, round(100 * today_reviews / goal)) if goal else 0,
-           "galaxy": galaxy_pct(summary), "waiting": waiting, "raid": None, "job": None, "started": bool(summary)}
+           "galaxy": galaxy_pct(summary), "waiting": waiting, "raid": None, "job": None, "started": bool(summary),
+           "won": bool(s.get("won"))}
     r = s.get("raid")
     if r:
         out["raid"] = max(0, int(r["need"]) - int(r["charge"]) - waiting)

@@ -14,9 +14,10 @@ import html
 from datetime import date, timedelta
 from typing import Any, Dict, List, Optional
 
-PAST_WEEKS = 52
-FUTURE_WEEKS = 9
-CELL, GAP = 9, 2
+MONTHS_BACK = 11     # this month and the 11 before it
+MONTHS_AHEAD = 2     # and the next two
+MONTH_GAP = 4
+CELL, GAP = 8, 1.5
 LEFT, TOP = 24, 13
 
 FUTURE = [0, .3, .55, .8, 1.0]                                       # stripe strength for due cards
@@ -37,61 +38,65 @@ def _plural(n: int, word: str) -> str:
     return f"{n:,} {word}{'' if n == 1 else 's'}"
 
 
+def _add_months(d: date, k: int) -> date:
+    m = d.month - 1 + k
+    return date(d.year + m // 12, m % 12 + 1, 1)
+
+
 def calendar(past: Dict[int, int], due: Dict[int, int], today: int, today_date: date,
-             weeks_past: int = PAST_WEEKS, weeks_future: int = FUTURE_WEEKS) -> str:
-    """SVG calendar: columns are weeks (Monday at the top), past on the left, the next weeks on the right."""
-    start = today - (weeks_past - 1) * 7 - today_date.weekday()
-    end = today + weeks_future * 7 - today_date.weekday() - 1
+             months_back: int = MONTHS_BACK, months_ahead: int = MONTHS_AHEAD) -> str:
+    """SVG calendar: one block per month (weeks as columns, Monday at the top), a small gap between months,
+    the past year on the left and the coming months on the right."""
+    first = _add_months(today_date, -months_back)
+    last = _add_months(today_date, months_ahead + 1) - timedelta(days=1)
+    start = today - (today_date - first).days
+    end = today + (last - today_date).days
     past_vals = [n for d, n in past.items() if start <= d < today and n > 0]
     avg_past = sum(past_vals) / len(past_vals) if past_vals else 0
     due_vals = [n for d, n in due.items() if today < d <= end and n > 0]
     avg_due = sum(due_vals) / len(due_vals) if due_vals else 0
     cells: List[str] = []
     months: List[str] = []
-    last_month = None
-    cols = weeks_past + weeks_future
-    for w in range(cols):
-        for dow in range(7):
-            d = start + w * 7 + dow
-            if d > end:
-                break
-            ago = today - d
-            day = today_date - timedelta(days=ago)
-            x, y = LEFT + w * (CELL + GAP), TOP + dow * (CELL + GAP)
-            label = f"{day:%a} {day.day} {day:%b %Y}"
-            if dow == 0 and day.month != last_month:
-                last_month = day.month
-                months.append(f'<text x="{x}" y="{TOP - 4}">{day:%b}</text>')
-            if d < today:
-                n = past.get(d, 0)
-                cells.append(f'<rect class="pd l{_level(n, avg_past)}" x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="2" '
-                             f'data-k="past" data-ago="{ago}" data-t="{html.escape(label)}" data-n="{n}"/>')
-            elif d == today:
-                n, du = past.get(d, 0), due.get(d, 0)
-                cells.append(f'<rect class="pd today l{_level(n, avg_past)}" x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="2" '
-                             f'data-k="today" data-ago="0" '
-                             f'data-t="Today, {html.escape(label)}" data-n="{n}" data-due="{du}"/>')
-            else:
-                n = due.get(d, 0)
-                lvl = _level(n, avg_due)
-                strength = FUTURE[lvl]
-                cells.append(f'<rect class="pd fu" x="{x + .5}" y="{y + .5}" width="{CELL - 1}" height="{CELL - 1}" rx="2" '
-                             f'stroke-opacity="{.3 + .6 * strength:.2f}" '
-                             f'data-k="due" data-ahead="{-ago}" data-t="{html.escape(label)}" data-n="{n}"/>' +
-                             (f'<rect x="{x + 1}" y="{y + 1}" width="{CELL - 2}" height="{CELL - 2}" rx="1" fill="url(#paaaStripe)" '
-                              f'opacity="{strength:.2f}" pointer-events="none"/>' if lvl else ""))
-    # a thin "now" line between today and the future
-    tw = (today - start) // 7
-    nx = LEFT + (tw + 1) * (CELL + GAP) - GAP / 2
-    width = LEFT + cols * (CELL + GAP)
+    col, x0 = -1, LEFT - (CELL + GAP)
+    for d in range(start, end + 1):
+        day = first + timedelta(days=d - start)
+        dow = day.weekday()
+        if day.day == 1:                      # new month: new column after a small gap
+            col += 1
+            x0 += CELL + GAP + (MONTH_GAP if d > start else 0)
+            months.append(f'<text x="{x0}" y="{TOP - 4}">{day:%b}</text>')
+        elif dow == 0:                        # new week
+            col += 1
+            x0 += CELL + GAP
+        x, y = x0, TOP + dow * (CELL + GAP)
+        ago = today - d
+        label = f"{day:%a} {day.day} {day:%b %Y}"
+        if d < today:
+            n = past.get(d, 0)
+            cells.append(f'<rect class="pd l{_level(n, avg_past)}" x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="2" '
+                         f'data-k="past" data-ago="{ago}" data-t="{html.escape(label)}" data-n="{n}"/>')
+        elif d == today:
+            n, du = past.get(d, 0), due.get(d, 0)
+            cells.append(f'<rect class="pd today l{_level(n, avg_past)}" x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="2" '
+                         f'data-k="today" data-ago="0" '
+                         f'data-t="Today, {html.escape(label)}" data-n="{n}" data-due="{du}"/>')
+        else:
+            n = due.get(d, 0)
+            lvl = _level(n, avg_due)
+            strength = FUTURE[lvl]
+            cells.append(f'<rect class="pd fu" x="{x + .5}" y="{y + .5}" width="{CELL - 1}" height="{CELL - 1}" rx="2" '
+                         f'stroke-opacity="{.3 + .6 * strength:.2f}" '
+                         f'data-k="due" data-ahead="{-ago}" data-t="{html.escape(label)}" data-n="{n}"/>' +
+                         (f'<rect x="{x + 1}" y="{y + 1}" width="{CELL - 2}" height="{CELL - 2}" rx="1" fill="url(#paaaStripe)" '
+                          f'opacity="{strength:.2f}" pointer-events="none"/>' if lvl else ""))
+    width = x0 + CELL
     height = TOP + 7 * (CELL + GAP)
     days = "".join(f'<text x="0" y="{TOP + i * (CELL + GAP) + 8}">{t}</text>' for i, t in ((0, "Mon"), (2, "Wed"), (4, "Fri")))
-    return (f'<svg class="paaa-cal" width="{width}" height="{height + 2}" viewBox="0 0 {width} {height + 2}" '
+    return (f'<svg class="paaa-cal" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
             f'font-size="8" style="display:block;max-width:100%;height:auto">'
             f'<defs><pattern id="paaaStripe" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
             f'<rect class="stripe" width="1.4" height="3"/></pattern></defs>'
             f'<g class="lbl">{days}{"".join(months)}</g>'
-            f'<line class="now" x1="{nx:.1f}" y1="{TOP - 2}" x2="{nx:.1f}" y2="{height}" stroke-dasharray="2 2"/>'
             f'{"".join(cells)}</svg>')
 
 
@@ -137,7 +142,7 @@ STYLE = """
   --paaa-fg: var(--fg, var(--text-fg, #202020)); --paaa-sub: var(--fg-subtle, #6b6b6b); --paaa-line: var(--border-subtle, #dcdcdc);
   --paaa-accent: #1f8a4c; --paaa-raid: #c0392b;
   --paaa-l0: rgba(0,0,0,.07); --paaa-l1: #b5e8c6; --paaa-l2: #6fcf91; --paaa-l3: #2fa75c; --paaa-l4: #17703a; --paaa-due: #2fa75c;
-  margin: 14px auto 6px; width: fit-content; max-width: min(720px, 96%); padding: 11px 14px 10px; box-sizing: border-box;
+  margin: 14px auto 6px; width: fit-content; max-width: min(800px, 96%); padding: 11px 14px 10px; box-sizing: border-box;
   color: var(--paaa-fg); text-align: left; font-size: 12px; line-height: 1.35;
   border: 1px solid var(--paaa-line); border-radius: var(--border-radius-medium, 12px); background: transparent;
 }
@@ -163,7 +168,6 @@ STYLE = """
 .paaa-cal .fu { fill: transparent; stroke: var(--paaa-due); stroke-width: 1; }
 .paaa-cal .stripe { fill: var(--paaa-due); }
 .paaa-cal .today { stroke: var(--paaa-fg); stroke-width: 1.3; }
-.paaa-cal .now { stroke: var(--paaa-sub); stroke-opacity: .5; }
 .paaa-cal .pd { cursor: pointer; }
 .paaa-cal .pd:hover { stroke: var(--paaa-fg); stroke-width: 1.5; stroke-opacity: 1; }
 .paaa-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 5px; font-size: 10px; color: var(--paaa-sub); }
@@ -199,7 +203,7 @@ def panel(st: Dict[str, Any], stats: Dict[str, float], due_today: int, past: Dic
     if raid:
         extra += f'<div class="raid">&#9650; {html.escape(raid)}</div>'
     return (f'{STYLE}<div class="paaa-panel">'
-            f'<div class="paaa-head"><div class="paaa-title">per_aspera</div><div class="paaa-stats">{stats_html}</div>'
+            f'<div class="paaa-head"><div class="paaa-title">Per Aspera ad Astra</div><div class="paaa-stats">{stats_html}</div>'
             f'<button class="paaa-btn" onclick="return pycmd(\'paaa:open\')">{cta}</button></div>'
             f'<div style="overflow-x:auto">{calendar(past, due, today, today_date)}</div>'
             f'{f"<div class=paaa-lines>{extra}</div>" if extra else ""}'
