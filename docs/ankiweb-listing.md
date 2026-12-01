@@ -19,6 +19,8 @@ Minimum 2.1.50, maximum the newest Anki release (no "-" prefix, so newer version
 ```markdown
 ## Every card you review builds a galactic empire.
 
+*I'm a medical student, and I built this for fun to keep myself going through the reviews.*
+
 Per Aspera ad Astra turns your daily reviews into a tycoon game. Cards earn credits. Credits build your colony and your fleet. Your fleet takes the solar system world by world, then the stars, then the Galactic Core.
 
 ![Your colony](https://raw.githubusercontent.com/asherwh5-lgtm/Per-Aspera-Ad-Astra/main/docs/screenshots/colony.png)
@@ -52,6 +54,8 @@ This is the first release. New worlds, buildings, crew and events are on the way
 **Start:** Tools → Per Aspera ad Astra. The gear icon in the game has a full guide.
 
 Bug, idea, or finished the galaxy? Email **paaaankiaddon@gmail.com**
+
+*Per aspera ad astra* is Latin for "through hardships to the stars." Every card is a small hardship, and every one gets you a little closer.
 
 Requires Anki 2.1.50+. Open source (AGPL-3.0).
 ```
